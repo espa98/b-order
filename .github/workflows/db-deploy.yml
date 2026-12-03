@@ -12,7 +12,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 새 로컬 DB에 마이그레이션·시드를 적용하고 pgTAP을 돌린다. 운영 시크릿은 쓰지 않는다.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec supabase db start
+      - run: pnpm exec supabase test db
+
   push:
+    needs: test # 테스트가 실패하면 운영 DB에 적용하지 않는다
     runs-on: ubuntu-latest
     environment: production
     env:
