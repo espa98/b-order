@@ -96,7 +96,7 @@ Dec 3, 2026 · @Gangdon Cho · v1.0
 | --- | --- | --- | --- |
 | id | uuid | PK | |
 | name | text | NN | |
-| slug | citext | NN, UQ, check `^[a-z0-9][a-z0-9-]{2,29}$` | 랜딩 주소 |
+| slug | citext | NN, UQ, check `^[a-z0-9][a-z0-9-]{2,29}$`(text로 비교해 **소문자만 저장**) | 랜딩 주소. 조회는 대소문자 구분 없음 |
 | status | store_status | NN = 'trial' | |
 | plan_id | text | NN, FK plans | |
 | trial_ends_at | timestamptz | | |
@@ -461,7 +461,7 @@ erDiagram
 | `can_support_read(store)` | boolean | 슈퍼유저이고 `stores.support_access_until > now()` |
 | `can_read_store(store)` | boolean | `is_store_member(store) or can_support_read(store)` — 모든 select 정책이 사용 |
 | `store_is_writable(store)` | boolean | trial·active·past_due면 true. read_only는 false(완료 예외는 함수 안에서) |
-| `public_store_profile(slug)` | name, logo_url, phone, is_open | anon에 공개 |
+| `public_store_profile(slug)` | name, logo_url, phone, is_open | anon에 공개. 슬러그는 대소문자 구분 없이 찾음 |
 
 ### 6.3 테이블별 정책
 
@@ -471,7 +471,7 @@ erDiagram
 | memberships, invitations, ownership_transfers | 같은 서점 멤버(직원은 자기 행·멤버 목록), 슈퍼유저 | 함수만 |
 | books, suppliers, receipts, receipt_items, stock_movements, supplier_returns(대표), supplier_return_items(대표), restock_watches | `can_read_store(store_id)` (반품 2종은 owner 또는 지원 읽기) | 함수만 (books의 메모·태그·판매가 등 비수량 열은 `update_book` 함수) |
 | customers, orders, order_items, order_events, sales, returns | `can_read_store(store_id)` | 함수만 |
-| contents | `can_read_store(store_id)` | 멤버 insert/update 정책 허용(수량·상태 없음), 삭제는 작성자 또는 대표 |
+| contents | `can_read_store(store_id)` | 멤버 insert/update 정책 허용(수량·상태 없음), 삭제는 작성자 또는 대표. 작성·수정·삭제 모두 `store_is_writable`일 때만(read_only 서점은 읽기만) |
 | audit_logs | 대표: 자기 서점, 슈퍼유저: 전체 | 함수·트리거만 |
 | subscriptions, invoices | 대표 또는 슈퍼유저 | service_role(웹훅)만 |
 | usage_counters | 멤버 또는 슈퍼유저 | 함수·service_role |

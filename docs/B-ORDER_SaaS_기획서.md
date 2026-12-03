@@ -385,7 +385,7 @@ create function public_store_profile(p_slug text)
 returns table (name text, logo_url text, is_open boolean)
 language sql stable security definer set search_path = public as $$
   select s.name, s.logo_url, s.status in ('trial','active','past_due')
-  from stores s where s.slug = p_slug;
+  from stores s where s.slug = p_slug::citext;  -- 대소문자 구분 없이
 $$;
 grant execute on function public_store_profile to anon;
 ```

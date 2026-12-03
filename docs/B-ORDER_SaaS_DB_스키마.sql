@@ -59,7 +59,8 @@ create table plans (
 create table stores (
   id                       uuid primary key default gen_random_uuid(),
   name                     text not null,
-  slug                     citext not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{2,29}$'),
+  -- 저장은 소문자만. citext의 ~ 는 대소문자를 무시하므로 text로 바꿔 검사한다.
+  slug                     citext not null unique check (slug::text ~ '^[a-z0-9][a-z0-9-]{2,29}$'),
   status                   store_status not null default 'trial',
   plan_id                  text not null references plans(id),
   trial_ends_at            timestamptz,
@@ -555,7 +556,7 @@ create function public_store_profile(p_slug text)
 returns table (name text, logo_url text, phone text, is_open boolean)
 language sql stable security definer set search_path = public as $$
   select s.name, s.logo_url, s.phone, s.status in ('trial','active','past_due','read_only')
-  from stores s where s.slug = p_slug;
+  from stores s where s.slug = p_slug::citext;   -- 주소를 대문자로 쳐도 같은 서점
 $$;
 
 -- 주문 상태 전이표 (설계서 8.1). complete/return은 전용 함수에서만 사용
@@ -669,14 +670,15 @@ create policy supplier_returns_select on supplier_returns for select
 create policy supplier_return_items_select on supplier_return_items for select
   using (is_store_member(store_id, array['owner']) or can_support_read(store_id));
 
--- 콘텐츠: 멤버 작성, 수정은 멤버, 삭제는 작성자 또는 대표 (쓰기 가능한 서점만)
+-- 콘텐츠: 멤버 작성, 수정은 멤버, 삭제는 작성자 또는 대표 (작성·수정·삭제 모두 쓰기 가능한 서점만)
 create policy contents_insert on contents for insert
   with check (is_store_member(store_id) and store_is_writable(store_id) and author_id = auth.uid());
 create policy contents_update on contents for update
   using (is_store_member(store_id) and store_is_writable(store_id))
   with check (is_store_member(store_id));
 create policy contents_delete on contents for delete
-  using (is_store_member(store_id) and (author_id = auth.uid() or is_store_member(store_id, array['owner'])));
+  using (is_store_member(store_id) and store_is_writable(store_id)
+         and (author_id = auth.uid() or is_store_member(store_id, array['owner'])));
 
 create policy ai_usage_select   on ai_usage   for select using (is_platform_admin());
 create policy audit_logs_select on audit_logs for select using (
