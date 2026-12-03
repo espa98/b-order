@@ -1,0 +1,49 @@
+"use client";
+
+import { X } from "lucide-react";
+import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
+
+type Toast = { id: number; kind: "success" | "error"; text: string };
+type ShowToast = (kind: Toast["kind"], text: string) => void;
+
+const ToastContext = createContext<ShowToast>(() => {});
+export const useToast = () => useContext(ToastContext);
+
+/** 성공은 3초 뒤 사라지고, 실패는 닫을 때까지 남는다 (화면구조 4장). */
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const nextId = useRef(0);
+  const dismiss = useCallback((id: number) => setToasts((list) => list.filter((t) => t.id !== id)), []);
+  const show = useCallback<ShowToast>(
+    (kind, text) => {
+      const id = ++nextId.current;
+      setToasts((list) => [...list, { id, kind, text }]);
+      if (kind === "success") setTimeout(() => dismiss(id), 3000);
+    },
+    [dismiss],
+  );
+
+  return (
+    <ToastContext.Provider value={show}>
+      {children}
+      <div aria-live="polite" className="fixed inset-x-4 bottom-20 z-50 flex flex-col items-end gap-2 md:bottom-4">
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            role={t.kind === "error" ? "alert" : "status"}
+            className={cn(
+              "flex max-w-sm items-center gap-2 rounded-lg border bg-popover py-1 pr-1 pl-3 text-sm shadow-md",
+              t.kind === "error" && "border-destructive text-destructive",
+            )}
+          >
+            <span>{t.text}</span>
+            <button type="button" aria-label="알림 닫기" className="flex size-11 items-center justify-center" onClick={() => dismiss(t.id)}>
+              <X className="size-4" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}

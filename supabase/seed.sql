@@ -97,3 +97,12 @@ cross join (values
   ('이몽룡', '010-0000-0003')
 ) as v(name, phone)
 where s.slug in ('store-a', 'store-b');
+
+-- ---------------------------------------------------------------------
+-- 초대 1건 (초대 생성 화면은 9단계). 소속 없는 계정을 서점 A 직원으로 초대.
+-- 확인 주소: /invite/seed-invite-store-a-nobody
+-- ---------------------------------------------------------------------
+insert into public.invitations (store_id, email, role, token_hash, expires_at, invited_by) values
+  ('a0000000-0000-4000-8000-00000000000a', 'nobody@b-order.test', 'staff',
+   encode(extensions.digest('seed-invite-store-a-nobody', 'sha256'), 'hex'),
+   now() + interval '7 days', '10000000-0000-4000-8000-000000000002');

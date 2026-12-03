@@ -106,7 +106,7 @@ Dec 3, 2026 · @Gangdon Cho · v1.0
 | order_seq_date | date | | 주문번호 일련번호 기준일 |
 | order_seq | integer | NN = 0 | 그날 일련번호(`OB-261203-001`) |
 | book_seq | integer | NN = 0 | 도서 코드 일련번호(`OB-B000123`) |
-| pickup_hold_days | integer | NN = 7, check 1~60 | 보관 일수 |
+| pickup_hold_days | integer | NN = 14, check 1~60 | 보관 일수 |
 | pickup_message_template | text | NN | 수령 안내 문구 템플릿 |
 | genres | text[] | NN = '{}' | 선호 장르 |
 | support_access_until | timestamptz | | 지원 접근 허용 끝 시각(BR-08, 72시간) |
@@ -529,7 +529,9 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | --- | --- | --- | --- |
 | `create_store(name, slug, prefix)` | 가입 사용자(소속 없음) / 슈퍼유저(파일럿) | 슬러그 예약어, 멤버십 UQ | F-JOIN-01, 02 |
 | `update_store_settings(store, patch)` | 대표 | 허용 열만 | F-STORE-02 |
-| `invite_member(store, email)` / `accept_invitation(token)` / `cancel_invitation` | 대표 / 초대받은 사람 | 계정 수 한도, 토큰 해시·만료, 이메일 일치, UQ | F-STORE-03, 04 |
+| `invite_member(store, email)` / `accept_invitation(token)` / `cancel_invitation` | 대표 / 초대받은 사람 | invite: 계정 수 한도(활성 멤버 + 대기 중 초대. 대기 = 미수락·미취소·미만료, 같은 이메일 재발송은 한 번만 셈). accept: 토큰 해시·만료, 인증된 이메일 일치, 다른 서점 소속 거절, 서점이 trial·active·past_due일 때만, UQ. 한도는 다시 검사하지 않음 | F-STORE-03, 04 |
+| `my_membership()` | 로그인 사용자 | 본인의 활성 소속(서점 id·슬러그·이름·역할·상태·내 이름). 정지·해지 서점도 돌려줌 | F-AUTH-01, 04 |
+| `update_my_profile(name, phone)` | 로그인 사용자 | 본인 행의 이름(1~50자)·연락처(20자 이하)만 수정 | F-AUTH-05 |
 | `remove_member(membership)` | 대표 | 대표 행 불가, 열린 주문 담당 → 대표 | F-STORE-03 |
 | `request_ownership_transfer(store, to_user)` / `respond_ownership_transfer(id, accept)` | 대표 / 받는 직원 | 한 트랜잭션에서 owner→staff 먼저, staff→owner 다음(UQ 보존) | F-STORE-05 |
 | `set_support_access(store, on)` | 대표 | now()+72h 또는 null | F-STORE-06 |

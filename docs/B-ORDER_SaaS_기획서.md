@@ -415,7 +415,7 @@ grant execute on function public_store_profile to anon;
 | `return_sale(sale, items, restock, refund)` | 반품 기록, 재판매 가능분만 재입고 | 대표만 |
 | `adjust_stock(book, delta, reason)` | 재고 조정(음수 결과 허용, 경고 반환) | 대표만, 사유 필수 |
 | `create_supplier_return(supplier, items[{adjust_movement, qty, unit_cost}], …)` | 매입처 반품 전표 생성, "매입처 반품" 사유의 재고 조정에 연결 | 대표만. 조정 1건은 한 번만 연결(unique), 수량은 조정 수량과 같아야 함 |
-| `invite_member` / `accept_invitation(token)` | 직원 초대 생성 / 수락해 membership 생성 | 토큰 1회용, 만료 검사, 요금제 계정 수 한도, 이미 다른 서점 소속이면 거절(unique 제약) |
+| `invite_member` / `accept_invitation(token)` | 직원 초대 생성 / 수락해 membership 생성 | 토큰 1회용, 만료 검사, 요금제 계정 수 한도(초대 생성 때 대기 중 초대까지 합산), 이미 다른 서점 소속이면 거절(unique 제약) |
 | `remove_member` | 직원 해제 | 대표는 해제 불가(양도 먼저) |
 | `transfer_ownership(store, to_user)` / `accept_ownership` | 대표 양도 요청 / 수락 시 두 역할을 한 트랜잭션으로 교체 | 대표 1명 unique 제약이 깨지지 않도록 같은 트랜잭션에서 처리 |
 

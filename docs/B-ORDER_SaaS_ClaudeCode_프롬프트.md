@@ -337,7 +337,7 @@ Next.js 15 App Router + TypeScript(strict), Tailwind + shadcn/ui, React Hook For
 1. B-01 대시보드: 숫자 카드 5개, 목록 카드(보관 초과, 재고 부족, 입고 등록 필요(음수 7일 초과), 반품 처리 대기(대표)).
 2. R-01 판매 통계: 기간, 탭(기간별·도서별·경로별·매입처별), 판매·환불·순매출, 차트, CSV 내려받기(UTF-8 BOM, 엑셀에서 한글 깨짐 없음).
 3. E-01 매장 정보(로고는 Supabase Storage, 수령 안내 템플릿 치환자 버튼과 미리보기), E-02 직원(초대·재발송·취소, 해제, 대표 양도), E-03 감사 이력.
-4. DB 함수: invite_member(계정 수 한도, Resend 초대 메일), remove_member(대표 행 불가, 담당 주문 → 대표), request_ownership_transfer / respond_ownership_transfer(한 트랜잭션에서 owner → staff 먼저, staff → owner 다음, 대표 1명 유지), 양도 받는 직원 배너와 확인 모달.
+4. DB 함수: invite_member(계정 수 한도: 활성 멤버 + 대기 중 초대, Resend 초대 메일), remove_member(대표 행 불가, 담당 주문 → 대표), request_ownership_transfer / respond_ownership_transfer(한 트랜잭션에서 owner → staff 먼저, staff → owner 다음, 대표 1명 유지), 양도 받는 직원 배너와 확인 모달.
 5. pg_cron: 초대·양도 요청 만료 처리, 정합성 점검(설계서 9장).
 6. pgTAP: 양도 중·후 대표 항상 1명, 직원A 해제 후 직원B가 다른 서점 초대 수락 가능(S-12), 직원은 invite_member 불가.
 ```

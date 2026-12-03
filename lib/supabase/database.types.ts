@@ -885,7 +885,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "can_read_store":
+            "accept_invitation":
+{ Args: { "p_token": string }; Returns: string
+                           },
+"can_read_store":
 { Args: { "p_store": string }; Returns: boolean
                            },
 "can_support_read":
@@ -897,6 +900,11 @@ isOneToOne: false
 "is_store_member":
 { Args: { "p_roles"?: (string)[],"p_store": string }; Returns: boolean
                            },
+"my_membership":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "display_name": string,"name": string,"role": Database["public"]['Enums']["member_role"],"slug": string,"status": Database["public"]['Enums']["store_status"],"store_id": string
+            }[]
+                           },
 "public_store_profile":
 { Args: { "p_slug": string }; Returns: {
               "is_open": boolean,"logo_url": string,"name": string,"phone": string
@@ -904,6 +912,9 @@ isOneToOne: false
                            },
 "store_is_writable":
 { Args: { "p_store": string }; Returns: boolean
+                           },
+"update_my_profile":
+{ Args: { "p_display_name": string,"p_phone": string }; Returns: undefined
                            }
           }
           Enums: {
