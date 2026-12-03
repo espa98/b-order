@@ -18,7 +18,7 @@ Dec 3, 2026 · @Gangdon Cho · v1.0
 | D-05 | 재고 수량은 **음수 허용**, 하한 없음. 모든 변동은 도서 행 `FOR UPDATE` 안에서 처리하고 `stock_movements`에 남겨 "보유 = 이력 합계"를 유지 | BR-13, Q-20 |
 | D-06 | 기본 키 `uuid`(gen_random_uuid), 시각 `timestamptz`, 금액 원 단위 `integer` | 기획 5.1-6 |
 | D-07 | 서점 하위 테이블의 외래 키는 **(store_id, id) 복합 키**로 건다. 다른 서점의 도서·고객·주문을 참조하는 행이 DB에서 불가능해진다 | 격리 이중 안전장치 |
-| D-08 | 이력성 테이블(`stock_movements`, `audit_logs`, `order_events`)은 수정·삭제 불가(트리거로 차단) | 감사 |
+| D-08 | 이력성 테이블(`stock_movements`, `audit_logs`, `order_events`)은 수정·삭제 불가(트리거로 차단). 예외는 해지 서점의 보관 기간이 지난 행 삭제뿐(10.1) | 감사 |
 | D-09 | 고정 값은 PostgreSQL enum. 화면 문구는 앱에서 매핑 | 기획 5.1-5 |
 | D-10 | 방문자(anon)는 어떤 테이블도 select 불가. 공개 데이터는 `public_store_profile(slug)` 함수 하나 | BR-04 |
 
@@ -546,6 +546,7 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | `merge_customers(from, into)` | 대표 | 주문 고객 이전, from.merged_into 설정 | F-CUST-05 |
 | `record_ai_usage(…)` / `check_ai_quota(…)` | service_role | 분 10회, 방문자 일 100회, 방문자 몫 70%, 월 한도 | F-LAND-06 |
 | `log_support_view(store, screen)` | 슈퍼유저 | can_support_read 검사 후 audit_logs | F-ADM-07 |
+| `purge_closed_store(store)` | service_role | closed이고 closed_at 90일 경과 검사, 10.1 순서로 삭제 (12단계에서 구현) | F-PLAN-05 |
 
 ### 8.1 주문 상태 전이표 (set_order_status 검사)
 
@@ -566,11 +567,12 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | 대상 | 트리거·작업 | 내용 |
 | --- | --- | --- |
 | auth.users insert | `on_auth_user_created` | profiles 행 생성 |
-| stock_movements, audit_logs, order_events | before update/delete | 예외 발생(수정·삭제 불가) |
+| stock_movements, audit_logs, order_events | before update/delete | 예외 발생(수정·삭제 불가). delete 예외는 10.1 |
 | 서점 테이블 updated_at | before update | updated_at = now() |
 | books on_hand_qty 변경 | 함수 안에서 처리 | 음수가 되면 negative_since 설정, 0 이상이면 null |
 | pg_cron 매일 03:00 | 만료 처리 | 초대·양도 요청 expired, 지원 접근 만료 null, 체험 종료 → past_due |
 | pg_cron 매일 04:00 | 결제 유예 | grace_until 지난 past_due → read_only |
+| pg_cron 매일 (12단계) | 해지 서점 삭제 | closed_at 90일 지난 서점에 `purge_closed_store`, 1년 지난 해지 서점의 audit_logs 삭제 |
 | pg_cron 매시간 | ranking_cache 정리 | 만료 행 삭제 |
 | pg_cron 매일 05:00 | 정합성 점검 | 보유 ≠ 이력 합계, 예약 ≠ 품목 예약 합계인 도서를 audit_logs(action='integrity_alert')에 기록 |
 
@@ -580,10 +582,24 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 
 | 데이터 | 보관 |
 | --- | --- |
-| 해지 서점 | status=closed 후 90일 보관, 그 뒤 서점 데이터 삭제(감사 로그의 서점 기록은 1년) |
+| 해지 서점 | status=closed 후 90일 보관(확정, Q-09), 그 뒤 서점 업무 데이터 삭제(10.1). 대표 소속 해제도 이때. 서점 행은 남김. 감사 로그의 서점 기록은 1년 |
+| 청구 기록 | subscriptions·invoices는 삭제하지 않음. 보관 기간은 법령 확인 후 확정(미결) |
 | ai_usage | 13개월 후 삭제(월 집계는 usage_counters에 남음) |
 | 고객 연락처 | 해지·삭제 요청 시 이름·연락처 비식별 처리, 주문·판매 금액은 유지 |
 | 백업 | Supabase 일일 백업 + PITR(R3 유료 전 활성화) |
+
+### 10.1 해지 서점 삭제 방식
+
+> 12단계(해지 기능)에서 새 마이그레이션으로 구현한다. 초기 스키마 SQL에는 아직 없으며, 지금은 서점 삭제가 이력 보호 트리거에 막힌다.
+
+- `stores` 행은 지우지 않는다. 감사 로그의 `store_id`가 유지되고, **슬러그는 재사용하지 않는다**(기존 QR·SNS 링크가 다른 서점으로 연결되지 않게).
+- 남는 `stores` 행에서 address, phone, business_hours, logo_url을 비우고 로고 파일을 지운다. subscriptions의 billing_customer_key도 비운다.
+- `purge_closed_store`는 `status='closed'`이고 `closed_at`이 90일 지난 서점만 한 트랜잭션으로 처리한다. 실행 권한은 `service_role`만.
+- 삭제 순서(자식부터. 일부 외래 키에는 연쇄 삭제가 없다): restock_watches → contents → supplier_return_items → supplier_returns → stock_movements → returns → sales → order_events → order_items → orders → receipt_items → receipts → books → customers → suppliers → ai_usage → usage_counters → invitations → ownership_transfers → memberships
+- 소속(대표 포함)은 90일 뒤 삭제 때 해제한다. 그 전에는 해당 계정이 다른 서점에 가입·합류할 수 없다.
+- **12단계 전 확정 필요:** `is_store_member`는 closed 서점이면 false라 지금 정책으로는 대표가 보관 기간에 데이터를 읽을 수 없다. 내보내기를 위한 대표 접근 경로를 정해야 한다.
+- 이력 보호 트리거의 예외: **update는 항상 차단.** `stock_movements`·`order_events`의 delete는 위 90일 조건인 서점만, `audit_logs`의 delete는 해지 서점의 생성 후 1년 지난 기록만 허용한다(플랫폼 기록은 삭제 불가).
+- pgTAP: 조건 미달 서점은 삭제 거절, 조건 충족 서점은 위 테이블 0행·서점 행과 청구·감사 기록 유지, 다른 서점 데이터 불변, authenticated는 실행 불가.
 
 ---
 
