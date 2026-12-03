@@ -38,7 +38,7 @@ export default async function InvitePage({
     );
   }
 
-  const title = `${invitation.storeName}에서 ${invitation.role === "owner" ? "대표" : "직원"}로 초대했어요`;
+  const title = `${invitation.storeName}에서 ${invitation.role === "owner" ? "대표로" : "직원으로"} 초대했어요`;
   const email = <p className="text-sm">초대 이메일: {invitation.email}</p>;
 
   if (!user) {

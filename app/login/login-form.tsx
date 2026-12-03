@@ -29,7 +29,7 @@ export function LoginForm({ next }: { next: string | null }) {
       </form>
       {result.unconfirmedEmail && (
         <>
-          <Button variant="outline" className="min-h-11" disabled={resend.pending} onClick={() => resend.run(() => resendConfirmation(result.unconfirmedEmail!))}>
+          <Button variant="outline" className="min-h-11" disabled={resend.pending} onClick={() => resend.run(() => resendConfirmation(result.unconfirmedEmail!, next))}>
             인증 메일 다시 보내기
           </Button>
           <FormMessage {...resend.result} />

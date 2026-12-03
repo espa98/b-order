@@ -42,7 +42,9 @@ select results_eq($$ select slug, role::text from my_membership() $$, $$ values 
 select throws_ok($$ select accept_invitation('t-ok') $$, 'P0001', 'INVITE_USED', '두 번 수락할 수 없다');
 select tests.logout();
 
-select is((select count(*) from audit_logs where action = 'invitation_accepted'), 1::bigint, '감사 이력 1건');
+select is((select count(*) from audit_logs
+           where action = 'invitation_accepted' and actor_id = '10000000-0000-4000-8000-000000000006'),
+  1::bigint, '수락한 계정의 감사 이력 1건');
 
 -- 읽기 전용 서점에는 합류할 수 없다 (설계서 3장)
 delete from memberships where user_id = '10000000-0000-4000-8000-000000000006';

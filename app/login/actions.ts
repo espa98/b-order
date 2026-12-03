@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { destinationAfterLogin } from "@/lib/auth/destination";
 import {
@@ -40,11 +40,18 @@ export async function login(values: unknown, next: string | null): Promise<FormR
   redirect(safeNext(next) ?? (await destinationAfterLogin(supabase)));
 }
 
-export async function resendConfirmation(email: string): Promise<FormResult> {
+export async function resendConfirmation(email: string, next: string | null): Promise<FormResult> {
   const parsed = resetRequestSchema.safeParse({ email });
   if (!parsed.success) return fieldErrors(parsed.error);
   const supabase = await createClient();
-  const { error } = await supabase.auth.resend({ type: "signup", email: parsed.data.email });
+  // 초대에서 가입한 경우, 다시 보낸 링크도 초대 화면으로 돌아와야 한다
+  const path = safeNext(next);
+  const origin = (await headers()).get("origin");
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: parsed.data.email,
+    options: { emailRedirectTo: origin && path?.startsWith("/invite/") ? `${origin}${path}` : undefined },
+  });
   if (error) return { error: "잠시 후 다시 시도해 주세요." };
   return { message: "인증 메일을 다시 보냈어요." };
 }
