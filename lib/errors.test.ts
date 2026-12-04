@@ -19,10 +19,19 @@ describe("오류 코드 문구", () => {
   it("입고 전 판매는 도서별 결과 재고를 알려 준다", () => {
     const error = {
       message: "NEEDS_PRESALE_CONFIRM",
-      details: JSON.stringify([{ book_id: "1", book_code: "OB-B000001", title: "t", on_hand: 0, after: -1 }]),
+      details: JSON.stringify([{ book_id: "1", book_code: "OB-B000001", title: "t", on_hand: 0, after: -1, reserved_others: 0 }]),
     };
     expect(presaleShortages(error)).toHaveLength(1);
     expect(errorMessage(error)).toContain("OB-B000001 -1권");
+    expect(errorMessage(error)).not.toContain("예약");
+  });
+
+  it("다른 주문의 예약 때문이면 음수라고 말하지 않는다", () => {
+    const error = {
+      message: "NEEDS_PRESALE_CONFIRM",
+      details: JSON.stringify([{ book_id: "1", book_code: "OB-B000001", title: "t", on_hand: 1, after: 0, reserved_others: 1 }]),
+    };
+    expect(errorMessage(error)).toBe("재고가 부족한 책이 있어요. 다른 주문에 예약된 책: OB-B000001 1권. 그래도 판매할까요?");
   });
 
   it("모르는 오류는 일반 문구", () => {

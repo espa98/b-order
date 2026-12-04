@@ -39,7 +39,10 @@ const MESSAGES: Record<string, string> = {
   ALREADY_MERGED: "이미 병합한 고객이에요.",
 };
 
-export type PresaleShortage = { book_id: string; book_code: string; title: string; on_hand: number; after: number };
+/** after: 팔고 난 뒤의 보유, reserved_others: 다른 주문이 예약한 수량 */
+export type PresaleShortage = {
+  book_id: string; book_code: string; title: string; on_hand: number; after: number; reserved_others: number;
+};
 
 /** complete_order의 NEEDS_PRESALE_CONFIRM에 실린 부족 도서 목록 (M-03) */
 export function presaleShortages(error: DbError): PresaleShortage[] {
@@ -58,8 +61,13 @@ export function errorMessage(error: DbError) {
   }
   const shortages = presaleShortages(error);
   if (shortages.length) {
-    const books = shortages.map((s) => `${s.book_code} ${s.after}권`).join(", ");
-    return `재고가 부족한 책이 있어요. 입고 전 판매로 처리하면 재고가 ${books}이 됩니다.`;
+    const negative = shortages.filter((s) => s.after < 0).map((s) => `${s.book_code} ${s.after}권`);
+    const held = shortages.filter((s) => s.reserved_others > 0).map((s) => `${s.book_code} ${s.reserved_others}권`);
+    return [
+      "재고가 부족한 책이 있어요.",
+      held.length && `다른 주문에 예약된 책: ${held.join(", ")}.`,
+      negative.length ? `입고 전 판매로 처리하면 재고가 ${negative.join(", ")}이 됩니다.` : "그래도 판매할까요?",
+    ].filter(Boolean).join(" ");
   }
   return MESSAGES[error.message] ?? E_SAVE;
 }

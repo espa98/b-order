@@ -313,7 +313,10 @@ id, store_id, order_id, from_status, to_status, note, actor_id, created_at. O-03
 | actor_id | uuid | NN | |
 
 #### returns — 판매 반품 (대표)
-id, store_id, sale_id, book_id, quantity > 0, restock_qty ≥ 0 (≤ quantity), refund_amount ≥ 0, reason NN, actor_id, created_at.
+id, store_id, sale_id, book_id, quantity > 0, restock_qty ≥ 0 (≤ quantity), refund_amount ≥ 0, reason NN, actor_id, created_at, idempotency_key uuid.
+
+- `idempotency_key`: 반품의 중복 제출 방지(C-04). 한 요청이 품목 수만큼 행을 만들므로 unique가 아니라 (store_id, idempotency_key) 인덱스이고, `return_sale`이 같은 키를 검사한다.
+- 환불 금액은 요청 전체에 하나: 첫 품목 행에 적고 나머지는 0 (합계가 환불액).
 
 ### 4.4 콘텐츠·AI·감사
 
@@ -546,9 +549,9 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | `create_supplier_return(store, supplier, items[{movement, unit_cost}], …)` | 대표 | 조정이 같은 매입처·supplier_return·미연결인지, 수량 = −qty_delta | F-BOOK-07 |
 | `create_order(store, customer, items, channel, idem_key, …)` | 멤버 | 같은 키면 기존 주문 반환, 서점 행 잠금으로 order_no 발급, 도서 행 잠금 예약 | F-ORD-01 |
 | `set_order_status(order, to, note)` | 멤버 | 주문 행 잠금, 허용 전이표 검사 | F-ORD-03 |
-| `complete_order(order, method, paid, allow_negative)` | 멤버 (read_only 서점도 ready 주문은 허용) | `sales.order_id` UQ, 보유 부족 시 allow_negative 없으면 오류 코드 `NEEDS_PRESALE_CONFIRM` | F-ORD-05, 06 |
+| `complete_order(order, method, paid, allow_negative)` | 멤버 (read_only 서점도 ready 주문은 허용) | `sales.order_id` UQ. 도서별로 **보유 − 다른 주문의 예약**이 주문 수량보다 적으면 부족. allow_negative 없이는 오류 코드 `NEEDS_PRESALE_CONFIRM`(상세: 도서별 보유, 판매 후 보유, 다른 주문 예약 수). 확인 후 판매해도 다른 주문의 예약은 유지(가용이 음수가 될 수 있음). `sales.presale`은 보유가 음수가 되는 판매만 true | F-ORD-05, 06 |
 | `cancel_order(order, reason)` | 멤버 | 예약 해제 | F-ORD-07 |
-| `return_sale(sale, items, refund, reason)` | 대표 | 반품 수량 ≤ 판매 수량 − 기존 반품 | F-ORD-08 |
+| `return_sale(sale, items, refund, reason, idem_key)` | 대표 | 같은 키면 다시 처리하지 않음. 반품 수량 ≤ 판매 수량 − 기존 반품, 환불액 ≤ 판매 금액 − 기존 환불. 재입고 수량만 보유 증가, 전량 반품이면 returned. 고객 누적에서 환불액을 빼고 전량 반품이면 주문 수도 뺀다 | F-ORD-08 |
 | `merge_customers(from, into)` | 대표 | 주문 고객 이전, from.merged_into 설정 | F-CUST-05 |
 | `record_ai_usage(…)` / `check_ai_quota(…)` | service_role | 분 10회, 방문자 일 100회, 방문자 몫 70%, 월 한도 | F-LAND-06 |
 | `log_support_view(store, screen)` | 슈퍼유저 | can_support_read 검사 후 audit_logs | F-ADM-07 |

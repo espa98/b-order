@@ -3,7 +3,7 @@
 -- 여기서는 같은 순서를 두 직원으로 이어서 실행한다(도서 행 잠금 때문에 동시 실행도 이 순서가 된다).
 begin;
 set local search_path = public, extensions;
-select plan(54);
+select plan(61);
 
 create temporary table ids (key text primary key, id uuid);
 grant all on ids to authenticated;
@@ -164,6 +164,25 @@ select throws_ok($$ select complete_order(pg_temp.v('ro_confirmed'), 'cash') $$,
 select is((complete_order(pg_temp.v('ro_ready'), 'cash'))->>'created', 'true', '읽기 전용: 수령가능 주문 완료 허용');
 select tests.logout();
 update stores set status = 'active' where id = pg_temp.v('store');
+
+-- ------------------------------------------------------- 다른 주문의 예약
+select tests.login_as('staff-a@b-order.test');
+insert into ids select 'h', (select id from create_book(pg_temp.v('store'), '{"title":"주문시험 h","price":10000}'));
+select pg_temp.receive('h', 1);
+select pg_temp.keep('mine', pg_temp.order('h', 1));
+select pg_temp.keep('other', pg_temp.order('h', 1));
+select throws_ok($$ select complete_order(pg_temp.v('other'), 'cash') $$, 'P0001', 'NEEDS_PRESALE_CONFIRM',
+  '보유가 있어도 다른 주문에 예약된 책은 확인이 필요하다');
+select is(pg_temp.book('h') || ' ' || pg_temp.status('mine') || ' ' || pg_temp.status('other'),
+  '1/1 confirmed awaiting_stock', '거절하면 아무것도 바뀌지 않는다');
+select is((complete_order(pg_temp.v('other'), 'cash', null, true))->>'presale', 'false',
+  '확인하면 판매한다. 보유가 음수가 아니면 입고 전 판매가 아니다');
+select is(pg_temp.book('h'), '0/1', '다른 주문의 예약은 남는다');
+select throws_ok($$ select complete_order(pg_temp.v('mine'), 'cash') $$, 'P0001', 'NEEDS_PRESALE_CONFIRM',
+  '책이 먼저 팔린 주문은 보유가 모자라 확인이 필요하다');
+select is((complete_order(pg_temp.v('mine'), 'cash', null, true))->>'presale', 'true', '보유가 음수가 되면 입고 전 판매');
+select is(pg_temp.book('h'), '-1/0', '예약이 모두 풀리고 보유 -1');
+select tests.logout();
 
 -- ------------------------------------------------------- 다른 서점
 select tests.login_as('owner-b@b-order.test');
