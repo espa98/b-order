@@ -559,14 +559,14 @@ isOneToOne: false
                   ]
                 },"returns": {
                   Row: {
-                    "actor_id": string,"book_id": string,"created_at": string,"id": string,"quantity": number,"reason": string,"refund_amount": number,"restock_qty": number,"sale_id": string,"store_id": string
+                    "actor_id": string,"book_id": string,"created_at": string,"id": string,"idempotency_key": string | null,"quantity": number,"reason": string,"refund_amount": number,"restock_qty": number,"sale_id": string,"store_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id": string,"book_id": string,"created_at"?: string,"id"?: string,"quantity": number,"reason": string,"refund_amount"?: number,"restock_qty"?: number,"sale_id": string,"store_id": string
+                    "actor_id": string,"book_id": string,"created_at"?: string,"id"?: string,"idempotency_key"?: string | null,"quantity": number,"reason": string,"refund_amount"?: number,"restock_qty"?: number,"sale_id": string,"store_id": string
                   }
                   Update: {
-                    "actor_id"?: string,"book_id"?: string,"created_at"?: string,"id"?: string,"quantity"?: number,"reason"?: string,"refund_amount"?: number,"restock_qty"?: number,"sale_id"?: string,"store_id"?: string
+                    "actor_id"?: string,"book_id"?: string,"created_at"?: string,"id"?: string,"idempotency_key"?: string | null,"quantity"?: number,"reason"?: string,"refund_amount"?: number,"restock_qty"?: number,"sale_id"?: string,"store_id"?: string
                   }
                   Relationships: [
                     {
@@ -915,10 +915,19 @@ isOneToOne: false
 "can_support_read":
 { Args: { "p_store": string }; Returns: boolean
                            },
+"cancel_order":
+{ Args: { "p_order": string,"p_reason": string }; Returns: Json
+                           },
+"complete_order":
+{ Args: { "p_allow_negative"?: boolean,"p_order": string,"p_paid_amount"?: number,"p_payment_method": Database["public"]['Enums']["payment_method"] }; Returns: Json
+                           },
 "create_book":
 { Args: { "p_book": Json,"p_store": string }; Returns: {
               "book_code": string,"id": string
             }[]
+                           },
+"create_order":
+{ Args: { "p_assignee"?: string,"p_channel": Database["public"]['Enums']["order_channel"],"p_customer": string,"p_idem_key": string,"p_items": Json,"p_memo"?: string,"p_store": string }; Returns: Json
                            },
 "create_supplier_return":
 { Args: { "p_items": Json,"p_memo"?: string,"p_returned_at"?: string,"p_store": string,"p_supplier": string }; Returns: string
@@ -931,6 +940,9 @@ isOneToOne: false
                            },
 "is_store_member":
 { Args: { "p_roles"?: (string)[],"p_store": string }; Returns: boolean
+                           },
+"merge_customers":
+{ Args: { "p_from": string,"p_into": string }; Returns: undefined
                            },
 "my_membership":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -948,8 +960,17 @@ isOneToOne: false
 "record_yes24_call":
 { Args: { "p_slug": string }; Returns: undefined
                            },
+"reserve_for_order":
+{ Args: { "p_items"?: (string)[],"p_order": string }; Returns: Json
+                           },
+"return_sale":
+{ Args: { "p_idem_key": string,"p_items": Json,"p_reason": string,"p_refund_amount": number,"p_sale": string }; Returns: Json
+                           },
 "save_supplier":
 { Args: { "p_data": Json,"p_store": string,"p_supplier"?: string }; Returns: string
+                           },
+"set_order_status":
+{ Args: { "p_note"?: string,"p_order": string,"p_to": Database["public"]['Enums']["order_status"] }; Returns: undefined
                            },
 "set_supplier_active":
 { Args: { "p_active": boolean,"p_supplier": string }; Returns: undefined

@@ -1,0 +1,65 @@
+// DB 함수가 던지는 오류 코드 → 화면 문구 (요구사항 정의서 0.4의 E-*, 기능별 예외 문구)
+import { E_NOTFOUND } from "@/lib/messages";
+
+export const E_AUTH = "로그인이 필요합니다.";
+export const E_PERM = "이 작업은 대표만 할 수 있어요.";
+export const E_VARIANT = "같은 ISBN 도서와 구분할 이름을 넣어 주세요";
+export const E_SAVE = "저장하지 못했어요. 잠시 후 다시 시도해 주세요.";
+
+export type DbError = { message: string; details?: string | null };
+
+const MESSAGES: Record<string, string> = {
+  // 공통
+  AUTH_REQUIRED: E_AUTH,
+  NOT_FOUND: E_NOTFOUND,
+  FORBIDDEN: E_PERM,
+  OWNER_ONLY: E_PERM,
+  STORE_READ_ONLY: "읽기 전용 상태라 저장할 수 없어요.",
+  INVALID_INPUT: "입력값을 확인해 주세요.",
+  // 도서·재고
+  SUPPLIER_NOT_FOUND: "매입처를 다시 선택해 주세요.",
+  VARIANT_REQUIRED: E_VARIANT,
+  RETURN_MUST_DECREASE: "매입처 반품은 재고를 줄일 때만 고를 수 있어요.",
+  SUPPLIER_REQUIRED: "반품할 매입처를 선택해 주세요.",
+  ALREADY_LINKED: "이미 반품 전표에 들어간 건입니다",
+  SUPPLIER_MISMATCH: "다른 매입처의 조정 건이에요.",
+  QTY_MISMATCH: "반품 수량이 조정 수량과 달라요. 새로고침한 뒤 다시 시도해 주세요.",
+  DUPLICATE_NAME: "이미 같은 이름의 매입처가 있어요.",
+  // 주문·판매
+  NO_ITEMS: "책을 한 권 이상 담아 주세요",
+  CUSTOMER_NOT_FOUND: "고객을 다시 선택해 주세요.",
+  ASSIGNEE_NOT_FOUND: "담당자를 다시 선택해 주세요.",
+  BOOK_INACTIVE: "판매를 중지한 도서가 담겨 있어요.",
+  INVALID_TRANSITION: "지금 상태에서는 할 수 없는 작업이에요. 새로고침해 주세요.",
+  NOT_FULLY_RESERVED: "모든 책이 예약된 주문만 바꿀 수 있어요.",
+  NEEDS_PRESALE_CONFIRM: "재고가 부족한 책이 있어요. 입고 전 판매로 처리할까요?",
+  ORDER_COMPLETED: "완료된 주문은 반품으로 처리해 주세요",
+  RETURN_QTY_EXCEEDED: "반품할 수 있는 수량을 넘었어요.",
+  REFUND_EXCEEDED: "환불 금액이 남은 판매 금액보다 커요.",
+  ALREADY_MERGED: "이미 병합한 고객이에요.",
+};
+
+export type PresaleShortage = { book_id: string; book_code: string; title: string; on_hand: number; after: number };
+
+/** complete_order의 NEEDS_PRESALE_CONFIRM에 실린 부족 도서 목록 (M-03) */
+export function presaleShortages(error: DbError): PresaleShortage[] {
+  if (error.message !== "NEEDS_PRESALE_CONFIRM" || !error.details) return [];
+  try {
+    return JSON.parse(error.details) as PresaleShortage[];
+  } catch {
+    return [];
+  }
+}
+
+export function errorMessage(error: DbError) {
+  // E-LIMIT
+  if (error.message === "BOOK_LIMIT") {
+    return `이번 달 도서 수 한도(${error.details})를 모두 썼어요. 요금제를 바꾸면 더 쓸 수 있어요.`;
+  }
+  const shortages = presaleShortages(error);
+  if (shortages.length) {
+    const books = shortages.map((s) => `${s.book_code} ${s.after}권`).join(", ");
+    return `재고가 부족한 책이 있어요. 입고 전 판매로 처리하면 재고가 ${books}이 됩니다.`;
+  }
+  return MESSAGES[error.message] ?? E_SAVE;
+}

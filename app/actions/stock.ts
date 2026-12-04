@@ -3,8 +3,8 @@
 // 도서·재고 서버 액션. 쓰기는 DB 함수만 부른다(규칙 2). 권한은 함수가 다시 검사한다.
 import { revalidatePath } from "next/cache";
 import { classifyQuery } from "@/lib/books/query";
+import { errorMessage } from "@/lib/errors";
 import { E_EXT } from "@/lib/messages";
-import { stockErrorMessage } from "@/lib/stock/messages";
 import { findPickerBooks, lastCostsBySupplier } from "@/lib/stock/queries";
 import {
   adjustSchema, bookCreateSchema, bookEditSchema, firstError, receiptSchema, supplierReturnSchema, supplierSchema,
@@ -16,7 +16,7 @@ import { yes24Detail, yes24Search } from "@/lib/yes24/server";
 export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
 const fail = (error: string) => ({ ok: false as const, error });
-const failRpc = (error: { message: string; details?: string | null }) => fail(stockErrorMessage(error));
+const failRpc = (error: { message: string; details?: string | null }) => fail(errorMessage(error));
 
 function refresh() {
   revalidatePath("/s/[slug]", "layout");
