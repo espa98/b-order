@@ -905,6 +905,9 @@ isOneToOne: false
               "display_name": string,"name": string,"role": Database["public"]['Enums']["member_role"],"slug": string,"status": Database["public"]['Enums']["store_status"],"store_id": string
             }[]
                            },
+"record_yes24_call":
+{ Args: { "p_slug": string }; Returns: undefined
+                           },
 "public_store_profile":
 { Args: { "p_slug": string }; Returns: {
               "is_open": boolean,"logo_url": string,"name": string,"phone": string

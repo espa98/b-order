@@ -62,7 +62,8 @@ begin
   values (p_store, v_owner, v_staff, 'declined', now() + interval '7 days');
   insert into public.subscriptions (store_id, plan_id) values (p_store, 'basic');
   insert into public.invoices (store_id, amount, period) values (p_store, 0, '2026-12');
-  insert into public.usage_counters (store_id, month) values (p_store, '2026-12');
+  insert into public.usage_counters (store_id, month) values (p_store, '2026-12')
+  on conflict do nothing; -- 로컬에서 앱을 쓰면 이번 달 행이 이미 있다
 
   insert into public.receipts (store_id, supplier_id, actor_id)
   values (p_store, v_supplier, v_owner) returning id into v_receipt;

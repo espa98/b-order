@@ -1,0 +1,110 @@
+import Link from "next/link";
+import { BookCode } from "@/components/book-code";
+import { Chip } from "@/components/chip";
+import { Price } from "@/components/price";
+import { StockBadge } from "@/components/stock-badge";
+import { Button } from "@/components/ui/button";
+import type { MemberBook, StoreBook, VisitorBook } from "@/lib/books/types";
+
+export function Cover({ src, className }: { src: string | null; className: string }) {
+  if (!src) return <div aria-hidden className={`${className} shrink-0 rounded bg-muted`} />;
+  // 예스24 이미지는 복사·저장하지 않고 원본 주소를 그대로 쓴다
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="" loading="lazy" className={`${className} shrink-0 rounded bg-muted object-cover`} />;
+}
+
+/** [주문]·[콘텐츠]는 자리만. 7·8단계에서 연결한다. */
+export function MemberActions({ orderLabel = "주문", contentLabel = "콘텐츠" }) {
+  return (
+    <div className="flex gap-2">
+      <Button type="button" disabled title="준비 중" className="min-h-11 min-w-16">{orderLabel}</Button>
+      <Button type="button" disabled title="준비 중" variant="outline" className="min-h-11 min-w-16">{contentLabel}</Button>
+    </div>
+  );
+}
+
+export function Stock({ book }: { book: StoreBook }) {
+  return <StockBadge onHand={book.onHand} available={book.available} safetyStock={book.safetyStock} />;
+}
+
+type Row = { rank?: number; href: string | null } & (
+  | { viewer: "visitor"; book: VisitorBook }
+  | { viewer: "member"; book: MemberBook }
+);
+
+/** 검색 결과·순위 공통 한 줄 (L-01, L-02) */
+export function BookRow(props: Row) {
+  const { rank, href, book } = props;
+  const storeBooks = props.viewer === "member" ? props.book.storeBooks : [];
+  const single = storeBooks.length === 1 ? storeBooks[0] : null;
+
+  return (
+    <li className="flex flex-col gap-2 py-3">
+      <div className="flex gap-3">
+        {rank !== undefined && <span className="w-6 shrink-0 pt-1 text-center font-bold">{rank}</span>}
+        <Cover src={book.coverUrl} className="h-24 w-16" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-center md:justify-between md:gap-4">
+          <div className="min-w-0">
+            {href ? (
+              <Link href={href} prefetch={false} className="flex min-h-11 items-center font-medium break-keep">
+                {book.title}
+              </Link>
+            ) : (
+              <p className="font-medium break-keep">{book.title}</p>
+            )}
+            <p className="text-sm text-muted-foreground">
+              {[book.author, book.publisher, book.publishDate].filter(Boolean).join(" · ")}
+            </p>
+            {props.viewer === "member" && (
+              <p className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+                {props.book.storeOnly && <Chip className="border border-border">매장 등록 도서</Chip>}
+                {storeBooks.length > 1 && `같은 ISBN 서점 도서 ${storeBooks.length}건`}
+                {single && <BookCode code={single.bookCode} variantLabel={single.variantLabel} />}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 md:justify-end">
+            {props.viewer === "visitor" ? (
+              <span>정가 <Price viewer="visitor" listPrice={book.listPrice} /></span>
+            ) : (
+              <>
+                {storeBooks.length > 1 ? (
+                  <span className="text-sm">정가 <Price viewer="visitor" listPrice={book.listPrice} /></span>
+                ) : (
+                  <Price viewer="member" listPrice={book.listPrice} price={single?.price ?? null} />
+                )}
+                {single && <Stock book={single} />}
+                <MemberActions />
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+      {storeBooks.length > 1 && (
+        <ul aria-label={`${book.title} 서점 도서`} className="ml-8 flex flex-col gap-1">
+          {storeBooks.map((storeBook) => (
+            <li key={storeBook.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
+              <BookCode code={storeBook.bookCode} variantLabel={storeBook.variantLabel} />
+              <span className="flex items-center gap-2">
+                <Price viewer="member" listPrice={book.listPrice} price={storeBook.price} />
+                <Stock book={storeBook} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+export function Yes24Source({ children }: { children?: React.ReactNode }) {
+  return (
+    <p className="text-xs text-muted-foreground">
+      출처:{" "}
+      <a href="https://www.yes24.com" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline">
+        예스24
+      </a>
+      {children}
+    </p>
+  );
+}

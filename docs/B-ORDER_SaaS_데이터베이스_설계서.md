@@ -575,7 +575,7 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | pg_cron 매일 03:00 | 만료 처리 | 초대·양도 요청 expired, 지원 접근 만료 null, 체험 종료 → past_due |
 | pg_cron 매일 04:00 | 결제 유예 | grace_until 지난 past_due → read_only |
 | pg_cron 매일 (12단계) | 해지 서점 삭제 | closed_at 90일 지난 서점에 `purge_closed_store`, 1년 지난 해지 서점의 audit_logs 삭제 |
-| pg_cron 매시간 | ranking_cache 정리 | 만료 행 삭제 |
+| pg_cron 매시간 | ranking_cache 정리 | 오래된 행만 삭제(fetched_at이 7일 지난 행). 만료(6시간)됐어도 갱신 실패 때 보여 줄 이전 순위로 남긴다 |
 | pg_cron 매일 05:00 | 정합성 점검 | 보유 ≠ 이력 합계, 예약 ≠ 품목 예약 합계인 도서를 audit_logs(action='integrity_alert')에 기록 |
 
 ---
