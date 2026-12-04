@@ -1,9 +1,9 @@
-import { Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { BottomTabs, Sidebar, UserMenu } from "@/components/backoffice/nav";
 import { navItems } from "@/components/backoffice/nav-items";
+import { QuickSearch } from "@/components/backoffice/quick-search";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { requireStoreContext } from "@/lib/store/context";
 
 export default async function BackofficeLayout({
@@ -23,12 +23,7 @@ export default async function BackofficeLayout({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
           <p className="w-full truncate text-sm font-bold md:w-auto lg:hidden">{store.name}</p>
-          <div role="search" className="relative order-last w-full md:order-none md:w-auto md:flex-1">
-            <label htmlFor="quick-search" className="sr-only">도서·주문·고객 빠른 검색</label>
-            <Search aria-hidden className="absolute top-3.5 left-3 size-4 text-muted-foreground" />
-            {/* 동작은 7단계 */}
-            <Input id="quick-search" disabled placeholder="도서·주문·고객 빠른 검색 (준비 중)" className="pl-9" />
-          </div>
+          <QuickSearch slug={store.slug} className="relative order-last w-full md:order-none md:w-auto md:flex-1" />
           <div className="ml-auto flex items-center gap-2">
             {writable && (
               <Button asChild className="min-h-11">

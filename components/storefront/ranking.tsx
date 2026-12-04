@@ -54,7 +54,7 @@ async function rankingRows({ base, member }: Storefront, books: Yes24Book[]) {
   const isbns = books.flatMap((b) => b.isbn13 ?? []);
   const records = isbns.length ? await repo.byIsbns(isbns) : [];
   return withStoreBooks(books, records).map((book, i) => (
-    <BookRow key={book.key} viewer="member" book={book} rank={i + 1} href={href(book.isbn13)} />
+    <BookRow key={book.key} viewer="member" book={book} rank={i + 1} href={href(book.isbn13)} target={{ slug: member.store.slug, writable: member.writable }} />
   ));
 }
 

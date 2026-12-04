@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookCode } from "@/components/book-code";
 import { Chip } from "@/components/chip";
+import { OrderButton } from "@/components/orders/order-button";
 import { Price } from "@/components/price";
 import { StockBadge } from "@/components/stock-badge";
 import { Button } from "@/components/ui/button";
@@ -13,11 +14,24 @@ export function Cover({ src, className }: { src: string | null; className: strin
   return <img src={src} alt="" loading="lazy" className={`${className} shrink-0 rounded bg-muted object-cover`} />;
 }
 
-/** [주문]·[콘텐츠]는 자리만. 7·8단계에서 연결한다. */
-export function MemberActions({ orderLabel = "주문", contentLabel = "콘텐츠" }) {
+/** 읽기 전용 서점은 주문을 등록할 수 없다. canOrder가 없으면 비활성. */
+export type OrderTarget = { slug: string; writable: boolean };
+
+/** [콘텐츠]는 자리만. 8단계에서 연결한다. */
+export function MemberActions({ target, bookCodes, isbn13, orderLabel = "주문", contentLabel = "콘텐츠" }: {
+  target: OrderTarget;
+  bookCodes: string[];
+  isbn13: string | null;
+  orderLabel?: string;
+  contentLabel?: string;
+}) {
   return (
     <div className="flex gap-2">
-      <Button type="button" disabled title="준비 중" className="min-h-11 min-w-16">{orderLabel}</Button>
+      {target.writable ? (
+        <OrderButton slug={target.slug} bookCodes={bookCodes} isbn13={isbn13} label={orderLabel} />
+      ) : (
+        <Button type="button" disabled title="읽기 전용" className="min-h-11 min-w-16">{orderLabel}</Button>
+      )}
       <Button type="button" disabled title="준비 중" variant="outline" className="min-h-11 min-w-16">{contentLabel}</Button>
     </div>
   );
@@ -29,7 +43,7 @@ export function Stock({ book }: { book: StoreBook }) {
 
 type Row = { rank?: number; href: string | null } & (
   | { viewer: "visitor"; book: VisitorBook }
-  | { viewer: "member"; book: MemberBook }
+  | { viewer: "member"; book: MemberBook; target: OrderTarget }
 );
 
 /** 검색 결과·순위 공통 한 줄 (L-01, L-02) */
@@ -74,7 +88,7 @@ export function BookRow(props: Row) {
                   <Price viewer="member" listPrice={book.listPrice} price={single?.price ?? null} />
                 )}
                 {single && <Stock book={single} />}
-                <MemberActions />
+                <MemberActions target={props.target} bookCodes={storeBooks.map((b) => b.bookCode)} isbn13={book.isbn13} />
               </>
             )}
           </div>
@@ -88,6 +102,9 @@ export function BookRow(props: Row) {
               <span className="flex items-center gap-2">
                 <Price viewer="member" listPrice={book.listPrice} price={storeBook.price} />
                 <Stock book={storeBook} />
+                {props.viewer === "member" && props.target.writable && (
+                  <OrderButton slug={props.target.slug} bookCodes={[storeBook.bookCode]} isbn13={book.isbn13} />
+                )}
               </span>
             </li>
           ))}

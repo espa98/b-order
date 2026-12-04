@@ -5,7 +5,7 @@ import { Chip } from "@/components/chip";
 import { EmptyState } from "@/components/empty-state";
 import { ExternalErrorBanner } from "@/components/external-error-banner";
 import { Price } from "@/components/price";
-import { Cover, MemberActions, Stock, Yes24Source } from "@/components/storefront/book";
+import { Cover, MemberActions, Stock, Yes24Source, type OrderTarget } from "@/components/storefront/book";
 import { ClosedStore } from "@/components/storefront/closed-store";
 import { StoreHeader } from "@/components/storefront/header";
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,9 @@ export default async function BookDetailPage({
             selectedCode={code}
             waitingOrders={memberData.waitingOrders}
             restockWatches={memberData.restockWatches}
-            ordersHref={`${base}/orders`}
+            ordersHref={`${base}/orders?status=awaiting_stock`}
+            target={{ slug, writable: member!.writable }}
+            isbn13={isbn}
           />
         )}
         {book?.yes24Url && <Yes24Source />}
@@ -106,6 +108,8 @@ function MemberSection({
   waitingOrders,
   restockWatches,
   ordersHref,
+  target,
+  isbn13,
 }: {
   storeBooks: StoreBook[];
   listPrice: number | null;
@@ -113,6 +117,8 @@ function MemberSection({
   waitingOrders: number;
   restockWatches: number;
   ordersHref: string;
+  target: OrderTarget;
+  isbn13: string;
 }) {
   return (
     <section aria-labelledby="store-books" className="flex flex-col gap-3">
@@ -163,7 +169,13 @@ function MemberSection({
         <Link href={ordersHref} className="inline-flex min-h-11 items-center underline">기다리는 주문 {waitingOrders}건</Link>
         <span>입고 안내 대상 {restockWatches}명</span>
       </p>
-      <MemberActions orderLabel="주문 등록" contentLabel="콘텐츠 작성" />
+      <MemberActions
+        target={target}
+        bookCodes={storeBooks.map((b) => b.bookCode)}
+        isbn13={isbn13}
+        orderLabel="주문 등록"
+        contentLabel="콘텐츠 작성"
+      />
     </section>
   );
 }

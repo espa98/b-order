@@ -81,7 +81,7 @@ test("직원A: 같은 화면에 판매가·재고·도서 코드·구분명이 �
   await expect(variants.getByText("18,000원")).toBeVisible();
   await expect(variants.getByText("없음")).toHaveCount(2); // 시드 재고 0
   await expect(page.getByText("미등록")).toBeVisible();
-  await expect(page.getByRole("button", { name: "주문", exact: true }).first()).toBeDisabled();
+  await expect(page.getByRole("button", { name: "주문", exact: true }).first()).toBeEnabled();
   await noOverflow(page);
 
   await variants.page().getByRole("link", { name: "오후의 서점" }).click();

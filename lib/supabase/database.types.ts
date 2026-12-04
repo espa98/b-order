@@ -291,14 +291,14 @@ isOneToOne: false
                   ]
                 },"order_items": {
                   Row: {
-                    "book_id": string,"expected_at": string | null,"id": string,"order_id": string,"purchase_ordered_at": string | null,"quantity": number,"reserved_qty": number,"store_id": string,"supplier_id": string | null,"unit_price": number
+                    "book_id": string,"expected_at": string | null,"id": string,"order_id": string,"purchase_memo": string | null,"purchase_ordered_at": string | null,"quantity": number,"reserved_qty": number,"store_id": string,"supplier_id": string | null,"unit_price": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "book_id": string,"expected_at"?: string | null,"id"?: string,"order_id": string,"purchase_ordered_at"?: string | null,"quantity": number,"reserved_qty"?: number,"store_id": string,"supplier_id"?: string | null,"unit_price": number
+                    "book_id": string,"expected_at"?: string | null,"id"?: string,"order_id": string,"purchase_memo"?: string | null,"purchase_ordered_at"?: string | null,"quantity": number,"reserved_qty"?: number,"store_id": string,"supplier_id"?: string | null,"unit_price": number
                   }
                   Update: {
-                    "book_id"?: string,"expected_at"?: string | null,"id"?: string,"order_id"?: string,"purchase_ordered_at"?: string | null,"quantity"?: number,"reserved_qty"?: number,"store_id"?: string,"supplier_id"?: string | null,"unit_price"?: number
+                    "book_id"?: string,"expected_at"?: string | null,"id"?: string,"order_id"?: string,"purchase_memo"?: string | null,"purchase_ordered_at"?: string | null,"quantity"?: number,"reserved_qty"?: number,"store_id"?: string,"supplier_id"?: string | null,"unit_price"?: number
                   }
                   Relationships: [
                     {
@@ -329,9 +329,9 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "assignee_id": string | null,"cancel_reason": string | null,"canceled_at": string | null,"channel": Database["public"]['Enums']["order_channel"],"completed_at": string | null,"created_at": string,"created_by": string,"customer_id": string,"id": string,"idempotency_key": string,"memo": string | null,"order_no": string,"ready_at": string | null,"returned_at": string | null,"status": Database["public"]['Enums']["order_status"],"store_id": string,"total_amount": number,"updated_at": string
+                    "assignee_id": string | null,"cancel_reason": string | null,"canceled_at": string | null,"channel": Database["public"]['Enums']["order_channel"],"completed_at": string | null,"created_at": string,"created_by": string,"customer_id": string,"id": string,"idempotency_key": string,"memo": string | null,"order_no": string,"ready_at": string | null,"returned_at": string | null,"status": Database["public"]['Enums']["order_status"],"store_id": string,"total_amount": number,"updated_at": string,"is_overdue": boolean | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "is_overdue"
                   Insert: {
                     "assignee_id"?: string | null,"cancel_reason"?: string | null,"canceled_at"?: string | null,"channel": Database["public"]['Enums']["order_channel"],"completed_at"?: string | null,"created_at"?: string,"created_by": string,"customer_id": string,"id"?: string,"idempotency_key": string,"memo"?: string | null,"order_no": string,"ready_at"?: string | null,"returned_at"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"store_id": string,"total_amount"?: number,"updated_at"?: string
                   }
@@ -906,6 +906,9 @@ isOneToOne: false
             "accept_invitation":
 { Args: { "p_token": string }; Returns: string
                            },
+"add_restock_watch":
+{ Args: { "p_book": string,"p_customer": string }; Returns: string
+                           },
 "adjust_stock":
 { Args: { "p_book": string,"p_delta": number,"p_idem_key": string,"p_memo"?: string,"p_reason": Database["public"]['Enums']["adjust_reason"],"p_supplier"?: string }; Returns: Json
                            },
@@ -935,11 +938,17 @@ isOneToOne: false
 "is_low_stock":
 { Args: { "b": Omit<Database["public"]['Tables']["books"]['Row'], Database["public"]['Tables']["books"]['ComputedFields']> }; Returns: boolean
                            },
+"is_overdue":
+{ Args: { "o": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']> }; Returns: boolean
+                           },
 "is_platform_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "is_store_member":
 { Args: { "p_roles"?: (string)[],"p_store": string }; Returns: boolean
+                           },
+"mark_watch_notified":
+{ Args: { "p_watch": string }; Returns: undefined
                            },
 "merge_customers":
 { Args: { "p_from": string,"p_into": string }; Returns: undefined
@@ -966,8 +975,44 @@ isOneToOne: false
 "return_sale":
 { Args: { "p_idem_key": string,"p_items": Json,"p_reason": string,"p_refund_amount": number,"p_sale": string }; Returns: Json
                            },
+"save_customer":
+{ Args: { "p_customer"?: string,"p_data": Json,"p_store": string }; Returns: string
+                           },
 "save_supplier":
 { Args: { "p_data": Json,"p_store": string,"p_supplier"?: string }; Returns: string
+                           },
+"search_orders":
+{ Args: { "p_query"?: string,"p_store": string }; Returns: {
+              "assignee_id": string | null,
+"cancel_reason": string | null,
+"canceled_at": string | null,
+"channel": Database["public"]['Enums']["order_channel"],
+"completed_at": string | null,
+"created_at": string,
+"created_by": string,
+"customer_id": string,
+"id": string,
+"idempotency_key": string,
+"memo": string | null,
+"order_no": string,
+"ready_at": string | null,
+"returned_at": string | null,
+"status": Database["public"]['Enums']["order_status"],
+"store_id": string,
+"total_amount": number,
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"set_order_assignee":
+{ Args: { "p_assignee": string,"p_order": string }; Returns: undefined
+                           },
+"set_order_item_purchase":
+{ Args: { "p_expected_at"?: string,"p_item": string,"p_memo"?: string,"p_ordered_at"?: string,"p_supplier"?: string }; Returns: undefined
                            },
 "set_order_status":
 { Args: { "p_note"?: string,"p_order": string,"p_to": Database["public"]['Enums']["order_status"] }; Returns: undefined

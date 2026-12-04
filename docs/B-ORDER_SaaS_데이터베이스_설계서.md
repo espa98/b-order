@@ -107,7 +107,7 @@ Dec 3, 2026 · @Gangdon Cho · v1.0
 | order_seq | integer | NN = 0 | 그날 일련번호(`OB-261203-001`) |
 | book_seq | integer | NN = 0 | 도서 코드 일련번호(`OB-B000123`) |
 | pickup_hold_days | integer | NN = 14, check 1~60 | 보관 일수 |
-| pickup_message_template | text | NN | 수령 안내 문구 템플릿 |
+| pickup_message_template | text | NN | 수령 안내 문구 템플릿. 치환자 `{고객명}` `{도서명}` `{권수}` `{금액}` `{서점명}` `{영업시간}` `{보관마감일}`(F-ORD-05) |
 | genres | text[] | NN = '{}' | 선호 장르 |
 | support_access_until | timestamptz | | 지원 접근 허용 끝 시각(BR-08, 72시간) |
 | suspended_reason | text | | 슈퍼유저 정지 사유 |
@@ -295,7 +295,7 @@ id, store_id, book_id, customer_id, notified_at, created_at. UQ(store_id, book_i
 - 보관 초과 = `status='ready' and ready_at + stores.pickup_hold_days < now()` (뷰 `v_order_overview`의 계산 열)
 
 #### order_items — 주문 품목
-id, store_id, order_id, book_id(도서 코드로 고른 도서), quantity > 0, unit_price ≥ 0(주문 시점 고정), reserved_qty ≥ 0 (≤ quantity), supplier_id, purchase_ordered_at date, expected_at date. FK는 모두 (store_id, …) 복합.
+id, store_id, order_id, book_id(도서 코드로 고른 도서), quantity > 0, unit_price ≥ 0(주문 시점 고정), reserved_qty ≥ 0 (≤ quantity), supplier_id, purchase_ordered_at date, expected_at date, purchase_memo text(500자 이하, 발주 메모). FK는 모두 (store_id, …) 복합.
 
 #### order_events — 주문 처리 이력 (수정·삭제 불가)
 id, store_id, order_id, from_status, to_status, note, actor_id, created_at. O-03 타임라인 출처.
@@ -527,7 +527,7 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 
 ## 8. DB 함수 (쓰기 경로)
 
-모든 함수는 `security definer`, `set search_path = public`(예외: 계산 필드 `is_low_stock`). 맨 앞에서 권한·서점 상태를 검사하고, 한 트랜잭션 안에서 처리하며 `audit_logs`를 남긴다. `stock_movements`는 재고 수량을 바꾸는 함수만, `order_events`는 주문 상태를 바꾸는 함수만 남긴다. 예를 들어 `create_book`·`update_book`·`create_supplier_return`은 수량이 바뀌지 않아 재고 이력이 없다(`qty_delta ≠ 0`).
+모든 함수는 `security definer`, `set search_path = public`(예외: 계산 필드 `is_low_stock`·`is_overdue`, 조회 함수 `search_orders`). 맨 앞에서 권한·서점 상태를 검사하고, 한 트랜잭션 안에서 처리하며 `audit_logs`를 남긴다. `stock_movements`는 재고 수량을 바꾸는 함수만, `order_events`는 주문 상태를 바꾸는 함수만 남긴다. 예를 들어 `create_book`·`update_book`·`create_supplier_return`은 수량이 바뀌지 않아 재고 이력이 없다(`qty_delta ≠ 0`).
 
 | 함수 | 권한 | 잠금·검사 | 기능 ID |
 | --- | --- | --- | --- |
@@ -552,7 +552,13 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | `complete_order(order, method, paid, allow_negative)` | 멤버 (read_only 서점도 ready 주문은 허용) | `sales.order_id` UQ. 도서별로 **보유 − 다른 주문의 예약**이 주문 수량보다 적으면 부족. allow_negative 없이는 오류 코드 `NEEDS_PRESALE_CONFIRM`(상세: 도서별 보유, 판매 후 보유, 다른 주문 예약 수). 확인 후 판매해도 다른 주문의 예약은 유지(가용이 음수가 될 수 있음). `sales.presale`은 보유가 음수가 되는 판매만 true | F-ORD-05, 06 |
 | `cancel_order(order, reason)` | 멤버 | 예약 해제 | F-ORD-07 |
 | `return_sale(sale, items, refund, reason, idem_key)` | 대표 | 같은 키면 다시 처리하지 않음. 반품 수량 ≤ 판매 수량 − 기존 반품, 환불액 ≤ 판매 금액 − 기존 환불. 재입고 수량만 보유 증가, 전량 반품이면 returned. 고객 누적에서 환불액을 빼고 전량 반품이면 주문 수도 뺀다 | F-ORD-08 |
-| `merge_customers(from, into)` | 대표 | 주문 고객 이전, from.merged_into 설정 | F-CUST-05 |
+| `merge_customers(from, into)` | 대표 | 주문·입고 안내 이전, 누적 합산, from.merged_into 설정 | F-CUST-03 |
+| `save_customer(store, data, customer?)` | 멤버 | 이름·연락처 필수. 연락처는 숫자만(8~12자리) 저장해 중복 검사(`DUPLICATE_PHONE`, 기존 고객 id·이름 반환). 마케팅 동의 시각은 새로 동의할 때만 기록. 감사 이력에 개인정보를 남기지 않음 | F-CUST-01 |
+| `set_order_item_purchase(item, supplier, ordered_at, expected_at, memo)` | 멤버 | 입고대기 주문의 품목만. order_events에 기록 | F-ORD-03 |
+| `set_order_assignee(order, assignee)` | 멤버 | 담당자는 그 서점의 활성 멤버. order_events에 기록 | F-ORD-03 |
+| `add_restock_watch(book, customer)` / `mark_watch_notified(watch)` | 멤버 | 같은 도서·고객의 대기 건은 1건 / 안내 시각 기록 | F-CUST-05 |
+| `search_orders(store, query)` | 호출자 권한(security invoker) | 주문번호·고객 이름·연락처 뒤 4자리·도서명·도서 코드. 상태·기간 등은 결과에 필터를 덧붙임 | F-ORD-02 |
+| `is_overdue(orders)` | 호출자 권한(security invoker) | 계산 필드: 수령가능이고 ready_at + 보관 일수 < 지금 | F-ORD-02 |
 | `record_ai_usage(…)` / `check_ai_quota(…)` | service_role | 분 10회, 방문자 일 100회, 방문자 몫 70%, 월 한도 | F-LAND-06 |
 | `log_support_view(store, screen)` | 슈퍼유저 | can_support_read 검사 후 audit_logs | F-ADM-07 |
 | `purge_closed_store(store)` | service_role | closed이고 closed_at 90일 경과 검사, 10.1 순서로 삭제 (12단계에서 구현) | F-PLAN-05 |

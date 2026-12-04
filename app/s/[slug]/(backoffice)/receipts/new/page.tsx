@@ -17,7 +17,7 @@ export default async function NewReceiptPage({ params, searchParams }: {
   return (
     <div className="flex flex-col gap-4">
       <PageTitle>입고 전표 등록</PageTitle>
-      <ReceiptEditor slug={store.slug} suppliers={await listSuppliers(store.id)} today={seoulToday()} initialBook={initial} />
+      <ReceiptEditor slug={store.slug} storeName={store.name} suppliers={await listSuppliers(store.id)} today={seoulToday()} initialBook={initial} />
     </div>
   );
 }

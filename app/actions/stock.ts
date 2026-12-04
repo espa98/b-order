@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { classifyQuery } from "@/lib/books/query";
 import { errorMessage } from "@/lib/errors";
 import { E_EXT } from "@/lib/messages";
+import { pendingWatches, type Watch } from "@/lib/orders/queries";
 import { findPickerBooks, lastCostsBySupplier } from "@/lib/stock/queries";
 import {
   adjustSchema, bookCreateSchema, bookEditSchema, firstError, receiptSchema, supplierReturnSchema, supplierSchema,
@@ -121,7 +122,10 @@ export type ReceiveCandidate = {
   book_id: string; book_code: string; title: string; needed: number;
 };
 
-export async function receiveStock(slug: string, values: unknown): Promise<ActionResult<{ candidates: ReceiveCandidate[] }>> {
+export async function receiveStock(
+  slug: string,
+  values: unknown,
+): Promise<ActionResult<{ candidates: ReceiveCandidate[]; watches: Watch[] }>> {
   const { store } = await requireStoreContext(slug);
   const parsed = receiptSchema.safeParse(values);
   if (!parsed.success) return fail(firstError(parsed.error));
@@ -137,7 +141,12 @@ export async function receiveStock(slug: string, values: unknown): Promise<Actio
   });
   if (error) return failRpc(error);
   refresh();
-  return { ok: true, candidates: (data as { candidates: ReceiveCandidate[] }).candidates };
+  // 입고한 도서의 입고 안내 대상도 함께 보여 준다 (F-CUST-05). 조회 실패가 저장 성공을 가리지 않게 한다.
+  const watches = await pendingWatches(store.id, items.map((i) => i.bookId)).catch((e) => {
+    console.error("입고 안내 대상 조회 실패", e);
+    return [];
+  });
+  return { ok: true, candidates: (data as { candidates: ReceiveCandidate[] }).candidates, watches };
 }
 
 export async function adjustStock(

@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ActiveToggle } from "@/components/inventory/active-toggle";
 import { AdjustButton } from "@/components/inventory/adjust-dialog";
 import { chipLinkClass, formatDateTime, linkClass, Table } from "@/components/inventory/ui";
+import { AddCustomerWatch, NotifiedButton } from "@/components/orders/watches";
 import { StockBadge } from "@/components/stock-badge";
 import { Button } from "@/components/ui/button";
 import { formatWon, maskPhone } from "@/lib/format";
@@ -91,8 +92,10 @@ export default async function BookDetailPage({ params, searchParams }: {
               suppliers={await listSuppliers(store.id)}
             />
           )}
-          {/* 주문은 7단계, 콘텐츠는 8단계에서 연결 */}
-          <Button type="button" variant="outline" className="min-h-11" disabled title="준비 중">주문 등록</Button>
+          {writable && book.is_active && (
+            <Button asChild variant="outline" className="min-h-11"><Link href={`${base}/orders/new?book=${book.book_code}`}>주문 등록</Link></Button>
+          )}
+          {/* 콘텐츠는 8단계에서 연결 */}
           <Button type="button" variant="outline" className="min-h-11" disabled title="준비 중">콘텐츠 작성</Button>
           {writable && (
             <>
@@ -121,7 +124,7 @@ export default async function BookDetailPage({ params, searchParams }: {
       {tab === "movements" && <Movements {...tabProps} limit={limit} code={book.book_code} />}
       {tab === "suppliers" && <SupplierHistory {...tabProps} avgCost={book.avg_cost} />}
       {tab === "orders" && <WaitingOrders {...tabProps} />}
-      {tab === "watches" && <Watches {...tabProps} />}
+      {tab === "watches" && <Watches {...tabProps} slug={store.slug} writable={writable} />}
     </div>
   );
 }
@@ -226,22 +229,27 @@ async function WaitingOrders({ supabase, storeId, bookId, base }: TabProps) {
   );
 }
 
-async function Watches({ supabase, storeId, bookId }: TabProps) {
+async function Watches({ supabase, storeId, bookId, slug, writable }: TabProps & { slug: string; writable: boolean }) {
   const rows = unwrap(
     await supabase.from("restock_watches").select("id, created_at, customers(name, phone)")
       .eq("store_id", storeId).eq("book_id", bookId).is("notified_at", null).order("created_at"),
   );
-  if (rows.length === 0) return <EmptyState message="입고 안내 대상이 없어요" />;
+  const add = writable && <AddCustomerWatch slug={slug} bookId={bookId} />;
+  if (rows.length === 0) return <div className="flex flex-col gap-3">{add}<EmptyState message="입고 안내 대상이 없어요" /></div>;
 
   return (
-    <Table label="입고 안내 대상" head={["등록", "고객", "연락처"]}>
+    <div className="flex flex-col gap-3">
+    {add}
+    <Table label="입고 안내 대상" head={["등록", "고객", "연락처", "처리"]}>
       {rows.map((r) => (
         <tr key={r.id}>
           <td>{formatDateTime(r.created_at)}</td>
           <td>{r.customers?.name ?? "-"}</td>
           <td>{r.customers?.phone ? maskPhone(r.customers.phone) : "-"}</td>
+          <td>{writable && <NotifiedButton slug={slug} watchId={r.id} />}</td>
         </tr>
       ))}
     </Table>
+    </div>
   );
 }

@@ -37,6 +37,9 @@ const MESSAGES: Record<string, string> = {
   RETURN_QTY_EXCEEDED: "반품할 수 있는 수량을 넘었어요.",
   REFUND_EXCEEDED: "환불 금액이 남은 판매 금액보다 커요.",
   ALREADY_MERGED: "이미 병합한 고객이에요.",
+  // 고객·입고 안내
+  DUPLICATE_PHONE: "이미 등록된 손님이에요.",
+  ALREADY_WATCHING: "이미 입고 안내 대상이에요.",
 };
 
 /** after: 팔고 난 뒤의 보유, reserved_others: 다른 주문이 예약한 수량 */

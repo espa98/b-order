@@ -3,6 +3,9 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   forbidOnly: !!process.env.CI,
+  // dev 서버로 병렬 실행하면 처음 여는 화면의 컴파일이 기본 5초를 넘긴다
+  expect: { timeout: 15_000 },
+  timeout: 60_000,
   globalSetup: "./e2e/clear-ranking-cache.ts",
   globalTeardown: "./e2e/clear-ranking-cache.ts",
   use: { baseURL: "http://localhost:3000" },

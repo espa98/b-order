@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { findStoreBooks, getLastCosts, receiveStock, type ReceiveCandidate } from "@/app/actions/stock";
+import { AfterReceipt } from "@/components/orders/after-receipt";
 import { BookCode } from "@/components/book-code";
 import { BookPicker } from "@/components/book-picker";
 import { Modal } from "@/components/modal";
@@ -11,18 +12,20 @@ import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatWon } from "@/lib/format";
+import type { Watch } from "@/lib/orders/queries";
 import { pickResult, type PickerBook } from "@/lib/stock/picker";
 import { BookForm } from "./book-form";
 import { SupplierButton } from "./supplier-form";
-import { Field, formatDateTime, selectClass } from "./ui";
+import { Field, selectClass } from "./ui";
 import { useIdemKey } from "./use-idem-key";
 
 /** cost가 null이면 직접 고치지 않은 것: 그 매입처 최근 매입가를 쓴다 */
 type Line = { book: PickerBook; qty: string; cost: string | null };
 type Supplier = { id: string; name: string };
 
-export function ReceiptEditor({ slug, suppliers: initialSuppliers, today, initialBook }: {
+export function ReceiptEditor({ slug, storeName, suppliers: initialSuppliers, today, initialBook }: {
   slug: string;
+  storeName: string;
   suppliers: Supplier[];
   today: string;
   initialBook?: PickerBook;
@@ -38,7 +41,8 @@ export function ReceiptEditor({ slug, suppliers: initialSuppliers, today, initia
   const [choices, setChoices] = useState<PickerBook[]>([]);
   const [missing, setMissing] = useState("");
   const [registering, setRegistering] = useState(false);
-  const [candidates, setCandidates] = useState<ReceiveCandidate[] | null>(null);
+  const [saved, setSaved] = useState<{ candidates: ReceiveCandidate[]; watches: Watch[] }>();
+  const [followUp, setFollowUp] = useState(false);
   const [pending, start] = useTransition();
   const idemKey = useIdemKey();
   const search = useRef<HTMLInputElement>(null);
@@ -101,31 +105,28 @@ export function ReceiptEditor({ slug, suppliers: initialSuppliers, today, initia
       const result = await receiveStock(slug, { ...values, idemKey: idemKey(values) });
       if (!result.ok) return toast("error", result.error);
       toast("success", `${totalQty}권을 입고했어요.`);
-      setCandidates(result.candidates);
+      setSaved(result);
+      setFollowUp(result.candidates.length > 0 || result.watches.length > 0);
     });
   }
 
-  if (candidates) {
+  if (saved) {
     return (
       <div className="flex max-w-xl flex-col gap-3">
         <p role="status">입고를 저장했어요. 총 {totalQty}권</p>
-        {candidates.length > 0 && (
-          <section aria-label="기다리는 주문" className="flex flex-col gap-2 rounded-lg border p-3">
-            <h2 className="font-semibold">기다리는 주문 {new Set(candidates.map((c) => c.order_id)).size}건이 있어요</h2>
-            <ul className="flex flex-col gap-1 text-sm">
-              {candidates.map((c) => (
-                <li key={`${c.order_id}-${c.book_id}`}>
-                  {formatDateTime(c.created_at)} · {c.order_no} · {c.customer_name} · {c.title} ({c.book_code}) {c.needed}권
-                </li>
-              ))}
-            </ul>
-            <p className="text-sm text-muted-foreground">예약은 아직 연결되지 않았어요(준비 중).</p>
-          </section>
-        )}
         <div className="flex flex-wrap gap-2">
           <Button asChild className="min-h-11"><Link href={`/s/${slug}/receipts`}>입고 목록 보기</Link></Button>
           <Button asChild variant="outline" className="min-h-11"><a href={`/s/${slug}/receipts/new`}>새 입고 전표</a></Button>
         </div>
+        {followUp && (
+          <AfterReceipt
+            slug={slug}
+            storeName={storeName}
+            candidates={saved.candidates}
+            watches={saved.watches}
+            onClose={() => setFollowUp(false)}
+          />
+        )}
       </div>
     );
   }

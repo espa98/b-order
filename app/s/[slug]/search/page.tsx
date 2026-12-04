@@ -34,7 +34,7 @@ async function search({ slug, base, member }: Storefront, query: SearchQuery, q:
 
   if (member) {
     const result = await searchForMember(source, await storeBookRepo(member.store.id), query, page, storeOnly);
-    const rows = result.books.map((book) => <BookRow key={book.key} viewer="member" book={book} href={href(book.isbn13)} />);
+    const rows = result.books.map((book) => <BookRow key={book.key} viewer="member" book={book} href={href(book.isbn13)} target={{ slug, writable: member.writable }} />);
     return { ...result, rows };
   }
   const result = await searchForVisitor(source, query, page);

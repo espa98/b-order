@@ -73,7 +73,7 @@ create table stores (
   order_seq                integer not null default 0,
   book_seq                 integer not null default 0,
   pickup_hold_days         integer not null default 14 check (pickup_hold_days between 1 and 60),
-  pickup_message_template  text not null default '{고객명}님, 주문하신 {도서명} 수령 가능합니다. {보관기한}까지 {서점명}에 방문해 주세요.',
+  pickup_message_template  text not null default '{고객명}님, 주문하신 {도서명} 수령 가능합니다. {보관마감일}까지 {서점명}에 방문해 주세요.',
   genres                   text[] not null default '{}',
   support_access_until     timestamptz,
   suspended_reason         text,
