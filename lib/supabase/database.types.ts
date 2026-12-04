@@ -3,7 +3,25 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "public": {
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
           Tables: {
             "ai_usage": {
                   Row: {
@@ -59,9 +77,9 @@ isOneToOne: false
                   ]
                 },"books": {
                   Row: {
-                    "author": string | null,"available_qty": number | null,"avg_cost": number | null,"book_code": string,"created_at": string,"created_by": string | null,"default_supplier_id": string | null,"id": string,"is_active": boolean,"isbn13": string | null,"last_cost": number | null,"list_price": number | null,"memo": string | null,"negative_since": string | null,"on_hand_qty": number,"price": number,"publisher": string | null,"reserved_qty": number,"safety_stock": number,"store_id": string,"tags": (string)[],"title": string,"updated_at": string,"variant_label": string | null,"yes24_goods_no": string | null
+                    "author": string | null,"available_qty": number | null,"avg_cost": number | null,"book_code": string,"created_at": string,"created_by": string | null,"default_supplier_id": string | null,"id": string,"is_active": boolean,"isbn13": string | null,"last_cost": number | null,"list_price": number | null,"memo": string | null,"negative_since": string | null,"on_hand_qty": number,"price": number,"publisher": string | null,"reserved_qty": number,"safety_stock": number,"store_id": string,"tags": (string)[],"title": string,"updated_at": string,"variant_label": string | null,"yes24_goods_no": string | null,"is_low_stock": boolean | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "is_low_stock"
                   Insert: {
                     "author"?: string | null,"available_qty"?: never,"avg_cost"?: number | null,"book_code": string,"created_at"?: string,"created_by"?: string | null,"default_supplier_id"?: string | null,"id"?: string,"is_active"?: boolean,"isbn13"?: string | null,"last_cost"?: number | null,"list_price"?: number | null,"memo"?: string | null,"negative_since"?: string | null,"on_hand_qty"?: number,"price": number,"publisher"?: string | null,"reserved_qty"?: number,"safety_stock"?: number,"store_id": string,"tags"?: (string)[],"title": string,"updated_at"?: string,"variant_label"?: string | null,"yes24_goods_no"?: string | null
                   }
@@ -483,14 +501,14 @@ isOneToOne: false
                   ]
                 },"receipts": {
                   Row: {
-                    "actor_id": string,"created_at": string,"id": string,"invoice_no": string | null,"memo": string | null,"received_at": string,"store_id": string,"supplier_id": string
+                    "actor_id": string,"created_at": string,"id": string,"idempotency_key": string | null,"invoice_no": string | null,"memo": string | null,"received_at": string,"store_id": string,"supplier_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id": string,"created_at"?: string,"id"?: string,"invoice_no"?: string | null,"memo"?: string | null,"received_at"?: string,"store_id": string,"supplier_id": string
+                    "actor_id": string,"created_at"?: string,"id"?: string,"idempotency_key"?: string | null,"invoice_no"?: string | null,"memo"?: string | null,"received_at"?: string,"store_id": string,"supplier_id": string
                   }
                   Update: {
-                    "actor_id"?: string,"created_at"?: string,"id"?: string,"invoice_no"?: string | null,"memo"?: string | null,"received_at"?: string,"store_id"?: string,"supplier_id"?: string
+                    "actor_id"?: string,"created_at"?: string,"id"?: string,"idempotency_key"?: string | null,"invoice_no"?: string | null,"memo"?: string | null,"received_at"?: string,"store_id"?: string,"supplier_id"?: string
                   }
                   Relationships: [
                     {
@@ -605,14 +623,14 @@ isOneToOne: false
                   ]
                 },"stock_movements": {
                   Row: {
-                    "actor_id": string,"adjust_reason": Database["public"]['Enums']["adjust_reason"] | null,"affects": string,"book_id": string,"created_at": string,"id": string,"memo": string | null,"on_hand_after": number,"order_id": string | null,"qty_delta": number,"receipt_id": string | null,"return_id": string | null,"store_id": string,"supplier_id": string | null,"type": Database["public"]['Enums']["movement_type"]
+                    "actor_id": string,"adjust_reason": Database["public"]['Enums']["adjust_reason"] | null,"affects": string,"book_id": string,"created_at": string,"id": string,"idempotency_key": string | null,"memo": string | null,"on_hand_after": number,"order_id": string | null,"qty_delta": number,"receipt_id": string | null,"return_id": string | null,"store_id": string,"supplier_id": string | null,"type": Database["public"]['Enums']["movement_type"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id": string,"adjust_reason"?: Database["public"]['Enums']["adjust_reason"] | null,"affects": string,"book_id": string,"created_at"?: string,"id"?: string,"memo"?: string | null,"on_hand_after": number,"order_id"?: string | null,"qty_delta": number,"receipt_id"?: string | null,"return_id"?: string | null,"store_id": string,"supplier_id"?: string | null,"type": Database["public"]['Enums']["movement_type"]
+                    "actor_id": string,"adjust_reason"?: Database["public"]['Enums']["adjust_reason"] | null,"affects": string,"book_id": string,"created_at"?: string,"id"?: string,"idempotency_key"?: string | null,"memo"?: string | null,"on_hand_after": number,"order_id"?: string | null,"qty_delta": number,"receipt_id"?: string | null,"return_id"?: string | null,"store_id": string,"supplier_id"?: string | null,"type": Database["public"]['Enums']["movement_type"]
                   }
                   Update: {
-                    "actor_id"?: string,"adjust_reason"?: Database["public"]['Enums']["adjust_reason"] | null,"affects"?: string,"book_id"?: string,"created_at"?: string,"id"?: string,"memo"?: string | null,"on_hand_after"?: number,"order_id"?: string | null,"qty_delta"?: number,"receipt_id"?: string | null,"return_id"?: string | null,"store_id"?: string,"supplier_id"?: string | null,"type"?: Database["public"]['Enums']["movement_type"]
+                    "actor_id"?: string,"adjust_reason"?: Database["public"]['Enums']["adjust_reason"] | null,"affects"?: string,"book_id"?: string,"created_at"?: string,"id"?: string,"idempotency_key"?: string | null,"memo"?: string | null,"on_hand_after"?: number,"order_id"?: string | null,"qty_delta"?: number,"receipt_id"?: string | null,"return_id"?: string | null,"store_id"?: string,"supplier_id"?: string | null,"type"?: Database["public"]['Enums']["movement_type"]
                   }
                   Relationships: [
                     {
@@ -888,11 +906,25 @@ isOneToOne: false
             "accept_invitation":
 { Args: { "p_token": string }; Returns: string
                            },
+"adjust_stock":
+{ Args: { "p_book": string,"p_delta": number,"p_idem_key": string,"p_memo"?: string,"p_reason": Database["public"]['Enums']["adjust_reason"],"p_supplier"?: string }; Returns: Json
+                           },
 "can_read_store":
 { Args: { "p_store": string }; Returns: boolean
                            },
 "can_support_read":
 { Args: { "p_store": string }; Returns: boolean
+                           },
+"create_book":
+{ Args: { "p_book": Json,"p_store": string }; Returns: {
+              "book_code": string,"id": string
+            }[]
+                           },
+"create_supplier_return":
+{ Args: { "p_items": Json,"p_memo"?: string,"p_returned_at"?: string,"p_store": string,"p_supplier": string }; Returns: string
+                           },
+"is_low_stock":
+{ Args: { "b": Omit<Database["public"]['Tables']["books"]['Row'], Database["public"]['Tables']["books"]['ComputedFields']> }; Returns: boolean
                            },
 "is_platform_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -905,16 +937,28 @@ isOneToOne: false
               "display_name": string,"name": string,"role": Database["public"]['Enums']["member_role"],"slug": string,"status": Database["public"]['Enums']["store_status"],"store_id": string
             }[]
                            },
-"record_yes24_call":
-{ Args: { "p_slug": string }; Returns: undefined
-                           },
 "public_store_profile":
 { Args: { "p_slug": string }; Returns: {
               "is_open": boolean,"logo_url": string,"name": string,"phone": string
             }[]
                            },
+"receive_stock":
+{ Args: { "p_idem_key": string,"p_invoice_no"?: string,"p_items": Json,"p_memo"?: string,"p_received_at"?: string,"p_store": string,"p_supplier": string }; Returns: Json
+                           },
+"record_yes24_call":
+{ Args: { "p_slug": string }; Returns: undefined
+                           },
+"save_supplier":
+{ Args: { "p_data": Json,"p_store": string,"p_supplier"?: string }; Returns: string
+                           },
+"set_supplier_active":
+{ Args: { "p_active": boolean,"p_supplier": string }; Returns: undefined
+                           },
 "store_is_writable":
 { Args: { "p_store": string }; Returns: boolean
+                           },
+"update_book":
+{ Args: { "p_book": string,"p_patch": Json }; Returns: undefined
                            },
 "update_my_profile":
 { Args: { "p_display_name": string,"p_phone": string }; Returns: undefined
@@ -1035,7 +1079,11 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "public": {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
           Enums: {
             "adjust_reason": ["stock_count", "damage_loss", "supplier_return", "receipt_error", "other"],"ai_kind": ["search", "content"],"content_channel": ["instagram", "facebook_blog", "pop"],"invoice_status": ["pending", "paid", "failed", "refunded"],"member_role": ["owner", "staff"],"member_status": ["active", "removed"],"movement_type": ["receive", "adjust", "reserve", "release", "sale", "sale_return"],"order_channel": ["phone", "dm", "visit", "other"],"order_status": ["received", "confirmed", "awaiting_stock", "ready", "completed", "canceled", "returned"],"payment_method": ["cash", "card", "transfer", "other"],"store_status": ["trial", "active", "past_due", "read_only", "suspended", "closed"],"subscription_status": ["trialing", "active", "past_due", "canceled"],"transfer_status": ["pending", "accepted", "declined", "canceled", "expired"]
           }

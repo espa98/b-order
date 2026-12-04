@@ -220,7 +220,7 @@ id PK, store_id NN, name NN, kind text(총판·출판사·기타), contact, phon
 #### receipts / receipt_items — 입고 전표
 | 테이블 | 열 | 제약 |
 | --- | --- | --- |
-| receipts | id, store_id, supplier_id, received_at date, invoice_no, memo, actor_id, created_at | FK (store_id, supplier_id) |
+| receipts | id, store_id, supplier_id, received_at date, invoice_no, memo, actor_id, created_at, idempotency_key uuid | FK (store_id, supplier_id). UQ(store_id, idempotency_key) where not null (C-04: 같은 요청은 한 번만 입고) |
 | receipt_items | id, store_id, receipt_id, book_id, qty integer check > 0, unit_cost integer | FK (store_id, receipt_id), (store_id, book_id) |
 
 #### stock_movements — 재고 변동 전체 이력 (수정·삭제 불가)
@@ -238,6 +238,7 @@ id PK, store_id NN, name NN, kind text(총판·출판사·기타), contact, phon
 | memo | text | | |
 | actor_id | uuid | NN, FK profiles | |
 | created_at | timestamptz | NN = now() | |
+| idempotency_key | uuid | UQ(store_id, idempotency_key) where not null | 재고 조정의 중복 제출 방지(C-04). 입고는 receipts의 키를 쓴다 |
 
 - 검사: `sum(qty_delta) where affects='on_hand'` = `books.on_hand_qty` (pgTAP·야간 점검 쿼리)
 
@@ -523,7 +524,7 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 
 ## 8. DB 함수 (쓰기 경로)
 
-모든 함수는 `security definer`, `set search_path = public`. 맨 앞에서 권한·서점 상태를 검사하고, 한 트랜잭션 안에서 처리하며 `stock_movements`·`order_events`·`audit_logs`를 함께 남긴다.
+모든 함수는 `security definer`, `set search_path = public`(예외: 계산 필드 `is_low_stock`). 맨 앞에서 권한·서점 상태를 검사하고, 한 트랜잭션 안에서 처리하며 `audit_logs`를 남긴다. `stock_movements`는 재고 수량을 바꾸는 함수만, `order_events`는 주문 상태를 바꾸는 함수만 남긴다. 예를 들어 `create_book`·`update_book`·`create_supplier_return`은 수량이 바뀌지 않아 재고 이력이 없다(`qty_delta ≠ 0`).
 
 | 함수 | 권한 | 잠금·검사 | 기능 ID |
 | --- | --- | --- | --- |
@@ -535,7 +536,10 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | `remove_member(membership)` | 대표 | 대표 행 불가, 열린 주문 담당 → 대표 | F-STORE-03 |
 | `request_ownership_transfer(store, to_user)` / `respond_ownership_transfer(id, accept)` | 대표 / 받는 직원 | 한 트랜잭션에서 owner→staff 먼저, staff→owner 다음(UQ 보존) | F-STORE-05 |
 | `set_support_access(store, on)` | 대표 | now()+72h 또는 null | F-STORE-06 |
-| `create_book(store, …)` / `update_book(book, patch)` | 멤버 | 서점 행 잠금으로 book_seq 발급, 같은 ISBN이면 variant_label 필수, 도서 수 한도 | F-BOOK-01 |
+| `create_book(store, …)` / `update_book(book, patch)` | 멤버 | create: 서점 행 잠금으로 book_seq 발급, 같은 ISBN(비활성 포함)이면 variant_label 필수, 도서 수 한도(활성 도서 기준). update: 제목·저자·판매가·구분명·안전 재고·기본 매입처·태그·메모·활성 여부만(수량 열 불가), 다시 활성화할 때 한도 검사 | F-BOOK-01, 02 |
+| `save_supplier(store, data, supplier?)` | 멤버 | 매입처 등록·수정. 서점 안 같은 이름은 거절(UQ) | F-BOOK-04 |
+| `set_supplier_active(supplier, active)` | 대표 | 매입처 비활성화·다시 사용 | F-BOOK-04 |
+| `is_low_stock(books)` | 호출자 권한(security invoker) | 계산 필드: 가용 ≤ 안전 재고. K-01 "재고 부족" 필터(PostgREST는 두 열을 비교하지 못함) | F-BOOK-02 |
 | `receive_stock(store, supplier, items, …)` | 멤버 | 도서 행 FOR UPDATE(book_id 순), 보유 증가, avg_cost = (max(보유,0)×avg + qty×cost)/(max(보유,0)+qty), last_cost, 기다리는 주문 후보 반환 | F-BOOK-05 |
 | `reserve_for_order(order, items)` | 멤버 | 가용 > 0인 만큼만, 전량이면 confirmed | F-ORD-04 |
 | `adjust_stock(book, delta, reason, supplier, memo)` | 대표 | 사유 필수, supplier_return은 감소·매입처 필수, 음수 결과면 경고 반환 | F-BOOK-06 |
