@@ -454,7 +454,7 @@ erDiagram
 | --- | --- | --- |
 | anon | 방문자 | 테이블 권한 없음. `public_store_profile` 실행만 |
 | authenticated | 로그인 사용자(대표·직원·슈퍼유저) | 테이블 **select만** RLS로. 쓰기는 `security definer` 함수 |
-| service_role | 서버(웹훅·크론·가입·방문자 AI 기록) | RLS 우회. 서버 코드에서만 사용, 브라우저에 노출 금지 |
+| service_role | 서버(웹훅·크론·가입·AI 사용량 판정·기록, AI 라우트의 플랫폼 설정 읽기, 예스24 캐시·사용량) | RLS 우회. 서버 코드에서만 사용, 브라우저에 노출 금지 |
 
 ### 6.2 도우미 함수
 
