@@ -559,7 +559,8 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | `add_restock_watch(book, customer)` / `mark_watch_notified(watch)` | 멤버 | 같은 도서·고객의 대기 건은 1건 / 안내 시각 기록 | F-CUST-05 |
 | `search_orders(store, query)` | 호출자 권한(security invoker) | 주문번호·고객 이름·연락처 뒤 4자리·도서명·도서 코드. 상태·기간 등은 결과에 필터를 덧붙임 | F-ORD-02 |
 | `is_overdue(orders)` | 호출자 권한(security invoker) | 계산 필드: 수령가능이고 ready_at + 보관 일수 < 지금 | F-ORD-02 |
-| `record_ai_usage(…)` / `check_ai_quota(…)` | service_role | 분 10회, 방문자 일 100회, 방문자 몫 70%, 월 한도 | F-LAND-06 |
+| `check_ai_quota(slug, kind, user, ip_hash, session_key)` | service_role | 호출자 판정(슈퍼유저 / 그 서점 멤버 / 방문자) 후 월 한도, 방문자 몫 70%, 방문자 분 10회·일 100회(IP·세션 각각), 멤버 분 10회. 콘텐츠는 방문자 불가 | F-LAND-06 |
+| `record_ai_usage(…, query, cache_hit)` | service_role | 서점 단위 잠금 안에서 다시 판정하고 ai_usage·usage_counters 기록. AI 호출 **전에** 부르므로 실패한 호출도 1회. 캐시 응답은 판정·횟수 제외. 슈퍼유저는 store_id null, 카운터 미증가 | F-LAND-06 |
 | `log_support_view(store, screen)` | 슈퍼유저 | can_support_read 검사 후 audit_logs | F-ADM-07 |
 | `purge_closed_store(store)` | service_role | closed이고 closed_at 90일 경과 검사, 10.1 순서로 삭제 (12단계에서 구현) | F-PLAN-05 |
 

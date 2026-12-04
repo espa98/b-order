@@ -30,6 +30,9 @@ export function SearchForm({
         />
         <Button type="submit" className="min-h-11 shrink-0 px-5">검색</Button>
       </div>
+      <Button type="submit" variant="outline" formAction={`${base}/ai-search`} formNoValidate className="min-h-11 w-fit">
+        ✨ AI로 찾기
+      </Button>
       {member && (
         <label className="flex min-h-11 w-fit items-center gap-2 text-sm">
           <input type="checkbox" name="store" value="1" defaultChecked={storeOnly} className="size-5" />

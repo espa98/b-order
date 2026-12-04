@@ -11,7 +11,7 @@
 - 문서와 코드가 다르면 코드를 문서에 맞춘다. 문서가 틀렸다고 판단되면 고치지 말고 나에게 먼저 묻는다.
 
 ## 스택
-Next.js 15 App Router + TypeScript(strict), Tailwind + shadcn/ui, React Hook Form + Zod, Supabase(@supabase/ssr), Vercel, Resend, Gemini 2.5 Flash, 예스24 API, Sentry. 테스트: Vitest(단위), pgTAP(DB·RLS), Playwright(E2E). 패키지 관리자 pnpm.
+Next.js 15 App Router + TypeScript(strict), Tailwind + shadcn/ui, React Hook Form + Zod, Supabase(@supabase/ssr), Vercel, Resend, Gemini 3.5 Flash-Lite, 예스24 API, Sentry. 테스트: Vitest(단위), pgTAP(DB·RLS), Playwright(E2E). 패키지 관리자 pnpm.
 
 ## 폴더
 - `app/` 화면(라우트는 화면구조 설계서 1장 IA를 따른다), `components/`, `lib/`(서버 로직, `lib/yes24`, `lib/ai`, `lib/billing`), `lib/supabase/`(server·browser·admin 클라이언트)

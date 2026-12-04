@@ -12,6 +12,23 @@ const books = [
 ];
 const list = (items) => ({ items, totalCount: items.length, currentPage: 1, pageSize: 20 });
 
+// 목 Gemini: 질문에 "장애"가 있으면 500
+function gemini(request, send) {
+  if (request.headers["x-goog-api-key"] !== "e2e-mock-key") return send(401, {});
+  let raw = "";
+  request.on("data", (chunk) => (raw += chunk));
+  request.on("end", () => {
+    const body = JSON.parse(raw);
+    const prompt = body.contents[0].parts[0].text;
+    if (prompt.includes("장애")) return send(500, {});
+    const properties = body.generationConfig.responseJsonSchema.properties;
+    const answer = properties.queries
+      ? { audience: "초등 고학년", topic: "과학", level: "쉬움", format: "", exclude: [], queries: ["서점"], suggestions: ["대상 연령을 넓혀 볼까요?"] }
+      : { drafts: prompt.includes("POP") ? ["첫 번째 안", "두 번째 안", "세 번째 안"] : ["목 초안입니다. 매장에 들러 주세요."], hashtags: prompt.includes("인스타그램") ? ["책추천"] : [] };
+    send(200, { candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(answer) }] } }] });
+  });
+}
+
 createServer((request, response) => {
   const url = new URL(request.url, "http://localhost");
   const send = (status, body) => {
@@ -19,6 +36,7 @@ createServer((request, response) => {
     response.end(JSON.stringify(body));
   };
   if (url.pathname === "/health") return send(200, { ok: true });
+  if (url.pathname.startsWith("/gemini/")) return gemini(request, send);
   if (request.headers["x-api-key"] !== "e2e-mock-key") return send(401, { success: false, errorCode: "AUTH_002", data: null });
 
   const query = url.searchParams.get("query") ?? "";

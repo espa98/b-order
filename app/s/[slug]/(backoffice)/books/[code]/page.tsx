@@ -95,8 +95,9 @@ export default async function BookDetailPage({ params, searchParams }: {
           {writable && book.is_active && (
             <Button asChild variant="outline" className="min-h-11"><Link href={`${base}/orders/new?book=${book.book_code}`}>주문 등록</Link></Button>
           )}
-          {/* 콘텐츠는 8단계에서 연결 */}
-          <Button type="button" variant="outline" className="min-h-11" disabled title="준비 중">콘텐츠 작성</Button>
+          {writable && (
+            <Button asChild variant="outline" className="min-h-11"><Link href={`${base}/contents/new?book=${book.book_code}`}>콘텐츠 작성</Link></Button>
+          )}
           {writable && (
             <>
               <Button asChild variant="outline" className="min-h-11"><Link href={`${base}/books/${book.book_code}/edit`}>수정</Link></Button>

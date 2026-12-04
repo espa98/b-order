@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { ClosedStore } from "@/components/storefront/closed-store";
 import { StoreHeader } from "@/components/storefront/header";
+import { OrderSummary } from "@/components/storefront/order-summary";
 import { parseTab, RankingList, RankingSkeleton, RankingTabs } from "@/components/storefront/ranking";
 import { SearchForm } from "@/components/storefront/search-form";
 import { loadStorefront } from "@/lib/store/storefront";
 
-// L-01 랜딩. AI 검색 버튼과 내 주문 현황 요약은 8단계.
+// L-01 랜딩
 export default async function StoreLandingPage({
   params,
   searchParams,
@@ -23,6 +24,7 @@ export default async function StoreLandingPage({
     <>
       <StoreHeader {...front} />
       <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4">
+        {front.member && <OrderSummary member={front.member} base={front.base} />}
         <SearchForm base={front.base} member={!!front.member} />
         <section aria-labelledby="ranking-title" className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">

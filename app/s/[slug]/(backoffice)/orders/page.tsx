@@ -8,7 +8,8 @@ import { OrderStatus } from "@/components/order-status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatWon, maskPhone } from "@/lib/format";
-import { CHANNEL_LABELS, STATUS_LABELS, type OrderChannel, type OrderStatusValue } from "@/lib/orders/labels";
+import { CHANNEL_LABELS, STATUS_LABELS, type OrderStatusValue } from "@/lib/orders/labels";
+import { applyOrderFilter } from "@/lib/orders/list-filter";
 import { bookSummary } from "@/lib/orders/message";
 import { currentUserId, listMembers } from "@/lib/orders/queries";
 import { requireStoreContext } from "@/lib/store/context";
@@ -16,7 +17,6 @@ import { createClient } from "@/lib/supabase/server";
 
 const PAGE_SIZE = 20;
 const STATUSES = Object.keys(STATUS_LABELS) as OrderStatusValue[];
-const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 type Search = {
   status?: string; q?: string; from?: string; to?: string; channel?: string; assignee?: string; overdue?: string; page?: string;
@@ -39,18 +39,12 @@ export default async function OrdersPage({ params, searchParams }: {
 
   // 탭 건수와 목록이 같은 조건을 쓴다
   function filtered<T extends boolean>(head: T) {
-    let request = supabase
+    const request = supabase
       .rpc("search_orders", { p_store: store.id, p_query: q }, { count: "exact", head })
       .select(
         "id, order_no, created_at, ready_at, status, channel, total_amount, assignee_id, is_overdue, customers(name, phone), order_items(quantity, books(title, book_code))",
       );
-    if (isDay(from)) request = request.gte("created_at", `${from}T00:00:00+09:00`);
-    if (isDay(to)) request = request.lte("created_at", `${to}T23:59:59.999+09:00`);
-    if (channel in CHANNEL_LABELS) request = request.eq("channel", channel as OrderChannel);
-    if (assignee === "me") request = request.eq("assignee_id", myId);
-    else if (members.some((m) => m.id === assignee)) request = request.eq("assignee_id", assignee);
-    if (overdue === "1") request = request.eq("is_overdue", true);
-    return request;
+    return applyOrderFilter(request, { from, to, channel, assignee, overdue }, myId);
   }
 
   const counts = await Promise.all(
@@ -132,7 +126,8 @@ export default async function OrdersPage({ params, searchParams }: {
         <Field label="담당자" htmlFor="o-assignee">
           <select key={assignee} id="o-assignee" name="assignee" defaultValue={assignee} className={selectClass}>
             <option value="">전체</option>
-            <option value="me">나</option>
+            <option value="mine">내 주문(등록·담당)</option>
+            <option value="me">담당: 나</option>
             {members.filter((m) => m.id !== myId).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         </Field>

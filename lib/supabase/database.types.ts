@@ -921,6 +921,9 @@ isOneToOne: false
 "cancel_order":
 { Args: { "p_order": string,"p_reason": string }; Returns: Json
                            },
+"check_ai_quota":
+{ Args: { "p_ip_hash"?: string,"p_kind": Database["public"]['Enums']["ai_kind"],"p_session_key"?: string,"p_slug": string,"p_user"?: string }; Returns: Json
+                           },
 "complete_order":
 { Args: { "p_allow_negative"?: boolean,"p_order": string,"p_paid_amount"?: number,"p_payment_method": Database["public"]['Enums']["payment_method"] }; Returns: Json
                            },
@@ -965,6 +968,9 @@ isOneToOne: false
                            },
 "receive_stock":
 { Args: { "p_idem_key": string,"p_invoice_no"?: string,"p_items": Json,"p_memo"?: string,"p_received_at"?: string,"p_store": string,"p_supplier": string }; Returns: Json
+                           },
+"record_ai_usage":
+{ Args: { "p_cache_hit"?: boolean,"p_ip_hash"?: string,"p_kind": Database["public"]['Enums']["ai_kind"],"p_query"?: string,"p_session_key"?: string,"p_slug": string,"p_user"?: string }; Returns: Json
                            },
 "record_yes24_call":
 { Args: { "p_slug": string }; Returns: undefined

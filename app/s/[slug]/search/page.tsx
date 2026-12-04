@@ -104,7 +104,12 @@ export default async function SearchPage({
               !result.externalError && (
                 <EmptyState
                   message="검색 결과가 없어요"
-                  action={member && <Button asChild className="min-h-11"><Link href={`${base}/books/new`}>직접 등록하기</Link></Button>}
+                  action={
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <Button asChild variant="outline" className="min-h-11"><Link href={`${base}/ai-search?q=${encodeURIComponent(q)}`} prefetch={false}>AI로 찾기</Link></Button>
+                      {member && <Button asChild className="min-h-11"><Link href={`${base}/books/new`}>직접 등록하기</Link></Button>}
+                    </div>
+                  }
                 />
               )
             )}

@@ -17,7 +17,7 @@ export function Cover({ src, className }: { src: string | null; className: strin
 /** 읽기 전용 서점은 주문을 등록할 수 없다. canOrder가 없으면 비활성. */
 export type OrderTarget = { slug: string; writable: boolean };
 
-/** [콘텐츠]는 자리만. 8단계에서 연결한다. */
+/** 콘텐츠는 서점에 등록한 도서로만 만든다 */
 export function MemberActions({ target, bookCodes, isbn13, orderLabel = "주문", contentLabel = "콘텐츠" }: {
   target: OrderTarget;
   bookCodes: string[];
@@ -32,7 +32,11 @@ export function MemberActions({ target, bookCodes, isbn13, orderLabel = "주문"
       ) : (
         <Button type="button" disabled title="읽기 전용" className="min-h-11 min-w-16">{orderLabel}</Button>
       )}
-      <Button type="button" disabled title="준비 중" variant="outline" className="min-h-11 min-w-16">{contentLabel}</Button>
+      {target.writable && bookCodes.length > 0 ? (
+        <OrderButton slug={target.slug} bookCodes={bookCodes} isbn13={isbn13} label={contentLabel} to="contents" variant="outline" />
+      ) : (
+        <Button type="button" disabled title={target.writable ? "도서를 먼저 등록해 주세요" : "읽기 전용"} variant="outline" className="min-h-11 min-w-16">{contentLabel}</Button>
+      )}
     </div>
   );
 }
@@ -41,14 +45,14 @@ export function Stock({ book }: { book: StoreBook }) {
   return <StockBadge onHand={book.onHand} available={book.available} safetyStock={book.safetyStock} />;
 }
 
-type Row = { rank?: number; href: string | null } & (
+type Row = { rank?: number; href: string | null; reason?: string } & (
   | { viewer: "visitor"; book: VisitorBook }
   | { viewer: "member"; book: MemberBook; target: OrderTarget }
 );
 
 /** 검색 결과·순위 공통 한 줄 (L-01, L-02) */
 export function BookRow(props: Row) {
-  const { rank, href, book } = props;
+  const { rank, href, book, reason } = props;
   const storeBooks = props.viewer === "member" ? props.book.storeBooks : [];
   const single = storeBooks.length === 1 ? storeBooks[0] : null;
 
@@ -69,6 +73,7 @@ export function BookRow(props: Row) {
             <p className="text-sm text-muted-foreground">
               {[book.author, book.publisher, book.publishDate].filter(Boolean).join(" · ")}
             </p>
+            {reason && <p className="text-sm break-keep">{reason}</p>}
             {props.viewer === "member" && (
               <p className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
                 {props.book.storeOnly && <Chip className="border border-border">매장 등록 도서</Chip>}
