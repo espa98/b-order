@@ -51,6 +51,9 @@ const MESSAGES: Record<string, string> = {
   NOT_SUSPENDED: "정지한 서점이 아니에요.",
   NOT_TRIAL: "체험 중인 서점만 연장할 수 있어요.",
   SAME_PLAN: "이미 그 요금제예요.",
+  // 서점 가입·지원 접근
+  EMAIL_NOT_CONFIRMED: "이메일 인증이 필요해요. 받은 메일의 링크를 눌러 주세요.",
+  SUPPORT_NOT_ALLOWED: "대표의 허용이 필요해요",
   // 직원·대표 양도
   ALREADY_MEMBER: "이미 함께하고 있어요",
   INVITE_CLOSED: "이미 수락했거나 취소한 초대예요. 새로고침해 주세요.",
@@ -77,6 +80,9 @@ export function presaleShortages(error: DbError): PresaleShortage[] {
 }
 
 export function errorMessage(error: DbError) {
+  if (error.message === "ALREADY_HAS_STORE") {
+    return `이 계정은 이미 ${error.details} 소속이에요. 다른 이메일로 가입해 주세요.`;
+  }
   // E-LIMIT
   if (error.message === "BOOK_LIMIT") {
     return `이번 달 도서 수 한도(${error.details})를 모두 썼어요. 요금제를 바꾸면 더 쓸 수 있어요.`;

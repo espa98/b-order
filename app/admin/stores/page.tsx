@@ -17,10 +17,13 @@ export default async function AdminStoresPage({ searchParams }: { searchParams: 
   await requireAdmin();
   const { q = "", status = "", plan = "" } = await searchParams;
   const supabase = await createClient();
-  const [stores, plans] = await Promise.all([
+  const [stores, plans, supported] = await Promise.all([
     supabase.rpc("admin_store_list").then(unwrap),
     supabase.from("plans").select("id, name").order("id").then(unwrap),
+    // 지원 접근을 허용 중인 서점에만 [열람] (F-ADM-07)
+    supabase.from("stores").select("id").gt("support_access_until", new Date().toISOString()).then(unwrap),
   ]);
+  const open = new Set(supported.map((s) => s.id));
   const needle = String(q).trim().toLowerCase();
   const rows = stores.filter((s) =>
     (!needle || s.name.toLowerCase().includes(needle) || s.slug.includes(needle))
@@ -53,7 +56,7 @@ export default async function AdminStoresPage({ searchParams }: { searchParams: 
       {rows.length === 0 ? (
         <EmptyState message={needle || status || plan ? "조건에 맞는 서점이 없어요" : "아직 서점이 없어요"} />
       ) : (
-        <Table label="서점 목록" head={["이름", "슬러그", "상태", "요금제", "가입일", "최근 활동", "계정 수"]}>
+        <Table label="서점 목록" head={["이름", "슬러그", "상태", "요금제", "가입일", "최근 활동", "계정 수", "지원 접근"]}>
           {rows.map((s) => (
             <tr key={s.id}>
               <td><Link href={`/admin/stores/${s.id}`} className={linkClass}>{s.name}</Link></td>
@@ -63,6 +66,7 @@ export default async function AdminStoresPage({ searchParams }: { searchParams: 
               <td>{formatDay(s.created_at)}</td>
               <td>{s.last_activity_at ? formatDay(s.last_activity_at) : "-"}</td>
               <td>{s.member_count}</td>
+              <td>{open.has(s.id) ? <Link href={`/admin/support/${s.id}`} prefetch={false} className={linkClass}>열람</Link> : "-"}</td>
             </tr>
           ))}
         </Table>

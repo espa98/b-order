@@ -5,6 +5,7 @@ import { z } from "zod";
 import { AUDIT_COLUMNS, PlatformAuditTable } from "@/components/admin/audit-table";
 import { OwnerInviteForm, StoreActionButton } from "@/components/admin/forms";
 import { PageTitle } from "@/components/backoffice/pages";
+import { Remaining } from "@/components/support/remaining";
 import { formatDay, linkClass } from "@/components/inventory/ui";
 import { requireAdmin } from "@/lib/admin/guard";
 import { STORE_STATUS_LABELS } from "@/lib/admin/labels";
@@ -115,7 +116,10 @@ export default async function AdminStorePage({ params }: { params: Promise<{ id:
               ? `${subscription.status}${subscription.current_period_end ? ` · ${formatDay(subscription.current_period_end)}까지` : ""}`
               : "청구 정보 없음"}
           </Info>
-          <Info label="지원 접근">{supportOpen ? `허용 중 (${formatDay(supportUntil)}까지)` : "허용 안 함"}</Info>
+          <Info label="지원 접근">
+            {supportOpen ? <>지원 접근 허용됨 · 남은 <Remaining until={supportUntil} /></> : "허용 안 함"}
+          </Info>
+          {supportOpen && <Link href={`/admin/support/${id}`} prefetch={false} className={linkClass}>열람</Link>}
         </Card>
       </div>
 
