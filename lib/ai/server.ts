@@ -1,18 +1,38 @@
 import "server-only";
 
-// AI 라우트 공통. admin 클라이언트는 사용량 판정·기록과 플랫폼 설정 읽기에만 쓴다(service_role 전용).
+// AI 라우트 공통. admin 클라이언트는 사용량 판정·기록, 플랫폼 설정 읽기, AI 오류 기록에만 쓴다(service_role 전용).
+import { errorCode } from "@/lib/external-errors";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { createGeminiClient } from "./client";
+import { createGeminiClient, type GenerateJson } from "./client";
 import type { Quota } from "./quota";
 
-export const generateJson = () =>
-  createGeminiClient({
+/** 기록에 실패해도 AI 오류 처리는 계속한다. 질문·응답은 남기지 않는다(A-08). */
+async function recordAiError(error: unknown) {
+  try {
+    const { error: failed } = await createAdminClient().from("external_errors").insert({ service: "ai", detail: errorCode(error) });
+    if (failed) console.error("외부 오류 기록 실패", failed.message);
+  } catch (failed) {
+    console.error("외부 오류 기록 실패", failed);
+  }
+}
+
+export const generateJson = (): GenerateJson => {
+  const generate = createGeminiClient({
     apiKey: process.env.GEMINI_API_KEY,
     model: process.env.GEMINI_MODEL || undefined,
     // 테스트에서 목 서버로 바꿀 때만 설정한다
     baseUrl: process.env.GEMINI_BASE_URL || undefined,
   });
+  return async (request) => {
+    try {
+      return await generate(request);
+    } catch (error) {
+      await recordAiError(error);
+      throw error;
+    }
+  };
+};
 
 export type AiRequester = { userId?: string; ipHash?: string; sessionKey?: string };
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BottomTabs, Sidebar, UserMenu } from "@/components/backoffice/nav";
 import { navItems } from "@/components/backoffice/nav-items";
 import { QuickSearch } from "@/components/backoffice/quick-search";
+import { NoticeBanner } from "@/components/notice-banner";
 import { Button } from "@/components/ui/button";
 import { requireStoreContext } from "@/lib/store/context";
 
@@ -34,7 +35,7 @@ export default async function BackofficeLayout({
           </div>
         </header>
 
-        {/* 공지 배너 자리: 공지 노출은 R2 */}
+        <NoticeBanner />
         {status === "past_due" && (
           <p role="status" className="bg-orange-100 px-4 py-2 text-sm text-orange-900">결제에 실패했어요. 유예 기간 동안은 그대로 쓸 수 있어요.</p>
         )}
