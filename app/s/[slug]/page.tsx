@@ -4,6 +4,7 @@ import { StoreHeader } from "@/components/storefront/header";
 import { OrderSummary } from "@/components/storefront/order-summary";
 import { parseTab, RankingList, RankingSkeleton, RankingTabs } from "@/components/storefront/ranking";
 import { SearchForm } from "@/components/storefront/search-form";
+import { TransferBanner } from "@/components/transfer-banner";
 import { loadStorefront } from "@/lib/store/storefront";
 
 // L-01 랜딩
@@ -24,6 +25,7 @@ export default async function StoreLandingPage({
     <>
       <StoreHeader {...front} />
       <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4">
+        {front.member && <TransferBanner context={front.member} />}
         {front.member && <OrderSummary member={front.member} base={front.base} />}
         <SearchForm base={front.base} member={!!front.member} />
         <section aria-labelledby="ranking-title" className="flex flex-col gap-3">

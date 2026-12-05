@@ -14,6 +14,7 @@ import { formatWon, maskPhone } from "@/lib/format";
 import { ADJUST_REASONS, MOVEMENT_LABELS } from "@/lib/stock/messages";
 import { listSuppliers, unwrap } from "@/lib/stock/queries";
 import { requireStoreContext } from "@/lib/store/context";
+import { memberNames } from "@/lib/store/member-names";
 import { createClient } from "@/lib/supabase/server";
 
 const TABS = [["movements", "재고 이력"], ["suppliers", "매입처별 입고"], ["orders", "기다리는 주문"], ["watches", "입고 안내 대상"]] as const;
@@ -133,11 +134,12 @@ export default async function BookDetailPage({ params, searchParams }: {
 async function Movements({ supabase, storeId, bookId, base, limit, code }: TabProps & { limit: number; code: string }) {
   const rows = unwrap(
     await supabase.from("stock_movements")
-      .select("id, type, affects, qty_delta, on_hand_after, adjust_reason, memo, created_at, profiles(display_name), orders(id, order_no), receipts(invoice_no, received_at)")
+      .select("id, type, affects, qty_delta, on_hand_after, adjust_reason, memo, created_at, actor_id, orders(id, order_no), receipts(invoice_no, received_at)")
       .eq("store_id", storeId).eq("book_id", bookId)
       .order("created_at", { ascending: false }).order("id").limit(limit + 1),
   );
   if (rows.length === 0) return <EmptyState message="아직 재고 이력이 없어요" />;
+  const names = await memberNames(storeId);
 
   return (
     <div className="flex flex-col gap-2">
@@ -151,7 +153,7 @@ async function Movements({ supabase, storeId, bookId, base, limit, code }: TabPr
             </td>
             <td className="text-right">{m.qty_delta > 0 ? `+${m.qty_delta}` : m.qty_delta}</td>
             <td className={m.on_hand_after < 0 ? "text-right text-destructive" : "text-right"}>{m.on_hand_after}</td>
-            <td>{m.profiles?.display_name ?? "-"}</td>
+            <td>{names.get(m.actor_id) ?? "-"}</td>
             <td>
               {m.orders ? <Link href={`${base}/orders/${m.orders.id}`} className="underline">{m.orders.order_no}</Link>
                 : m.receipts ? `입고 ${m.receipts.received_at}${m.receipts.invoice_no ? ` · ${m.receipts.invoice_no}` : ""}` : "-"}

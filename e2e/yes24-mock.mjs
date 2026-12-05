@@ -29,6 +29,19 @@ function gemini(request, send) {
   });
 }
 
+// 목 Resend: 보낸 메일을 모아 두고 GET ?to=로 돌려준다
+const mails = [];
+function resend(request, url, send) {
+  if (request.method === "GET") return send(200, mails.filter((m) => m.to.includes(url.searchParams.get("to"))));
+  if (request.headers.authorization !== "Bearer e2e-mock-key") return send(401, {});
+  let raw = "";
+  request.on("data", (chunk) => (raw += chunk));
+  request.on("end", () => {
+    mails.push(JSON.parse(raw));
+    send(200, { id: String(mails.length) });
+  });
+}
+
 createServer((request, response) => {
   const url = new URL(request.url, "http://localhost");
   const send = (status, body) => {
@@ -36,6 +49,7 @@ createServer((request, response) => {
     response.end(JSON.stringify(body));
   };
   if (url.pathname === "/health") return send(200, { ok: true });
+  if (url.pathname === "/resend/emails") return resend(request, url, send);
   if (url.pathname.startsWith("/gemini/")) return gemini(request, send);
   if (request.headers["x-api-key"] !== "e2e-mock-key") return send(401, { success: false, errorCode: "AUTH_002", data: null });
 

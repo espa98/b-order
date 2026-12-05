@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { formatWon } from "@/lib/format";
 import { listSuppliers, unwrap } from "@/lib/stock/queries";
 import { requireStoreContext } from "@/lib/store/context";
+import { memberNames } from "@/lib/store/member-names";
 import { createClient } from "@/lib/supabase/server";
 
 const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -23,7 +24,7 @@ export default async function ReceiptsPage({ params, searchParams }: {
   const supabase = await createClient();
 
   let request = supabase.from("receipts")
-    .select("id, received_at, invoice_no, suppliers(name), profiles(display_name), receipt_items(qty, unit_cost)")
+    .select("id, received_at, invoice_no, suppliers(name), actor_id, receipt_items(qty, unit_cost)")
     .eq("store_id", store.id);
   if (suppliers.some((s) => s.id === supplier)) request = request.eq("supplier_id", supplier);
   if (isDay(from)) request = request.gte("received_at", from);
@@ -31,6 +32,7 @@ export default async function ReceiptsPage({ params, searchParams }: {
   const receipts = unwrap(
     await request.order("received_at", { ascending: false }).order("created_at", { ascending: false }).limit(100),
   );
+  const names = await memberNames(store.id);
   const newButton = writable && <Button asChild className="min-h-11"><Link href={`${base}/receipts/new`}>입고 등록</Link></Button>;
 
   return (
@@ -63,7 +65,7 @@ export default async function ReceiptsPage({ params, searchParams }: {
               <td className="text-right">{r.receipt_items.length}</td>
               <td className="text-right">{r.receipt_items.reduce((sum, i) => sum + i.qty, 0)}</td>
               <td className="text-right">{formatWon(r.receipt_items.reduce((sum, i) => sum + i.qty * (i.unit_cost ?? 0), 0))}</td>
-              <td>{r.profiles?.display_name ?? "-"}</td>
+              <td>{names.get(r.actor_id) ?? "-"}</td>
             </tr>
           ))}
         </Table>

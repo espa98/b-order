@@ -1,4 +1,5 @@
 import "server-only";
+import { memberNames } from "@/lib/store/member-names";
 import { createClient } from "@/lib/supabase/server";
 import { unwrap } from "./queries";
 
@@ -11,11 +12,11 @@ export async function pendingReturns(storeId: string) {
       .eq("store_id", storeId).order("created_at"),
   );
   if (rows.length === 0) return [];
-  const ids = (key: "book_id" | "supplier_id" | "actor_id") => [...new Set(rows.map((r) => r[key]!))];
+  const ids = (key: "book_id" | "supplier_id") => [...new Set(rows.map((r) => r[key]!))];
   const [books, suppliers, actors] = await Promise.all([
     supabase.from("books").select("id, book_code, variant_label, title").eq("store_id", storeId).in("id", ids("book_id")).then(unwrap),
     supabase.from("suppliers").select("id, name").eq("store_id", storeId).in("id", ids("supplier_id")).then(unwrap),
-    supabase.from("profiles").select("id, display_name").in("id", ids("actor_id")).then(unwrap),
+    memberNames(storeId),
   ]);
 
   return rows.map((r) => {
@@ -30,7 +31,7 @@ export async function pendingReturns(storeId: string) {
       variantLabel: book.variant_label,
       title: book.title,
       supplierName: suppliers.find((s) => s.id === r.supplier_id)?.name ?? "-",
-      actorName: actors.find((a) => a.id === r.actor_id)?.display_name ?? "-",
+      actorName: actors.get(r.actor_id!) ?? "-",
     };
   });
 }

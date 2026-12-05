@@ -10,6 +10,7 @@ import { E_PERM } from "@/lib/stock/messages";
 import { pendingReturns } from "@/lib/stock/returns";
 import { unwrap } from "@/lib/stock/queries";
 import { requireStoreContext } from "@/lib/store/context";
+import { memberNames } from "@/lib/store/member-names";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function SupplierReturnsPage({ params, searchParams }: {
@@ -72,10 +73,11 @@ async function Slips({ storeId }: { storeId: string }) {
   const supabase = await createClient();
   const slips = unwrap(
     await supabase.from("supplier_returns")
-      .select("id, returned_at, memo, suppliers(name), profiles(display_name), supplier_return_items(qty, unit_cost)")
+      .select("id, returned_at, memo, suppliers(name), actor_id, supplier_return_items(qty, unit_cost)")
       .eq("store_id", storeId)
       .order("returned_at", { ascending: false }).order("created_at", { ascending: false }).limit(100),
   );
+  const names = await memberNames(storeId);
   if (slips.length === 0) return <EmptyState message="반품 전표가 없어요" />;
 
   return (
@@ -87,7 +89,7 @@ async function Slips({ storeId }: { storeId: string }) {
           <td className="text-right">{s.supplier_return_items.length}</td>
           <td className="text-right">{s.supplier_return_items.reduce((sum, i) => sum + i.qty, 0)}</td>
           <td className="text-right">{formatWon(s.supplier_return_items.reduce((sum, i) => sum + i.qty * (i.unit_cost ?? 0), 0))}</td>
-          <td>{s.profiles?.display_name ?? "-"}</td>
+          <td>{names.get(s.actor_id) ?? "-"}</td>
           <td className="max-w-48 truncate">{s.memo ?? ""}</td>
         </tr>
       ))}
