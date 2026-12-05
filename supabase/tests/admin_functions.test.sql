@@ -30,7 +30,6 @@ grant all on t to authenticated;
 select tests.login_as('owner-a@b-order.test');
 select throws_ok(q, '42501', 'ADMIN_ONLY', '대표는 불가: ' || q)
 from unnest(array[
-  $$select create_store('x', 'abc-store', 'AB')$$,
   $$select admin_invite_owner('a0000000-0000-4000-8000-00000000000a', 'x@b-order.test')$$,
   $$select admin_suspend_store('b0000000-0000-4000-8000-00000000000b', '사유')$$,
   $$select admin_unsuspend_store('b0000000-0000-4000-8000-00000000000b', '사유')$$,
@@ -47,6 +46,8 @@ from unnest(array[
   $$select admin_update_settings(true, array['admin'], 'basic')$$,
   $$select admin_update_plan('basic', 100, null, 100000)$$
 ]) q;
+-- create_store는 셀프 가입에도 쓰인다: 소속 있는 계정은 거절(파일럿 경로는 슈퍼유저만)
+select throws_ok($$select create_store('x', 'abc-store', 'AB')$$, 'P0001', 'ALREADY_HAS_STORE', '대표는 서점을 더 만들 수 없다');
 select is_empty('select * from external_errors', '대표는 외부 서비스 오류를 못 읽는다');
 select throws_ok($$insert into external_errors (service, detail) values ('ai', 'x')$$, '42501', null,
   '로그인 사용자는 오류를 기록할 수 없다');

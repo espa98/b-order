@@ -1001,6 +1001,9 @@ isOneToOne: false
 "check_ai_quota":
 { Args: { "p_ip_hash"?: string,"p_kind": Database["public"]['Enums']["ai_kind"],"p_session_key"?: string,"p_slug": string,"p_user"?: string }; Returns: Json
                            },
+"check_store_slug":
+{ Args: { "p_slug": string }; Returns: Json
+                           },
 "complete_order":
 { Args: { "p_allow_negative"?: boolean,"p_order": string,"p_paid_amount"?: number,"p_payment_method": Database["public"]['Enums']["payment_method"] }; Returns: Json
                            },
@@ -1033,6 +1036,9 @@ isOneToOne: false
 "is_store_member":
 { Args: { "p_roles"?: (string)[],"p_store": string }; Returns: boolean
                            },
+"log_support_view":
+{ Args: { "p_screen": string,"p_store": string }; Returns: undefined
+                           },
 "mark_watch_notified":
 { Args: { "p_watch": string }; Returns: undefined
                            },
@@ -1042,6 +1048,11 @@ isOneToOne: false
 "my_membership":
 { Args: Record<PropertyKey, never>; Returns: {
               "display_name": string,"name": string,"role": Database["public"]['Enums']["member_role"],"slug": string,"status": Database["public"]['Enums']["store_status"],"store_id": string
+            }[]
+                           },
+"public_plans":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "id": string,"max_ai_per_month": number,"max_books": number,"max_members": number,"monthly_price": number,"name": string
             }[]
                            },
 "public_store_profile":
@@ -1132,6 +1143,9 @@ isOneToOne: false
                            },
 "set_supplier_active":
 { Args: { "p_active": boolean,"p_supplier": string }; Returns: undefined
+                           },
+"set_support_access":
+{ Args: { "p_on": boolean,"p_store": string }; Returns: string
                            },
 "store_is_writable":
 { Args: { "p_store": string }; Returns: boolean

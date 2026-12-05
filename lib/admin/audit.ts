@@ -5,7 +5,7 @@ const ACTION_LABELS: Record<string, string> = {
   "platform.plan_change": "요금제 변경", "platform.owner_replace": "대표 교체",
   "platform.notice_create": "공지 등록", "platform.notice_delete": "공지 삭제",
   "platform.settings_update": "플랫폼 설정 변경", "platform.plan_limits": "요금제 한도 변경",
-  integrity_alert: "재고 정합성 알림",
+  integrity_alert: "재고 정합성 알림", support_view: "지원 접근 열람",
 };
 
 type Values = Record<string, unknown>;
@@ -57,6 +57,9 @@ export function describePlatformAudit(row: { action: string; detail: unknown }, 
       break;
     case "platform.plan_limits":
       change = `${detail.plan}: ${diff(detail.old as Values, detail.new as Values)}`;
+      break;
+    case "support_view":
+      change = String(detail.screen ?? "");
       break;
     case "integrity_alert":
       change = `${detail.book_code}: 보유 ${detail.on_hand}(이력 ${detail.movements}), 예약 ${detail.reserved}(주문 ${detail.order_items})`;

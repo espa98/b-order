@@ -7,5 +7,5 @@ export function middleware(request: NextRequest) {
 
 // "/"는 Supabase 설정 없이도 열려야 하므로 제외한다.
 export const config = {
-  matcher: ["/s/:path*", "/admin/:path*", "/no-store", "/login", "/invite/:path*", "/reset-password"],
+  matcher: ["/s/:path*", "/admin/:path*", "/no-store", "/login", "/signup", "/invite/:path*", "/reset-password"],
 };

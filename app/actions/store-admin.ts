@@ -157,3 +157,12 @@ export async function respondTransfer(slug: string, id: string, accept: boolean,
   }
   return done(accept ? "이제 대표예요." : "양도 요청을 거절했어요.");
 }
+
+/** E-06 지원 접근: 켜면 72시간 (F-STORE-06) */
+export async function setSupportAccess(slug: string, on: boolean): Promise<AdminResult> {
+  const { store } = await requireStoreContext(slug);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_support_access", { p_store: store.id, p_on: on === true });
+  if (error) return fail(errorMessage(error));
+  return done(on ? "72시간 동안 허용했어요." : "지원 접근을 껐어요.");
+}

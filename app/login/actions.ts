@@ -44,13 +44,13 @@ export async function resendConfirmation(email: string, next: string | null): Pr
   const parsed = resetRequestSchema.safeParse({ email });
   if (!parsed.success) return fieldErrors(parsed.error);
   const supabase = await createClient();
-  // 초대에서 가입한 경우, 다시 보낸 링크도 초대 화면으로 돌아와야 한다
+  // 초대·서점 가입에서 가입한 경우, 다시 보낸 링크도 그 화면으로 돌아와야 한다
   const path = safeNext(next);
   const origin = (await headers()).get("origin");
   const { error } = await supabase.auth.resend({
     type: "signup",
     email: parsed.data.email,
-    options: { emailRedirectTo: origin && path?.startsWith("/invite/") ? `${origin}${path}` : undefined },
+    options: { emailRedirectTo: origin && (path === "/signup" || path?.startsWith("/invite/")) ? `${origin}${path}` : undefined },
   });
   if (error) return { error: "잠시 후 다시 시도해 주세요." };
   return { message: "인증 메일을 다시 보냈어요." };
