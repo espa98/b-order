@@ -159,6 +159,20 @@ isOneToOne: false
       referencedColumns: ["store_id","id"]
     }
                   ]
+                },"external_errors": {
+                  Row: {
+                    "created_at": string,"detail": string,"id": number,"service": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"detail": string,"id"?: never,"service": string
+                  }
+                  Update: {
+                    "created_at"?: string,"detail"?: string,"id"?: never,"service"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"invitations": {
                   Row: {
                     "accepted_at": string | null,"canceled_at": string | null,"created_at": string,"email": string,"expired_at": string | null,"expires_at": string,"id": string,"invited_by": string | null,"role": Database["public"]['Enums']["member_role"],"store_id": string,"token_hash": string
@@ -433,17 +447,23 @@ isOneToOne: true
                   ]
                 },"platform_settings": {
                   Row: {
-                    "id": boolean,"reserved_slugs": (string)[],"updated_at": string,"yes24_data_to_ai": boolean
+                    "default_plan_id": string,"id": boolean,"reserved_slugs": (string)[],"updated_at": string,"yes24_data_to_ai": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: boolean,"reserved_slugs"?: (string)[],"updated_at"?: string,"yes24_data_to_ai"?: boolean
+                    "default_plan_id"?: string,"id"?: boolean,"reserved_slugs"?: (string)[],"updated_at"?: string,"yes24_data_to_ai"?: boolean
                   }
                   Update: {
-                    "id"?: boolean,"reserved_slugs"?: (string)[],"updated_at"?: string,"yes24_data_to_ai"?: boolean
+                    "default_plan_id"?: string,"id"?: boolean,"reserved_slugs"?: (string)[],"updated_at"?: string,"yes24_data_to_ai"?: boolean
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "platform_settings_default_plan_id_fkey"
+      columns: ["default_plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"profiles": {
                   Row: {
@@ -679,14 +699,14 @@ isOneToOne: false
                   ]
                 },"stores": {
                   Row: {
-                    "address": string | null,"book_seq": number,"business_hours": string | null,"closed_at": string | null,"created_at": string,"genres": (string)[],"id": string,"logo_url": string | null,"name": string,"order_prefix": string,"order_seq": number,"order_seq_date": string | null,"phone": string | null,"pickup_hold_days": number,"pickup_message_template": string,"plan_id": string,"slug": string,"status": Database["public"]['Enums']["store_status"],"support_access_until": string | null,"suspended_reason": string | null,"trial_ends_at": string | null
+                    "address": string | null,"book_seq": number,"business_hours": string | null,"closed_at": string | null,"created_at": string,"genres": (string)[],"id": string,"logo_url": string | null,"name": string,"order_prefix": string,"order_seq": number,"order_seq_date": string | null,"phone": string | null,"pickup_hold_days": number,"pickup_message_template": string,"plan_id": string,"slug": string,"status": Database["public"]['Enums']["store_status"],"status_before_suspend": Database["public"]['Enums']["store_status"] | null,"support_access_until": string | null,"suspended_reason": string | null,"trial_ends_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"book_seq"?: number,"business_hours"?: string | null,"closed_at"?: string | null,"created_at"?: string,"genres"?: (string)[],"id"?: string,"logo_url"?: string | null,"name": string,"order_prefix"?: string,"order_seq"?: number,"order_seq_date"?: string | null,"phone"?: string | null,"pickup_hold_days"?: number,"pickup_message_template"?: string,"plan_id": string,"slug": string,"status"?: Database["public"]['Enums']["store_status"],"support_access_until"?: string | null,"suspended_reason"?: string | null,"trial_ends_at"?: string | null
+                    "address"?: string | null,"book_seq"?: number,"business_hours"?: string | null,"closed_at"?: string | null,"created_at"?: string,"genres"?: (string)[],"id"?: string,"logo_url"?: string | null,"name": string,"order_prefix"?: string,"order_seq"?: number,"order_seq_date"?: string | null,"phone"?: string | null,"pickup_hold_days"?: number,"pickup_message_template"?: string,"plan_id": string,"slug": string,"status"?: Database["public"]['Enums']["store_status"],"status_before_suspend"?: Database["public"]['Enums']["store_status"] | null,"support_access_until"?: string | null,"suspended_reason"?: string | null,"trial_ends_at"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"book_seq"?: number,"business_hours"?: string | null,"closed_at"?: string | null,"created_at"?: string,"genres"?: (string)[],"id"?: string,"logo_url"?: string | null,"name"?: string,"order_prefix"?: string,"order_seq"?: number,"order_seq_date"?: string | null,"phone"?: string | null,"pickup_hold_days"?: number,"pickup_message_template"?: string,"plan_id"?: string,"slug"?: string,"status"?: Database["public"]['Enums']["store_status"],"support_access_until"?: string | null,"suspended_reason"?: string | null,"trial_ends_at"?: string | null
+                    "address"?: string | null,"book_seq"?: number,"business_hours"?: string | null,"closed_at"?: string | null,"created_at"?: string,"genres"?: (string)[],"id"?: string,"logo_url"?: string | null,"name"?: string,"order_prefix"?: string,"order_seq"?: number,"order_seq_date"?: string | null,"phone"?: string | null,"pickup_hold_days"?: number,"pickup_message_template"?: string,"plan_id"?: string,"slug"?: string,"status"?: Database["public"]['Enums']["store_status"],"status_before_suspend"?: Database["public"]['Enums']["store_status"] | null,"support_access_until"?: string | null,"suspended_reason"?: string | null,"trial_ends_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -912,6 +932,57 @@ isOneToOne: false
 "adjust_stock":
 { Args: { "p_book": string,"p_delta": number,"p_idem_key": string,"p_memo"?: string,"p_reason": Database["public"]['Enums']["adjust_reason"],"p_supplier"?: string }; Returns: Json
                            },
+"admin_change_plan":
+{ Args: { "p_plan": string,"p_reason": string,"p_store": string }; Returns: undefined
+                           },
+"admin_create_notice":
+{ Args: { "p_body": string,"p_ends": string,"p_starts": string,"p_title": string }; Returns: string
+                           },
+"admin_delete_notice":
+{ Args: { "p_notice": string }; Returns: undefined
+                           },
+"admin_error_counts":
+{ Args: { "p_days"?: number }; Returns: {
+              "day": string,"errors": number,"service": string
+            }[]
+                           },
+"admin_extend_trial":
+{ Args: { "p_days": number,"p_reason": string,"p_store": string }; Returns: undefined
+                           },
+"admin_invite_owner":
+{ Args: { "p_email": string,"p_store": string }; Returns: Json
+                           },
+"admin_platform_usage":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_replace_owner":
+{ Args: { "p_new_owner": string,"p_reason": string,"p_store": string }; Returns: undefined
+                           },
+"admin_store_detail":
+{ Args: { "p_store": string }; Returns: Json
+                           },
+"admin_store_list":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"id": string,"last_activity_at": string,"member_count": number,"name": string,"plan_id": string,"plan_name": string,"slug": string,"status": Database["public"]['Enums']["store_status"]
+            }[]
+                           },
+"admin_suspend_store":
+{ Args: { "p_reason": string,"p_store": string }; Returns: undefined
+                           },
+"admin_unsuspend_store":
+{ Args: { "p_reason": string,"p_store": string }; Returns: undefined
+                           },
+"admin_update_plan":
+{ Args: { "p_max_ai": number,"p_max_books": number,"p_max_members": number,"p_plan": string }; Returns: undefined
+                           },
+"admin_update_settings":
+{ Args: { "p_default_plan": string,"p_reserved_slugs": (string)[],"p_yes24_data_to_ai": boolean }; Returns: undefined
+                           },
+"admin_usage":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "ai_member": number,"ai_public": number,"books": number,"max_ai": number,"max_books": number,"max_members": number,"members": number,"month_orders": number,"name": string,"plan_name": string,"slug": string,"status": Database["public"]['Enums']["store_status"],"store_id": string,"usage_ratio": number,"yes24": number
+            }[]
+                           },
 "can_read_store":
 { Args: { "p_store": string }; Returns: boolean
                            },
@@ -940,6 +1011,9 @@ isOneToOne: false
                            },
 "create_order":
 { Args: { "p_assignee"?: string,"p_channel": Database["public"]['Enums']["order_channel"],"p_customer": string,"p_idem_key": string,"p_items": Json,"p_memo"?: string,"p_store": string }; Returns: Json
+                           },
+"create_store":
+{ Args: { "p_name": string,"p_prefix": string,"p_slug": string }; Returns: string
                            },
 "create_supplier_return":
 { Args: { "p_items": Json,"p_memo"?: string,"p_returned_at"?: string,"p_store": string,"p_supplier": string }; Returns: string

@@ -47,7 +47,7 @@ test("직원에게는 대표 전용 메뉴가 없고 주소로 열면 거절된�
 
 test("슈퍼유저는 /admin으로 간다", async ({ page }) => {
   await login(page, "super@b-order.test");
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin\/stores$/);
 });
 
 test("소속 없는 계정은 /no-store로 간다", async ({ page }) => {

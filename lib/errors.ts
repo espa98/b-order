@@ -40,6 +40,17 @@ const MESSAGES: Record<string, string> = {
   // 고객·입고 안내
   DUPLICATE_PHONE: "이미 등록된 손님이에요.",
   ALREADY_WATCHING: "이미 입고 안내 대상이에요.",
+  // 슈퍼유저 콘솔
+  ADMIN_ONLY: "슈퍼유저만 할 수 있어요.",
+  SLUG_TAKEN: "이미 사용 중인 주소예요.",
+  SLUG_RESERVED: "예약된 주소라 쓸 수 없어요.",
+  REASON_REQUIRED: "사유를 입력해 주세요.",
+  OWNER_EXISTS: "이미 대표가 있어요. 대표 교체를 이용해 주세요.",
+  STORE_UNAVAILABLE: "지금 상태의 서점에는 초대를 보낼 수 없어요.",
+  ALREADY_SUSPENDED: "이미 정지한 서점이에요.",
+  NOT_SUSPENDED: "정지한 서점이 아니에요.",
+  NOT_TRIAL: "체험 중인 서점만 연장할 수 있어요.",
+  SAME_PLAN: "이미 그 요금제예요.",
   // 직원·대표 양도
   ALREADY_MEMBER: "이미 함께하고 있어요",
   INVITE_CLOSED: "이미 수락했거나 취소한 초대예요. 새로고침해 주세요.",

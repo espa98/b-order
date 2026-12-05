@@ -111,7 +111,7 @@ test("대표: 같은 ISBN 등록 → 입고(M-01) → 반품 조정 → 반품 �
   await expect(page.getByText("미입고 판매 1권")).toBeVisible();
   await noOverflow(page);
 
-  await page.goto("/s/store-a/books?filter=negative");
+  await page.goto(`/s/store-a/books?filter=negative&q=${second}`);
   await expect(page.getByRole("table", { name: "도서 목록" })).toContainText(second);
   await page.goto(`/s/store-a/books?filter=low&q=${first}`);
   await expect(page.getByRole("table", { name: "도서 목록" })).toContainText(first);

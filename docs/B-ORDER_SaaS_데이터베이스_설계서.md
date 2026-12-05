@@ -183,6 +183,7 @@ Dec 3, 2026 · @Gangdon Cho · v1.1
 | --- | --- |
 | platform_settings | id boolean PK = true check(id), yes24_data_to_ai boolean = false, reserved_slugs text[], updated_at |
 | notices | id PK, title, body, starts_at, ends_at, created_by, created_at — A-06 공지, 모든 서점 백오피스 배너 |
+| external_errors | id bigint identity, service(yes24/ai/payment), detail(오류 코드 200자 이하), created_at — A-08. 서점·질문·개인정보는 남기지 않음 |
 | ranking_cache | id PK, kind text(bestseller/steady/new), period text(daily/weekly/monthly), category text, payload jsonb, fetched_at, expires_at — UQ(kind, period, category). 예스24 순위 공용 캐시 6시간 |
 
 ### 4.2 도서·재고·매입처
@@ -457,7 +458,7 @@ erDiagram
 | --- | --- | --- |
 | anon | 방문자 | 테이블 권한 없음. `public_store_profile` 실행만 |
 | authenticated | 로그인 사용자(대표·직원·슈퍼유저) | 테이블 **select만** RLS로. 쓰기는 `security definer` 함수 |
-| service_role | 서버(웹훅·크론·가입·AI 사용량 판정·기록, AI 라우트의 플랫폼 설정 읽기, 예스24 캐시·사용량) | RLS 우회. 서버 코드에서만 사용, 브라우저에 노출 금지 |
+| service_role | 서버(웹훅·크론·가입·AI 사용량 판정·기록, AI 라우트의 플랫폼 설정 읽기, 예스24 캐시·사용량, 외부 서비스 오류 기록) | RLS 우회. 서버 코드에서만 사용, 브라우저에 노출 금지 |
 
 ### 6.2 도우미 함수
 
@@ -479,7 +480,8 @@ erDiagram
 | books, suppliers, receipts, receipt_items, stock_movements, supplier_returns(대표), supplier_return_items(대표), restock_watches | `can_read_store(store_id)` (반품 2종은 owner 또는 지원 읽기) | 함수만 (books의 메모·태그·판매가 등 비수량 열은 `update_book` 함수) |
 | customers, orders, order_items, order_events, sales, returns | `can_read_store(store_id)` | 함수만 |
 | contents | `can_read_store(store_id)` | 멤버 insert/update 정책 허용(수량·상태 없음), 삭제는 작성자 또는 대표. 작성·수정·삭제 모두 `store_is_writable`일 때만(read_only 서점은 읽기만) |
-| audit_logs | 대표: 자기 서점, 슈퍼유저: 전체 | 함수·트리거만 |
+| audit_logs | 대표: 자기 서점, 슈퍼유저: 플랫폼 기록(슈퍼유저 조치, `store_id` 없는 기록, 정합성 알림)만, 서점 감사 기록은 지원 접근 허용 중에만 | 함수·트리거만 |
+| external_errors | 슈퍼유저 | service_role(예스24·AI 서버 모듈)만 |
 | subscriptions, invoices | 대표 또는 슈퍼유저 | service_role(웹훅)만 |
 | usage_counters | 멤버 또는 슈퍼유저 | 함수·service_role |
 | ai_usage | 슈퍼유저만 | service_role(서버 라우트)만 |
