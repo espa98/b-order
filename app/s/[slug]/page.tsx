@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { NoticeBanner } from "@/components/notice-banner";
+import { SetupChecklist } from "@/components/setup-checklist";
 import { ClosedStore } from "@/components/storefront/closed-store";
 import { StoreHeader } from "@/components/storefront/header";
 import { OrderSummary } from "@/components/storefront/order-summary";
@@ -28,6 +29,7 @@ export default async function StoreLandingPage({
       {front.member && <NoticeBanner />}
       <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4">
         {front.member && <TransferBanner context={front.member} />}
+        {front.member?.role === "owner" && <SetupChecklist storeId={front.member.store.id} slug={front.member.store.slug} />}
         {front.member && <OrderSummary member={front.member} base={front.base} />}
         <SearchForm base={front.base} member={!!front.member} />
         <section aria-labelledby="ranking-title" className="flex flex-col gap-3">

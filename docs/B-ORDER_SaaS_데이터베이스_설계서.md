@@ -22,7 +22,7 @@ Dec 3, 2026 · @Gangdon Cho · v1.1
 | D-07 | 서점 하위 테이블의 외래 키는 **(store_id, id) 복합 키**로 건다. 다른 서점의 도서·고객·주문을 참조하는 행이 DB에서 불가능해진다 | 격리 이중 안전장치 |
 | D-08 | 이력성 테이블(`stock_movements`, `audit_logs`, `order_events`)은 수정·삭제 불가(트리거로 차단). 예외는 해지 서점의 보관 기간이 지난 행 삭제뿐(10.1) | 감사 |
 | D-09 | 고정 값은 PostgreSQL enum. 화면 문구는 앱에서 매핑 | 기획 5.1-5 |
-| D-10 | 방문자(anon)는 어떤 테이블도 select 불가. 공개 데이터는 `public_store_profile(slug)` 함수 하나 | BR-04 |
+| D-10 | 방문자(anon)는 어떤 테이블도 select 불가. 공개 데이터는 `public_store_profile(slug)`(서점 랜딩)와 `public_plans()`(P-01 요금제) 두 함수뿐 | BR-04 |
 
 ---
 
@@ -113,6 +113,7 @@ Dec 3, 2026 · @Gangdon Cho · v1.1
 | genres | text[] | NN = '{}' | 선호 장르 |
 | support_access_until | timestamptz | | 지원 접근 허용 끝 시각(BR-08, 72시간) |
 | suspended_reason | text | | 슈퍼유저 정지 사유 |
+| status_before_suspend | store_status | | 정지 전 상태. 정지를 풀 때 되돌린다 |
 | created_at | timestamptz | NN = now() | |
 | closed_at | timestamptz | | 해지 시각 |
 
@@ -181,7 +182,7 @@ Dec 3, 2026 · @Gangdon Cho · v1.1
 #### platform_settings (1행) / notices / ranking_cache
 | 테이블 | 열 |
 | --- | --- |
-| platform_settings | id boolean PK = true check(id), yes24_data_to_ai boolean = false, reserved_slugs text[], updated_at |
+| platform_settings | id boolean PK = true check(id), yes24_data_to_ai boolean = false, reserved_slugs text[], default_plan_id text FK plans = 'basic'(셀프 가입 체험의 한도), updated_at |
 | notices | id PK, title, body, starts_at, ends_at, created_by, created_at — A-06 공지, 모든 서점 백오피스 배너 |
 | external_errors | id bigint identity, service(yes24/ai/payment), detail(오류 코드 200자 이하), created_at — A-08. 서점·질문·개인정보는 남기지 않음 |
 | ranking_cache | id PK, kind text(bestseller/steady/new), period text(daily/weekly/monthly), category text, payload jsonb, fetched_at, expires_at — UQ(kind, period, category). 예스24 순위 공용 캐시 6시간 |
@@ -456,7 +457,7 @@ erDiagram
 
 | DB 역할 | 누구 | 원칙 |
 | --- | --- | --- |
-| anon | 방문자 | 테이블 권한 없음. `public_store_profile` 실행만 |
+| anon | 방문자 | 테이블 권한 없음. `public_store_profile`·`public_plans` 실행만 |
 | authenticated | 로그인 사용자(대표·직원·슈퍼유저) | 테이블 **select만** RLS로. 쓰기는 `security definer` 함수 |
 | service_role | 서버(웹훅·크론·가입·AI 사용량 판정·기록, AI 라우트의 플랫폼 설정 읽기, 예스24 캐시·사용량, 외부 서비스 오류 기록) | RLS 우회. 서버 코드에서만 사용, 브라우저에 노출 금지 |
 
@@ -470,6 +471,7 @@ erDiagram
 | `can_read_store(store)` | boolean | `is_store_member(store) or can_support_read(store)` — 모든 select 정책이 사용 |
 | `store_is_writable(store)` | boolean | trial·active·past_due면 true. read_only는 false(완료 예외는 함수 안에서) |
 | `public_store_profile(slug)` | name, logo_url, phone, is_open | anon에 공개. 슬러그는 대소문자 구분 없이 찾음 |
+| `public_plans()` | id, name, monthly_price, max_members, max_books, max_ai_per_month | anon에 공개. 공개 요금제(`is_public`)만 |
 
 ### 6.3 테이블별 정책
 
@@ -538,7 +540,17 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 
 | 함수 | 권한 | 잠금·검사 | 기능 ID |
 | --- | --- | --- | --- |
-| `create_store(name, slug, prefix)` | 가입 사용자(소속 없음) / 슈퍼유저(파일럿) | 슬러그 예약어, 멤버십 UQ | F-JOIN-01, 02 |
+| `create_store(name, slug, prefix)` | 가입 사용자(소속 없음) / 슈퍼유저(파일럿) | 슬러그 형식·예약어·중복, 접두어 2~4자. 가입자: 이메일 인증·활성 소속 없음 확인 → 상태 trial(30일), 요금제는 `default_plan_id`, 대표 멤버십, 체험 구독, 동의 시각을 감사 기록. 슈퍼유저: pilot 요금제의 active 서점(멤버·구독 없음) | F-JOIN-01, 02 |
+| `check_store_slug(slug)` | 로그인 사용자 | 사용 가능 여부, 사유(INVALID·RESERVED·TAKEN), 쓸 수 있는 추천 2개 | F-JOIN-01 |
+| `public_plans()` | anon·로그인 사용자 | 공개 요금제의 이름·가격·한도만 | P-01 |
+| `admin_invite_owner(store, email)` | 슈퍼유저 | 대표가 없는 서점에만. 같은 이메일은 재발송, 다른 이메일이면 이전 초대 취소. 토큰 원문을 돌려주고 해시만 저장 | F-JOIN-02 |
+| `admin_suspend_store` / `admin_unsuspend_store(store, reason)` | 슈퍼유저 | 사유 필수. 정지 전 상태를 저장했다가 되돌림 | F-ADM-02 |
+| `admin_extend_trial(store, days, reason)` | 슈퍼유저 | 사유 필수, trial 서점만, 1~90일 | F-ADM-02 |
+| `admin_change_plan(store, plan, reason)` | 슈퍼유저 | 사유 필수. pilot으로 바꾸면 trial·past_due·read_only를 active로 | F-ADM-02 |
+| `admin_replace_owner(store, new_owner, reason)` | 슈퍼유저 | 사유 필수, 새 대표는 그 서점의 활성 직원, 이전 대표는 직원. 진행 중 양도 요청 취소 | F-ADM-02 |
+| `admin_store_list()` / `admin_store_detail(store)` / `admin_usage()` / `admin_platform_usage()` / `admin_error_counts(days)` | 슈퍼유저 | 집계 숫자와 계정 정보만. 고객·주문 내용은 돌려주지 않음 | F-ADM-01~03, 08 |
+| `admin_create_notice` / `admin_delete_notice` | 슈퍼유저 | 제목 100자·본문 1,000자, 노출 기간 | F-ADM-05 |
+| `admin_update_settings` / `admin_update_plan` | 슈퍼유저 | 기본 요금제는 공개 요금제만. 변경 전후를 감사 기록 | F-ADM-06 |
 | `update_store_settings(store, patch)` | 대표 | 허용 열만(name, logo_url, address, phone, business_hours, order_prefix, pickup_hold_days, pickup_message_template, genres). 접두어를 바꿀 때는 영문 대문자 2~4자(바꾼 뒤의 주문번호·도서 코드에 적용), 보관 일수 1~60, 로고는 자기 서점 폴더 경로만. 바뀐 열의 이전 값 → 새 값을 감사 기록 | F-STORE-02 |
 | `invite_member(store, email)` / `accept_invitation(token)` / `cancel_invitation(invitation)` | 대표 / 초대받은 사람 | invite: 계정 수 한도(활성 멤버 + 대기 중 초대. 대기 = 미수락·미취소·미만료, 같은 이메일 재발송은 한 번만 셈). accept: 토큰 해시·만료, 인증된 이메일 일치, 다른 서점 소속 거절, 서점이 trial·active·past_due일 때만, UQ. 한도는 다시 검사하지 않음. invite는 토큰 원문을 돌려주고(앱 서버가 메일로만 보냄) 해시만 저장, 대기 초대가 있으면 토큰·만료를 갈아 끼움(재발송), 이미 이 서점 멤버면 거절, 다른 서점 소속이면 `other_store`로 알림 | F-STORE-03, 04 |
 | `my_membership()` | 로그인 사용자 | 본인의 활성 소속(서점 id·슬러그·이름·역할·상태·내 이름). 정지·해지 서점도 돌려줌 | F-AUTH-01, 04 |
@@ -548,7 +560,7 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | `cancel_ownership_transfer(id)` | 대표 | pending 요청만 canceled | F-STORE-05 |
 | `store_member_names(store)` | 멤버(지원 읽기 포함) | 해제된 멤버를 포함한 user_id·이름. 다른 서점은 0행 | F-STORE-07 외 이력 화면 |
 | `sales_summary(store, from, to)` / `sales_by_period(…, unit)` / `sales_by_book` / `sales_by_channel` / `sales_by_supplier` | 호출자 권한(security invoker) | 서울 날짜 양끝 포함, jsonb 반환(1,000행 제한 회피). 순매출 = 판매(판매일) − 환불(환불일). 도서별 매출·마진은 환불 전(환불액이 도서별로 나뉘어 저장되지 않음). 매입처 반품은 RLS상 대표만 집계 | F-SALE-01, F-STORE-01 |
-| `set_support_access(store, on)` | 대표 | now()+72h 또는 null | F-STORE-06 |
+| `set_support_access(store, on)` | 대표 | now()+72h 또는 null. 읽기 전용 서점도 가능, 감사 기록 | F-STORE-06 |
 | `create_book(store, …)` / `update_book(book, patch)` | 멤버 | create: 서점 행 잠금으로 book_seq 발급, 같은 ISBN(비활성 포함)이면 variant_label 필수, 도서 수 한도(활성 도서 기준). update: 제목·저자·판매가·구분명·안전 재고·기본 매입처·태그·메모·활성 여부만(수량 열 불가), 다시 활성화할 때 한도 검사 | F-BOOK-01, 02 |
 | `save_supplier(store, data, supplier?)` | 멤버 | 매입처 등록·수정. 서점 안 같은 이름은 거절(UQ) | F-BOOK-04 |
 | `set_supplier_active(supplier, active)` | 대표 | 매입처 비활성화·다시 사용 | F-BOOK-04 |
@@ -571,7 +583,7 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | `is_overdue(orders)` | 호출자 권한(security invoker) | 계산 필드: 수령가능이고 ready_at + 보관 일수 < 지금 | F-ORD-02 |
 | `check_ai_quota(slug, kind, user, ip_hash, session_key)` | service_role | 호출자 판정(슈퍼유저 / 그 서점 멤버 / 방문자) 후 월 한도, 방문자 몫 70%, 방문자 분 10회·일 100회(IP·세션 각각), 멤버 분 10회. 콘텐츠는 방문자 불가 | F-LAND-06 |
 | `record_ai_usage(…, query, cache_hit)` | service_role | 서점 단위 잠금 안에서 다시 판정하고 ai_usage·usage_counters 기록. AI 호출 **전에** 부르므로 실패한 호출도 1회. 캐시 응답은 판정·횟수 제외. 슈퍼유저는 store_id null, 카운터 미증가 | F-LAND-06 |
-| `log_support_view(store, screen)` | 슈퍼유저 | can_support_read 검사 후 audit_logs | F-ADM-07 |
+| `log_support_view(store, screen)` | 슈퍼유저 | can_support_read 검사(아니면 `SUPPORT_NOT_ALLOWED`) 후 audit_logs. A-09가 화면마다 조회 전에 호출 | F-ADM-07 |
 | `purge_closed_store(store)` | service_role | closed이고 closed_at 90일 경과 검사, 10.1 순서로 삭제 (12단계에서 구현) | F-PLAN-05 |
 
 ### 8.1 주문 상태 전이표 (set_order_status 검사)
@@ -596,7 +608,7 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | stock_movements, audit_logs, order_events | before update/delete | 예외 발생(수정·삭제 불가). delete 예외는 10.1 |
 | 서점 테이블 updated_at | before update | updated_at = now() |
 | books on_hand_qty 변경 | 함수 안에서 처리 | 음수가 되면 negative_since 설정, 0 이상이면 null |
-| pg_cron 매일 03:00 | 만료 처리 | 초대 `expired_at` 표시, 양도 요청 expired (구현: `private.expire_requests`). 지원 접근 만료 null, 체험 종료 → past_due는 해당 기능 단계에서 추가 |
+| pg_cron 매일 03:00 | 만료 처리 | 초대 `expired_at` 표시, 양도 요청 expired (구현: `private.expire_requests`). 지난 지원 접근 시각 null. 체험 종료 → past_due는 해당 기능 단계에서 추가 |
 | pg_cron 매일 04:00 | 결제 유예 | grace_until 지난 past_due → read_only |
 | pg_cron 매일 (12단계) | 해지 서점 삭제 | closed_at 90일 지난 서점에 `purge_closed_store`, 1년 지난 해지 서점의 audit_logs 삭제 |
 | pg_cron 매시간 | ranking_cache 정리 | 오래된 행만 삭제(fetched_at이 7일 지난 행). 만료(6시간)됐어도 갱신 실패 때 보여 줄 이전 순위로 남긴다 |

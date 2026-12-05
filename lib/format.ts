@@ -18,3 +18,10 @@ export function stockState(onHand: number, available: number, safetyStock: numbe
   if (available <= safetyStock) return { tone: "low", label: `부족 ${available}` };
   return { tone: "ok", label: `가용 ${available}` };
 }
+
+/** 남은 시간 hh:mm (지원 접근). 지났으면 00:00, 분은 올림 */
+export function formatRemaining(until: string, now = Date.now()) {
+  const minutes = Math.max(Math.ceil((new Date(until).getTime() - now) / 60_000), 0);
+  const two = (v: number) => String(v).padStart(2, "0");
+  return `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
+}

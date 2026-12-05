@@ -390,7 +390,7 @@ $$;
 grant execute on function public_store_profile to anon;
 ```
 
-- 방문자(anon 역할)에게는 **어떤 테이블의 select 권한도 주지 않는다.** 로그인 전 랜딩이 쓰는 것은 `public_store_profile(slug)`와, 서버가 예스24·Gemini에서 받아 오는 검색·AI 검색·순위 결과(정가 포함)뿐이다. 방문자 AI 호출 기록은 서버(service role)가 `ai_usage`에 쓴다. 판매가는 `books` 테이블에만 있으므로 로그인한 그 서점 멤버에게만 RLS를 통과해 나간다.
+- 방문자(anon 역할)에게는 **어떤 테이블의 select 권한도 주지 않는다.** 로그인 전 화면이 쓰는 것은 `public_store_profile(slug)`(랜딩)와 `public_plans()`(서비스 소개의 요금제), 서버가 예스24·Gemini에서 받아 오는 검색·AI 검색·순위 결과(정가 포함)뿐이다. 방문자 AI 호출 기록은 서버(service role)가 `ai_usage`에 쓴다. 판매가는 `books` 테이블에만 있으므로 로그인한 그 서점 멤버에게만 RLS를 통과해 나간다.
 
 | 누구 | 서점 데이터(orders, customers, books 등) | 플랫폼 데이터 |
 | --- | --- | --- |

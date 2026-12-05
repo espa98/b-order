@@ -36,6 +36,7 @@ export function LoginForm({ next }: { next: string | null }) {
         </>
       )}
       <Link href="/reset-password" className={textLinkClass}>비밀번호 재설정</Link>
+      <Link href="/signup" className={textLinkClass}>서점 가입</Link>
     </>
   );
 }

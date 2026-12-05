@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { BookCode } from "@/components/book-code";
 import { PageTitle } from "@/components/backoffice/pages";
+import { SetupChecklist } from "@/components/setup-checklist";
 import { formatDay, linkClass, seoulToday } from "@/components/inventory/ui";
 import { StockBadge } from "@/components/stock-badge";
 import { TransferBanner } from "@/components/transfer-banner";
@@ -68,6 +69,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ slug
     <div className="flex flex-col gap-4">
       <TransferBanner context={context} />
       <PageTitle>대시보드</PageTitle>
+      {role === "owner" && <SetupChecklist storeId={store.id} slug={store.slug} />}
 
       <ul aria-label="요약" className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {numbers.map((n) => (
