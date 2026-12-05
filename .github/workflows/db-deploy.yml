@@ -44,4 +44,5 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec supabase link --project-ref "$SUPABASE_PROJECT_ID"
-      - run: pnpm exec supabase db push --remote
+      # CI에는 확인에 답할 사람이 없다. 적용 전 검사는 test 작업의 pgTAP이 한다.
+      - run: pnpm exec supabase db push --remote --yes
