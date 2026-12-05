@@ -161,14 +161,14 @@ isOneToOne: false
                   ]
                 },"invitations": {
                   Row: {
-                    "accepted_at": string | null,"canceled_at": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"role": Database["public"]['Enums']["member_role"],"store_id": string,"token_hash": string
+                    "accepted_at": string | null,"canceled_at": string | null,"created_at": string,"email": string,"expired_at": string | null,"expires_at": string,"id": string,"invited_by": string | null,"role": Database["public"]['Enums']["member_role"],"store_id": string,"token_hash": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"canceled_at"?: string | null,"created_at"?: string,"email": string,"expires_at": string,"id"?: string,"invited_by"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"store_id": string,"token_hash": string
+                    "accepted_at"?: string | null,"canceled_at"?: string | null,"created_at"?: string,"email": string,"expired_at"?: string | null,"expires_at": string,"id"?: string,"invited_by"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"store_id": string,"token_hash": string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"canceled_at"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"store_id"?: string,"token_hash"?: string
+                    "accepted_at"?: string | null,"canceled_at"?: string | null,"created_at"?: string,"email"?: string,"expired_at"?: string | null,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"store_id"?: string,"token_hash"?: string
                   }
                   Relationships: [
                     {
@@ -918,8 +918,14 @@ isOneToOne: false
 "can_support_read":
 { Args: { "p_store": string }; Returns: boolean
                            },
+"cancel_invitation":
+{ Args: { "p_invitation": string }; Returns: undefined
+                           },
 "cancel_order":
 { Args: { "p_order": string,"p_reason": string }; Returns: Json
+                           },
+"cancel_ownership_transfer":
+{ Args: { "p_transfer": string }; Returns: undefined
                            },
 "check_ai_quota":
 { Args: { "p_ip_hash"?: string,"p_kind": Database["public"]['Enums']["ai_kind"],"p_session_key"?: string,"p_slug": string,"p_user"?: string }; Returns: Json
@@ -937,6 +943,9 @@ isOneToOne: false
                            },
 "create_supplier_return":
 { Args: { "p_items": Json,"p_memo"?: string,"p_returned_at"?: string,"p_store": string,"p_supplier": string }; Returns: string
+                           },
+"invite_member":
+{ Args: { "p_email": string,"p_store": string }; Returns: Json
                            },
 "is_low_stock":
 { Args: { "b": Omit<Database["public"]['Tables']["books"]['Row'], Database["public"]['Tables']["books"]['ComputedFields']> }; Returns: boolean
@@ -975,11 +984,35 @@ isOneToOne: false
 "record_yes24_call":
 { Args: { "p_slug": string }; Returns: undefined
                            },
+"remove_member":
+{ Args: { "p_membership": string }; Returns: Json
+                           },
+"request_ownership_transfer":
+{ Args: { "p_store": string,"p_to_user": string }; Returns: string
+                           },
 "reserve_for_order":
 { Args: { "p_items"?: (string)[],"p_order": string }; Returns: Json
                            },
+"respond_ownership_transfer":
+{ Args: { "p_accept": boolean,"p_transfer": string }; Returns: undefined
+                           },
 "return_sale":
 { Args: { "p_idem_key": string,"p_items": Json,"p_reason": string,"p_refund_amount": number,"p_sale": string }; Returns: Json
+                           },
+"sales_by_book":
+{ Args: { "p_from": string,"p_store": string,"p_to": string }; Returns: Json
+                           },
+"sales_by_channel":
+{ Args: { "p_from": string,"p_store": string,"p_to": string }; Returns: Json
+                           },
+"sales_by_period":
+{ Args: { "p_from": string,"p_store": string,"p_to": string,"p_unit": string }; Returns: Json
+                           },
+"sales_by_supplier":
+{ Args: { "p_from": string,"p_store": string,"p_to": string }; Returns: Json
+                           },
+"sales_summary":
+{ Args: { "p_from": string,"p_store": string,"p_to": string }; Returns: Json
                            },
 "save_customer":
 { Args: { "p_customer"?: string,"p_data": Json,"p_store": string }; Returns: string
@@ -1029,11 +1062,19 @@ isOneToOne: false
 "store_is_writable":
 { Args: { "p_store": string }; Returns: boolean
                            },
+"store_member_names":
+{ Args: { "p_store": string }; Returns: {
+              "display_name": string,"user_id": string
+            }[]
+                           },
 "update_book":
 { Args: { "p_book": string,"p_patch": Json }; Returns: undefined
                            },
 "update_my_profile":
 { Args: { "p_display_name": string,"p_phone": string }; Returns: undefined
+                           },
+"update_store_settings":
+{ Args: { "p_patch": Json,"p_store": string }; Returns: undefined
                            }
           }
           Enums: {

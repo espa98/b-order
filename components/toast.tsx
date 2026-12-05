@@ -27,13 +27,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div aria-live="polite" className="fixed inset-x-4 bottom-20 z-50 flex flex-col items-end gap-2 md:bottom-4">
+      {/* 빈 자리는 클릭이 통과해야 한다(실패 토스트는 닫을 때까지 남는다) */}
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex flex-col items-end gap-2 md:bottom-4">
         {toasts.map((t) => (
           <div
             key={t.id}
             role={t.kind === "error" ? "alert" : "status"}
             className={cn(
-              "flex max-w-sm items-center gap-2 rounded-lg border bg-popover py-1 pr-1 pl-3 text-sm shadow-md",
+              "pointer-events-auto flex max-w-sm items-center gap-2 rounded-lg border bg-popover py-1 pr-1 pl-3 text-sm shadow-md",
               t.kind === "error" && "border-destructive text-destructive",
             )}
           >

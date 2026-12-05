@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // DSN은 공개 가능한 값이라 브라우저 번들에도 넣는다 (빌드 시점 값).
   env: { SENTRY_DSN: process.env.SENTRY_DSN ?? "" },
+  // 로고 업로드(2MB 이하)가 서버 액션 기본 한도 1MB를 넘는다.
+  experimental: { serverActions: { bodySizeLimit: "3mb" } },
 };
 
 export default withSentryConfig(nextConfig, {

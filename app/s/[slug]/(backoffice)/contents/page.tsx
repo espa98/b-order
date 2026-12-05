@@ -9,6 +9,7 @@ import { CHANNELS, type ContentChannel } from "@/lib/contents/labels";
 import { listMembers } from "@/lib/orders/queries";
 import { likeValue, unwrap } from "@/lib/stock/queries";
 import { requireStoreContext } from "@/lib/store/context";
+import { memberNames } from "@/lib/store/member-names";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function ContentsPage({ params, searchParams }: {
@@ -19,10 +20,11 @@ export default async function ContentsPage({ params, searchParams }: {
   const { q = "", channel = "", author = "" } = await searchParams;
   const base = `/s/${store.slug}/contents`;
   const members = await listMembers(store.id);
+  const names = await memberNames(store.id);
   const supabase = await createClient();
 
   let request = supabase.from("contents")
-    .select("id, channel, body, updated_at, author_id, books!inner(book_code, title), profiles(display_name)")
+    .select("id, channel, body, updated_at, author_id, books!inner(book_code, title)")
     .eq("store_id", store.id);
   const text = q.trim().slice(0, 100);
   if (text) request = request.ilike("books.title", likeValue(text).slice(1, -1));
@@ -62,7 +64,7 @@ export default async function ContentsPage({ params, searchParams }: {
               <td><Link href={`${base}/${c.id}`} className={linkClass}>{c.books.title} ({c.books.book_code})</Link></td>
               <td>{CHANNELS[c.channel].label}</td>
               <td className="max-w-64 truncate">{c.body.split("\n")[0]}</td>
-              <td>{c.profiles?.display_name ?? "-"}</td>
+              <td>{names.get(c.author_id) ?? "-"}</td>
               <td>{formatDay(c.updated_at)}</td>
             </tr>
           ))}

@@ -40,6 +40,14 @@ const MESSAGES: Record<string, string> = {
   // 고객·입고 안내
   DUPLICATE_PHONE: "이미 등록된 손님이에요.",
   ALREADY_WATCHING: "이미 입고 안내 대상이에요.",
+  // 직원·대표 양도
+  ALREADY_MEMBER: "이미 함께하고 있어요",
+  INVITE_CLOSED: "이미 수락했거나 취소한 초대예요. 새로고침해 주세요.",
+  CANNOT_REMOVE_OWNER: "대표는 해제할 수 없어요. 먼저 대표를 양도해 주세요.",
+  NOT_STAFF: "받을 직원을 다시 선택해 주세요.",
+  TRANSFER_PENDING: "진행 중인 양도 요청이 있어요.",
+  TRANSFER_NOT_PENDING: "이미 처리된 요청이에요. 새로고침해 주세요.",
+  TRANSFER_EXPIRED: "만료된 요청이에요.",
 };
 
 /** after: 팔고 난 뒤의 보유, reserved_others: 다른 주문이 예약한 수량 */
@@ -61,6 +69,9 @@ export function errorMessage(error: DbError) {
   // E-LIMIT
   if (error.message === "BOOK_LIMIT") {
     return `이번 달 도서 수 한도(${error.details})를 모두 썼어요. 요금제를 바꾸면 더 쓸 수 있어요.`;
+  }
+  if (error.message === "MEMBER_LIMIT") {
+    return `이번 달 계정 수 한도(${error.details})를 모두 썼어요. 요금제를 바꾸면 더 쓸 수 있어요.`;
   }
   const shortages = presaleShortages(error);
   if (shortages.length) {

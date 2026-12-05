@@ -13,6 +13,7 @@ import { applyOrderFilter } from "@/lib/orders/list-filter";
 import { bookSummary } from "@/lib/orders/message";
 import { currentUserId, listMembers } from "@/lib/orders/queries";
 import { requireStoreContext } from "@/lib/store/context";
+import { memberNames } from "@/lib/store/member-names";
 import { createClient } from "@/lib/supabase/server";
 
 const PAGE_SIZE = 20;
@@ -34,6 +35,7 @@ export default async function OrdersPage({ params, searchParams }: {
   const page = Math.max(Math.trunc(Number(search.page)) || 1, 1);
   const base = `/s/${store.slug}`;
   const members = await listMembers(store.id);
+  const names = await memberNames(store.id);
   const myId = await currentUserId();
   const supabase = await createClient();
 
@@ -83,7 +85,7 @@ export default async function OrdersPage({ params, searchParams }: {
       books: bookSummary(items.map((i) => i.books?.title ?? ""), items.reduce((sum, i) => sum + i.quantity, 0)),
       amount: formatWon(o.total_amount),
       channel: CHANNEL_LABELS[o.channel],
-      assignee: members.find((m) => m.id === o.assignee_id)?.name ?? "-",
+      assignee: names.get(o.assignee_id ?? "") ?? "-",
       status: o.status,
       overdue: !!o.is_overdue,
     };

@@ -1,6 +1,8 @@
 # B-ORDER 데이터베이스 설계서 (ERD 포함)
 
-Dec 3, 2026 · @Gangdon Cho · v1.0
+Dec 3, 2026 · @Gangdon Cho · v1.1
+
+> **v1.1 (2026-12-05, 9단계 구현 반영):** `invitations.expired_at` 추가, 8장에 `cancel_ownership_transfer`·`store_member_names`·판매 통계 함수 추가와 설정·직원 함수의 검사 보강, 로고 저장소 정책(6.3), 예약 작업 구현 범위(9장). `B-ORDER_SaaS_DB_스키마.sql`은 초기 초안 그대로이며 이후 변경은 `supabase/migrations/`가 기준이다.
 
 > 기준: `B-ORDER_SaaS_기획서.md` v1.8(5장 데이터 설계), `B-ORDER_SaaS_PRD.md` v1.3, `B-ORDER_SaaS_기능별_요구사항_정의서.md` v1.0, `B-ORDER_SaaS_화면구조_설계서.md` v1.0, `B-ORDER_SaaS_사용자흐름_설계서.md` v1.0.
 > 대상 DB: **Supabase PostgreSQL 16 (서울 리전)**. 함께 저장한 `B-ORDER_SaaS_DB_스키마.sql`이 이 문서의 테이블·제약·인덱스·RLS를 그대로 옮긴 초기 마이그레이션 초안이다(로컬 PostgreSQL 16에서 실행 검증).
@@ -139,6 +141,7 @@ Dec 3, 2026 · @Gangdon Cho · v1.0
 | token_hash | text | NN, UQ | SHA-256. 원문은 메일에만 |
 | expires_at | timestamptz | NN | 7일 |
 | accepted_at, canceled_at | timestamptz | | |
+| expired_at | timestamptz | | 만료 처리(pg_cron)가 표시한 시각. 재발송하면 비운다. 만료 판정의 기준은 `expires_at` |
 | invited_by | uuid | FK profiles | 파일럿은 슈퍼유저 |
 | created_at | timestamptz | NN = now() | |
 
@@ -484,6 +487,8 @@ erDiagram
 | platform_settings | 슈퍼유저 | 슈퍼유저 함수 |
 | ranking_cache | 없음(서버만) | service_role |
 
+- **해제된 멤버의 이름**: `profiles`는 활성 멤버끼리만 보인다. 주문·재고·입고·반품·콘텐츠·감사 이력의 이름은 `store_member_names`로 읽는다(이름만, 이메일·연락처 제외).
+- **로고 저장소**(Supabase Storage `store-logos`): 공개 버킷(랜딩 헤더에 표시), 2MB 이하 PNG·JPG·WEBP·GIF. 올리기·목록·삭제는 그 서점 대표만, 자기 `{store_id}/` 폴더에, 쓰기 가능한 서점일 때만. `stores.logo_url`에는 버킷 안 경로를 저장한다.
 - **지원 접근 열람 기록**: 슈퍼유저 화면(A-09)은 서버 라우트에서 `log_support_view(store, screen)`를 먼저 호출한 뒤 조회한다. RLS는 "읽기 가능 여부"만 판단하고 기록은 앱 라우트가 책임진다(select 트리거는 PostgreSQL에 없음).
 
 ### 6.4 배포 전 자동 검사
@@ -527,17 +532,20 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 
 ## 8. DB 함수 (쓰기 경로)
 
-모든 함수는 `security definer`, `set search_path = public`(예외: 계산 필드 `is_low_stock`·`is_overdue`, 조회 함수 `search_orders`). 맨 앞에서 권한·서점 상태를 검사하고, 한 트랜잭션 안에서 처리하며 `audit_logs`를 남긴다. `stock_movements`는 재고 수량을 바꾸는 함수만, `order_events`는 주문 상태를 바꾸는 함수만 남긴다. 예를 들어 `create_book`·`update_book`·`create_supplier_return`은 수량이 바뀌지 않아 재고 이력이 없다(`qty_delta ≠ 0`).
+모든 함수는 `security definer`, `set search_path = public`(예외: 계산 필드 `is_low_stock`·`is_overdue`, 조회 함수 `search_orders`, 판매 통계 `sales_*`). 맨 앞에서 권한·서점 상태를 검사하고, 한 트랜잭션 안에서 처리하며 `audit_logs`를 남긴다. `stock_movements`는 재고 수량을 바꾸는 함수만, `order_events`는 주문 상태를 바꾸는 함수만 남긴다. 예를 들어 `create_book`·`update_book`·`create_supplier_return`은 수량이 바뀌지 않아 재고 이력이 없다(`qty_delta ≠ 0`).
 
 | 함수 | 권한 | 잠금·검사 | 기능 ID |
 | --- | --- | --- | --- |
 | `create_store(name, slug, prefix)` | 가입 사용자(소속 없음) / 슈퍼유저(파일럿) | 슬러그 예약어, 멤버십 UQ | F-JOIN-01, 02 |
-| `update_store_settings(store, patch)` | 대표 | 허용 열만 | F-STORE-02 |
-| `invite_member(store, email)` / `accept_invitation(token)` / `cancel_invitation` | 대표 / 초대받은 사람 | invite: 계정 수 한도(활성 멤버 + 대기 중 초대. 대기 = 미수락·미취소·미만료, 같은 이메일 재발송은 한 번만 셈). accept: 토큰 해시·만료, 인증된 이메일 일치, 다른 서점 소속 거절, 서점이 trial·active·past_due일 때만, UQ. 한도는 다시 검사하지 않음 | F-STORE-03, 04 |
+| `update_store_settings(store, patch)` | 대표 | 허용 열만(name, logo_url, address, phone, business_hours, order_prefix, pickup_hold_days, pickup_message_template, genres). 접두어를 바꿀 때는 영문 대문자 2~4자(바꾼 뒤의 주문번호·도서 코드에 적용), 보관 일수 1~60, 로고는 자기 서점 폴더 경로만. 바뀐 열의 이전 값 → 새 값을 감사 기록 | F-STORE-02 |
+| `invite_member(store, email)` / `accept_invitation(token)` / `cancel_invitation(invitation)` | 대표 / 초대받은 사람 | invite: 계정 수 한도(활성 멤버 + 대기 중 초대. 대기 = 미수락·미취소·미만료, 같은 이메일 재발송은 한 번만 셈). accept: 토큰 해시·만료, 인증된 이메일 일치, 다른 서점 소속 거절, 서점이 trial·active·past_due일 때만, UQ. 한도는 다시 검사하지 않음. invite는 토큰 원문을 돌려주고(앱 서버가 메일로만 보냄) 해시만 저장, 대기 초대가 있으면 토큰·만료를 갈아 끼움(재발송), 이미 이 서점 멤버면 거절, 다른 서점 소속이면 `other_store`로 알림 | F-STORE-03, 04 |
 | `my_membership()` | 로그인 사용자 | 본인의 활성 소속(서점 id·슬러그·이름·역할·상태·내 이름). 정지·해지 서점도 돌려줌 | F-AUTH-01, 04 |
 | `update_my_profile(name, phone)` | 로그인 사용자 | 본인 행의 이름(1~50자)·연락처(20자 이하)만 수정 | F-AUTH-05 |
-| `remove_member(membership)` | 대표 | 대표 행 불가, 열린 주문 담당 → 대표 | F-STORE-03 |
-| `request_ownership_transfer(store, to_user)` / `respond_ownership_transfer(id, accept)` | 대표 / 받는 직원 | 한 트랜잭션에서 owner→staff 먼저, staff→owner 다음(UQ 보존) | F-STORE-05 |
+| `remove_member(membership)` | 대표 | 대표 행 불가, 열린 주문 담당 → 대표(order_events 기록), 그 직원이 받을 양도 요청은 취소. 잠금 순서: 서점 → 주문 → 멤버십 | F-STORE-03 |
+| `request_ownership_transfer(store, to_user)` / `respond_ownership_transfer(id, accept)` | 대표 / 받는 직원 | 받는 사람은 활성 직원, 진행 중 요청 1건, 7일 유효(만료된 pending은 새 요청 때 expired). 응답은 받는 직원만. 한 트랜잭션에서 owner→staff 먼저, staff→owner 다음(UQ 보존). 비밀번호 재확인은 서버 액션이 한다 | F-STORE-05 |
+| `cancel_ownership_transfer(id)` | 대표 | pending 요청만 canceled | F-STORE-05 |
+| `store_member_names(store)` | 멤버(지원 읽기 포함) | 해제된 멤버를 포함한 user_id·이름. 다른 서점은 0행 | F-STORE-07 외 이력 화면 |
+| `sales_summary(store, from, to)` / `sales_by_period(…, unit)` / `sales_by_book` / `sales_by_channel` / `sales_by_supplier` | 호출자 권한(security invoker) | 서울 날짜 양끝 포함, jsonb 반환(1,000행 제한 회피). 순매출 = 판매(판매일) − 환불(환불일). 도서별 매출·마진은 환불 전(환불액이 도서별로 나뉘어 저장되지 않음). 매입처 반품은 RLS상 대표만 집계 | F-SALE-01, F-STORE-01 |
 | `set_support_access(store, on)` | 대표 | now()+72h 또는 null | F-STORE-06 |
 | `create_book(store, …)` / `update_book(book, patch)` | 멤버 | create: 서점 행 잠금으로 book_seq 발급, 같은 ISBN(비활성 포함)이면 variant_label 필수, 도서 수 한도(활성 도서 기준). update: 제목·저자·판매가·구분명·안전 재고·기본 매입처·태그·메모·활성 여부만(수량 열 불가), 다시 활성화할 때 한도 검사 | F-BOOK-01, 02 |
 | `save_supplier(store, data, supplier?)` | 멤버 | 매입처 등록·수정. 서점 안 같은 이름은 거절(UQ) | F-BOOK-04 |
@@ -555,7 +563,7 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | `merge_customers(from, into)` | 대표 | 주문·입고 안내 이전, 누적 합산, from.merged_into 설정 | F-CUST-03 |
 | `save_customer(store, data, customer?)` | 멤버 | 이름·연락처 필수. 연락처는 숫자만(8~12자리) 저장해 중복 검사(`DUPLICATE_PHONE`, 기존 고객 id·이름 반환). 마케팅 동의 시각은 새로 동의할 때만 기록. 감사 이력에 개인정보를 남기지 않음 | F-CUST-01 |
 | `set_order_item_purchase(item, supplier, ordered_at, expected_at, memo)` | 멤버 | 입고대기 주문의 품목만. order_events에 기록 | F-ORD-03 |
-| `set_order_assignee(order, assignee)` | 멤버 | 담당자는 그 서점의 활성 멤버. order_events에 기록 | F-ORD-03 |
+| `set_order_assignee(order, assignee)` | 멤버 | 담당자는 그 서점의 활성 멤버(멤버십 행 FOR SHARE: 해제와 겹치지 않게). order_events에 기록 | F-ORD-03 |
 | `add_restock_watch(book, customer)` / `mark_watch_notified(watch)` | 멤버 | 같은 도서·고객의 대기 건은 1건 / 안내 시각 기록 | F-CUST-05 |
 | `search_orders(store, query)` | 호출자 권한(security invoker) | 주문번호·고객 이름·연락처 뒤 4자리·도서명·도서 코드. 상태·기간 등은 결과에 필터를 덧붙임 | F-ORD-02 |
 | `is_overdue(orders)` | 호출자 권한(security invoker) | 계산 필드: 수령가능이고 ready_at + 보관 일수 < 지금 | F-ORD-02 |
@@ -586,11 +594,13 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | stock_movements, audit_logs, order_events | before update/delete | 예외 발생(수정·삭제 불가). delete 예외는 10.1 |
 | 서점 테이블 updated_at | before update | updated_at = now() |
 | books on_hand_qty 변경 | 함수 안에서 처리 | 음수가 되면 negative_since 설정, 0 이상이면 null |
-| pg_cron 매일 03:00 | 만료 처리 | 초대·양도 요청 expired, 지원 접근 만료 null, 체험 종료 → past_due |
+| pg_cron 매일 03:00 | 만료 처리 | 초대 `expired_at` 표시, 양도 요청 expired (구현: `private.expire_requests`). 지원 접근 만료 null, 체험 종료 → past_due는 해당 기능 단계에서 추가 |
 | pg_cron 매일 04:00 | 결제 유예 | grace_until 지난 past_due → read_only |
 | pg_cron 매일 (12단계) | 해지 서점 삭제 | closed_at 90일 지난 서점에 `purge_closed_store`, 1년 지난 해지 서점의 audit_logs 삭제 |
 | pg_cron 매시간 | ranking_cache 정리 | 오래된 행만 삭제(fetched_at이 7일 지난 행). 만료(6시간)됐어도 갱신 실패 때 보여 줄 이전 순위로 남긴다 |
-| pg_cron 매일 05:00 | 정합성 점검 | 보유 ≠ 이력 합계, 예약 ≠ 품목 예약 합계인 도서를 audit_logs(action='integrity_alert')에 기록 |
+| pg_cron 매일 05:00 | 정합성 점검 | 보유 ≠ 이력 합계, 예약 ≠ 품목 예약 합계인 도서를 audit_logs(action='integrity_alert')에 기록 (구현: `private.check_integrity`) |
+
+> 시각은 서울 기준이다. pg_cron은 UTC로 등록한다(03:00 → `0 18 * * *`, 05:00 → `0 20 * * *`).
 
 ---
 

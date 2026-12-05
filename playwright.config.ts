@@ -26,6 +26,8 @@ export default defineConfig({
         YES24_API_KEY: "e2e-mock-key",
         GEMINI_BASE_URL: "http://127.0.0.1:4524/gemini/v1beta",
         GEMINI_API_KEY: "e2e-mock-key",
+        RESEND_BASE_URL: "http://127.0.0.1:4524/resend",
+        RESEND_API_KEY: "e2e-mock-key",
         // 개발 환경에서 키가 없으면 봇 확인을 건너뛴다
         TURNSTILE_SECRET_KEY: "",
         NEXT_PUBLIC_TURNSTILE_SITE_KEY: "",

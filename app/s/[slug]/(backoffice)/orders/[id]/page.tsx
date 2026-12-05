@@ -15,6 +15,7 @@ import { pickupMessage } from "@/lib/orders/message";
 import { listMembers } from "@/lib/orders/queries";
 import { listSuppliers, unwrap } from "@/lib/stock/queries";
 import { requireStoreContext } from "@/lib/store/context";
+import { memberNames } from "@/lib/store/member-names";
 import { createClient } from "@/lib/supabase/server";
 
 const cardClass = "flex flex-col gap-3 rounded-xl border p-3 md:p-4";
@@ -33,14 +34,15 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ sl
   if (error) throw new Error(`주문 조회 실패: ${error.message}`);
   if (!order) notFound();
 
-  const [events, sale, members, suppliers, storeRow] = await Promise.all([
-    supabase.from("order_events").select("id, from_status, to_status, note, created_at, profiles(display_name)")
+  const [events, sale, members, suppliers, storeRow, names] = await Promise.all([
+    supabase.from("order_events").select("id, from_status, to_status, note, created_at, actor_id")
       .eq("store_id", store.id).eq("order_id", id).order("created_at", { ascending: false }).then(unwrap),
     supabase.from("sales").select("id, amount, paid_amount, payment_method, sold_at, presale, returns(book_id, quantity, restock_qty, refund_amount, reason, created_at)")
       .eq("store_id", store.id).eq("order_id", id).maybeSingle(),
     listMembers(store.id),
     listSuppliers(store.id, { activeOnly: false }),
     supabase.from("stores").select("name, business_hours, pickup_hold_days, pickup_message_template").eq("id", store.id).single().then(unwrap),
+    memberNames(store.id),
   ]);
   if (sale.error) throw new Error(`판매 조회 실패: ${sale.error.message}`);
 
@@ -92,7 +94,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ sl
           {writable && open ? (
             <AssigneeSelect slug={store.slug} orderId={order.id} members={members} value={order.assignee_id ?? ""} />
           ) : (
-            <span>담당 {members.find((m) => m.id === order.assignee_id)?.name ?? "-"}</span>
+            <span>담당 {names.get(order.assignee_id ?? "") ?? "-"}</span>
           )}
         </div>
         {order.memo && <p className="text-sm whitespace-pre-wrap">메모: {order.memo}</p>}
@@ -203,7 +205,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ sl
                   : `상태 변경: ${e.to_status ? STATUS_LABELS[e.to_status] : ""}`}
               </p>
               <p className="text-muted-foreground">
-                {formatDateTime(e.created_at)} · {e.profiles?.display_name ?? "-"}
+                {formatDateTime(e.created_at)} · {names.get(e.actor_id) ?? "-"}
                 {e.from_status && e.from_status !== e.to_status && e.note ? ` · ${e.note}` : ""}
               </p>
             </li>
