@@ -4,9 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-// 구독(A-05)은 R3
 const ITEMS = [
-  ["서점", "/admin/stores"], ["사용량", "/admin/usage"], ["공지", "/admin/notices"],
+  ["서점", "/admin/stores"], ["사용량", "/admin/usage"], ["구독·청구", "/admin/billing"], ["공지", "/admin/notices"],
   ["설정", "/admin/settings"], ["감사·오류", "/admin/audit"],
 ] as const;
 

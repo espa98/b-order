@@ -6,7 +6,9 @@ import { QuickSearch } from "@/components/backoffice/quick-search";
 import { NoticeBanner } from "@/components/notice-banner";
 import { UsageBanner } from "@/components/usage-banner";
 import { Button } from "@/components/ui/button";
+import { pastDueText } from "@/lib/billing/state";
 import { requireStoreContext } from "@/lib/store/context";
+import { createClient } from "@/lib/supabase/server";
 
 export default async function BackofficeLayout({
   children,
@@ -17,6 +19,8 @@ export default async function BackofficeLayout({
 }) {
   const { store, role, status, writable, userName } = await requireStoreContext((await params).slug);
   const base = `/s/${store.slug}`;
+  const { data: billingState } = await (await createClient()).rpc("store_billing_state", { p_store: store.id });
+  const billing = billingState as { grace_until: string | null; canceled_at: string | null } | null;
   const items = navItems(store.slug, role);
 
   return (
@@ -39,10 +43,18 @@ export default async function BackofficeLayout({
         <NoticeBanner />
         {role === "owner" && <UsageBanner storeId={store.id} slug={store.slug} />}
         {status === "past_due" && (
-          <p role="status" className="bg-orange-100 px-4 py-2 text-sm text-orange-900">결제에 실패했어요. 유예 기간 동안은 그대로 쓸 수 있어요.</p>
+          <p role="status" className="bg-orange-100 px-4 py-2 text-sm text-orange-900">
+            {pastDueText(billing?.grace_until ?? null)}
+            {role === "owner" ? (
+              <> <Link href={`${base}/settings/billing`} className="font-semibold underline">결제 수단 변경</Link></>
+            ) : " 대표에게 알려 주세요."}
+          </p>
+        )}
+        {billing?.canceled_at && (
+          <p role="status" className="bg-muted px-4 py-2 text-sm">해지가 예약돼 있어요.{role === "owner" && <> <Link href={`${base}/settings/export`} className="font-semibold underline">내보내기·해지</Link></>}</p>
         )}
         {status === "read_only" && (
-          <p role="status" className="bg-red-100 px-4 py-2 text-sm text-red-900">읽기 전용 상태예요. 수령가능 주문의 완료만 할 수 있어요.</p>
+          <p role="status" className="bg-red-100 px-4 py-2 text-sm text-red-900">읽기 전용 상태예요. 수령가능 주문의 완료만 할 수 있어요.{role === "owner" && <> <Link href={`${base}/settings/billing`} className="font-semibold underline">결제하기</Link></>}</p>
         )}
 
         <main className="flex-1 p-4 pb-20 md:pb-4">{children}</main>

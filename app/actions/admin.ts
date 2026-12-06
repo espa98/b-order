@@ -76,6 +76,7 @@ export async function runStoreAction(storeId: string, values: unknown): Promise<
       case "suspend": return [supabase.rpc("admin_suspend_store", base), "서점을 정지했어요."] as const;
       case "unsuspend": return [supabase.rpc("admin_unsuspend_store", base), "정지를 해제했어요."] as const;
       case "trial": return [supabase.rpc("admin_extend_trial", { ...base, p_days: action.days }), "체험을 연장했어요."] as const;
+      case "billing": return [supabase.rpc("admin_extend_billing", { ...base, p_days: action.days }), "결제를 연장했어요."] as const;
       case "plan": return [supabase.rpc("admin_change_plan", { ...base, p_plan: action.plan }), "요금제를 바꿨어요."] as const;
       case "owner": return [supabase.rpc("admin_replace_owner", { ...base, p_new_owner: action.userId }), "대표를 바꿨어요."] as const;
     }
@@ -83,6 +84,19 @@ export async function runStoreAction(storeId: string, values: unknown): Promise<
   const { error } = await call;
   if (error) return fail(errorMessage(error));
   return done(message);
+}
+
+export async function recordRefund(invoiceId: string, values: unknown): Promise<PlatformResult> {
+  const parsed = z.object({ reason: z.string().trim().min(1, "사유를 입력해 주세요.").max(500, "사유는 500자까지예요.") }).safeParse(values);
+  if (!parsed.success) return invalid(parsed.error);
+  if (!uuid.safeParse(invoiceId).success) return badInput();
+  const { error } = await (await createClient()).rpc("admin_record_refund", { p_invoice: invoiceId, p_reason: parsed.data.reason });
+  return error ? fail(errorMessage(error)) : done("환불을 기록했어요. 실제 환불은 결제사 화면에서 처리해 주세요.");
+}
+
+export async function setBillingEnabled(enabled: boolean): Promise<PlatformResult> {
+  const { error } = await (await createClient()).rpc("admin_set_billing_enabled", { p_enabled: !!enabled });
+  return error ? fail(errorMessage(error)) : done(enabled ? "청구를 시작했어요." : "청구를 멈췄어요.");
 }
 
 export async function createNotice(values: unknown): Promise<PlatformResult> {

@@ -4,6 +4,7 @@ const ACTION_LABELS: Record<string, string> = {
   "platform.suspend": "서점 정지", "platform.unsuspend": "정지 해제", "platform.trial_extend": "체험 연장",
   "platform.plan_change": "요금제 변경", "platform.owner_replace": "대표 교체",
   "platform.notice_create": "공지 등록", "platform.notice_delete": "공지 삭제",
+  "platform.billing_extend": "결제 수동 연장", "platform.refund_record": "환불 기록", "platform.billing_enabled": "청구 시작 스위치",
   "platform.settings_update": "플랫폼 설정 변경", "platform.plan_limits": "요금제 한도 변경",
   integrity_alert: "재고 정합성 알림", support_view: "지원 접근 열람",
 };
