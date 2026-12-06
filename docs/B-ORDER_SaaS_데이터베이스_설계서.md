@@ -584,7 +584,7 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | `check_ai_quota(slug, kind, user, ip_hash, session_key)` | service_role | 호출자 판정(슈퍼유저 / 그 서점 멤버 / 방문자) 후 월 한도, 방문자 몫 70%, 방문자 분 10회·일 100회(IP·세션 각각), 멤버 분 10회. 콘텐츠는 방문자 불가 | F-LAND-06 |
 | `record_ai_usage(…, query, cache_hit)` | service_role | 서점 단위 잠금 안에서 다시 판정하고 ai_usage·usage_counters 기록. AI 호출 **전에** 부르므로 실패한 호출도 1회. 캐시 응답은 판정·횟수 제외. 슈퍼유저는 store_id null, 카운터 미증가 | F-LAND-06 |
 | `log_support_view(store, screen)` | 슈퍼유저 | can_support_read 검사(아니면 `SUPPORT_NOT_ALLOWED`) 후 audit_logs. A-09가 화면마다 조회 전에 호출 | F-ADM-07 |
-| `purge_closed_store(store)` | service_role | closed이고 closed_at 90일 경과 검사, 10.1 순서로 삭제 (12단계에서 구현) | F-PLAN-05 |
+| `purge_closed_store(store)` | service_role | closed이고 closed_at 90일 경과 검사, 10.1 순서로 삭제 (구현: `20261206090000_billing.sql`) | F-PLAN-05 |
 
 ### 8.1 주문 상태 전이표 (set_order_status 검사)
 
@@ -610,7 +610,8 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | books on_hand_qty 변경 | 함수 안에서 처리 | 음수가 되면 negative_since 설정, 0 이상이면 null |
 | pg_cron 매일 03:00 | 만료 처리 | 초대 `expired_at` 표시, 양도 요청 expired (구현: `private.expire_requests`). 지난 지원 접근 시각 null. 체험 종료 → past_due는 해당 기능 단계에서 추가 |
 | pg_cron 매일 04:00 | 결제 유예 | grace_until 지난 past_due → read_only |
-| pg_cron 매일 (12단계) | 해지 서점 삭제 | closed_at 90일 지난 서점에 `purge_closed_store`, 1년 지난 해지 서점의 audit_logs 삭제 |
+| Vercel 크론 매일 서울 02:00 (`/api/billing/cron`) | 정기 결제, 해지 서점 삭제 | 정기 결제 대상 결제 후, closed_at 90일 지난 서점의 로고 파일을 Storage API로 지우고 `purge_closed_store` 실행, 1년 지난 해지 서점의 audit_logs 삭제(`billing_purge_old_audit`). 로고 파일은 SQL로 지울 수 없어 pg_cron이 아니라 앱 크론이 맡는다 |
+| pg_cron 매일 04:00 | 결제·해지 상태 전환 | 체험 종료 → past_due(결제 수단 없음, 청구 시작 스위치가 켜져 있을 때), 유예 종료 → read_only, 해지 예약 기간 종료 → closed (구현: `private.advance_billing`) |
 | pg_cron 매시간 | ranking_cache 정리 | 오래된 행만 삭제(fetched_at이 7일 지난 행). 만료(6시간)됐어도 갱신 실패 때 보여 줄 이전 순위로 남긴다 |
 | pg_cron 매일 05:00 | 정합성 점검 | 보유 ≠ 이력 합계, 예약 ≠ 품목 예약 합계인 도서를 audit_logs(action='integrity_alert')에 기록 (구현: `private.check_integrity`) |
 
@@ -630,14 +631,14 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 
 ### 10.1 해지 서점 삭제 방식
 
-> 12단계(해지 기능)에서 새 마이그레이션으로 구현한다. 초기 스키마 SQL에는 아직 없으며, 지금은 서점 삭제가 이력 보호 트리거에 막힌다.
+> 구현: `20261206090000_billing.sql`. 초기 스키마 SQL에는 없다. 이력 보호 트리거(`private.forbid_change`)는 해지 후 보관 기간이 지난 서점의 삭제만 연다(audit_logs 1년, 나머지 90일).
 
 - `stores` 행은 지우지 않는다. 감사 로그의 `store_id`가 유지되고, **슬러그는 재사용하지 않는다**(기존 QR·SNS 링크가 다른 서점으로 연결되지 않게).
 - 남는 `stores` 행에서 address, phone, business_hours, logo_url을 비우고 로고 파일을 지운다. subscriptions의 billing_customer_key도 비운다.
 - `purge_closed_store`는 `status='closed'`이고 `closed_at`이 90일 지난 서점만 한 트랜잭션으로 처리한다. 실행 권한은 `service_role`만.
 - 삭제 순서(자식부터. 일부 외래 키에는 연쇄 삭제가 없다): restock_watches → contents → supplier_return_items → supplier_returns → stock_movements → returns → sales → order_events → order_items → orders → receipt_items → receipts → books → customers → suppliers → ai_usage → usage_counters → invitations → ownership_transfers → memberships
 - 소속(대표 포함)은 90일 뒤 삭제 때 해제한다. 그 전에는 해당 계정이 다른 서점에 가입·합류할 수 없다.
-- **12단계 전 확정 필요:** `is_store_member`는 closed 서점이면 false라 지금 정책으로는 대표가 보관 기간에 데이터를 읽을 수 없다. 내보내기를 위한 대표 접근 경로를 정해야 한다.
+- **확정(12단계):** `is_store_member`는 closed 서점이면 false라 RLS로는 대표가 보관 기간에 데이터를 읽을 수 없다. 대표의 내보내기는 전용 함수 `export_store_dataset`(security definer, 서점의 활성 대표만)와 라우트 `/s/{slug}/export`로 한다. 백오피스 경로(`/settings/…`) 밖에 둔다. 해지 서점 멤버는 미들웨어가 백오피스에서 돌려보내기 때문이다.
 - 이력 보호 트리거의 예외: **update는 항상 차단.** `stock_movements`·`order_events`의 delete는 위 90일 조건인 서점만, `audit_logs`의 delete는 해지 서점의 생성 후 1년 지난 기록만 허용한다(플랫폼 기록은 삭제 불가).
 - pgTAP: 조건 미달 서점은 삭제 거절, 조건 충족 서점은 위 테이블 0행·서점 행과 청구·감사 기록 유지, 다른 서점 데이터 불변, authenticated는 실행 불가.
 
