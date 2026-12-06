@@ -10,7 +10,7 @@ export function ClosedStore({ store, mine }: Storefront) {
       {mine?.status === "closed" && mine.role === "owner" && (
         <p className="text-sm">
           해지한 뒤 90일 동안은 데이터를 내려받을 수 있어요.{" "}
-          <a href={`/s/${mine.slug}/settings/export/download`} className="inline-flex min-h-11 items-center font-semibold underline">ZIP 파일 내려받기</a>
+          <a href={`/s/${mine.slug}/export`} className="inline-flex min-h-11 items-center font-semibold underline">ZIP 파일 내려받기</a>
         </p>
       )}
       {mine && <LogoutButton />}

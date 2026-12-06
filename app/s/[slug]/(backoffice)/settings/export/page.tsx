@@ -21,7 +21,7 @@ export default async function ExportPage({ params }: { params: Promise<{ slug: s
       <section aria-label="전체 데이터 내보내기" className="flex flex-col gap-2 rounded-xl border p-3">
         <h2 className="font-semibold">전체 데이터 내보내기</h2>
         <p className="text-sm text-muted-foreground">도서·주문(품목 포함)·고객·판매·입고·매입처 반품을 CSV로 묶은 ZIP 파일이에요. 엑셀에서 바로 열 수 있어요.</p>
-        <a href={`/s/${store.slug}/settings/export/download`} className={`${linkClass} inline-flex min-h-11 items-center self-start font-semibold`}>ZIP 파일 내려받기</a>
+        <a href={`/s/${store.slug}/export`} className={`${linkClass} inline-flex min-h-11 items-center self-start font-semibold`}>ZIP 파일 내려받기</a>
         <p className="text-xs text-muted-foreground">고객 연락처가 들어 있으니 안전한 곳에 보관해 주세요. 내려받은 기록은 남아요.</p>
       </section>
       <section aria-label="해지" className="flex flex-col gap-2 rounded-xl border p-3">

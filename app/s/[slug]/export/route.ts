@@ -1,4 +1,5 @@
-// 전체 데이터 내보내기(ZIP). 대표만, 해지 후 보관 기간에도 받을 수 있다(그래서 백오피스 접근 검사 대신 DB 함수가 대표를 확인한다).
+// 전체 데이터 내보내기(ZIP). 대표만, 해지 후 보관 기간에도 받을 수 있다.
+// 백오피스 경로(/settings/…) 밖에 둔다: 해지한 서점의 멤버는 미들웨어가 백오피스에서 돌려보낸다. 대표 확인은 이 라우트와 DB 함수가 한다.
 import { zipSync, strToU8 } from "fflate";
 import { EXPORT_FILES, toCsv, type ExportKind } from "@/lib/billing/export-csv";
 import { createClient } from "@/lib/supabase/server";

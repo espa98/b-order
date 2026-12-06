@@ -30,6 +30,10 @@ export default defineConfig({
         GEMINI_API_KEY: "e2e-mock-key",
         RESEND_BASE_URL: "http://127.0.0.1:4524/resend",
         RESEND_API_KEY: "e2e-mock-key",
+        // 결제는 돈이 오가지 않는 테스트 결제사로. 프로덕션 모드에서는 BILLING_ALLOW_MOCK=1이 있어야 켜진다.
+        BILLING_PROVIDER: "mock",
+        BILLING_ALLOW_MOCK: "1",
+        BILLING_WEBHOOK_SECRET: "e2e-webhook-secret",
         // 프로덕션 모드에서는 키가 없으면 방문자 AI를 막는다. Cloudflare가 테스트용으로 공개한 항상 통과하는 키 쌍을 쓴다.
         TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
         NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
