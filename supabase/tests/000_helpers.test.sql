@@ -62,6 +62,8 @@ begin
   values (p_store, v_owner, v_staff, 'declined', now() + interval '7 days');
   insert into public.subscriptions (store_id, plan_id) values (p_store, 'basic');
   insert into public.invoices (store_id, amount, period) values (p_store, 0, '2026-12');
+  insert into public.store_business_info (store_id, business_no, business_name, representative_name)
+  values (p_store, '1234567891', '테스트 상호', '테스트 대표') on conflict (store_id) do nothing;
   insert into public.billing_secrets (store_id, billing_key) values (p_store, 'test-billing-key-' || p_store)
   on conflict (store_id) do nothing;
   insert into public.usage_counters (store_id, month) values (p_store, '2026-12')

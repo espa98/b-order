@@ -1,14 +1,15 @@
 // E-04 요금제·사용량·결제 (대표, F-PLAN-02·03).
-import { PaymentMethodButtons, PlanButton } from "@/components/billing/controls";
+import { BusinessInfoForm, PaymentMethodButtons, PlanButton } from "@/components/billing/controls";
 import { PageTitle } from "@/components/backoffice/pages";
 import { formatDay, Table } from "@/components/inventory/ui";
+import { formatBusinessNo } from "@/lib/billing/business";
 import { percent } from "@/lib/billing/limits";
 import { getProvider } from "@/lib/billing/provider";
 import { pastDueText } from "@/lib/billing/state";
 import { storeUsage } from "@/lib/billing/usage";
 import { E_PERM } from "@/lib/errors";
 import { formatWon } from "@/lib/format";
-import { unwrap } from "@/lib/stock/queries";
+import { unwrap, unwrapOptional } from "@/lib/stock/queries";
 import { requireStoreContext } from "@/lib/store/context";
 import { createClient } from "@/lib/supabase/server";
 
@@ -48,14 +49,16 @@ export default async function BillingPage({ params }: { params: Promise<{ slug: 
   const { store, role } = await requireStoreContext((await params).slug);
   if (role !== "owner") return <p role="alert">{E_PERM}</p>;
   const supabase = await createClient();
-  const [{ usage, status, trialEndsAt, planId, planName, price: monthly }, plans, subscription, invoices, provider] = await Promise.all([
+  const [{ usage, status, trialEndsAt, planId, planName, price: monthly }, plans, subscription, invoices, provider, business] = await Promise.all([
     storeUsage(store.id),
     supabase.rpc("public_plans").then(unwrap),
     supabase.from("subscriptions").select("status, current_period_end, grace_until, canceled_at, payment_method_label")
-      .eq("store_id", store.id).maybeSingle().then(unwrap),
+      .eq("store_id", store.id).maybeSingle().then(unwrapOptional),
     supabase.from("invoices").select("id, period, amount, status, paid_at, created_at")
       .eq("store_id", store.id).order("created_at", { ascending: false }).limit(24).then(unwrap),
     getProvider(),
+    supabase.from("store_business_info").select("business_no, business_name, representative_name")
+      .eq("store_id", store.id).maybeSingle().then(unwrapOptional),
   ]);
   const owes = status === "past_due" || status === "read_only";
   const invoiceStatus = { pending: "대기", paid: "결제 완료", failed: "결제 실패", refunded: "환불" } as const;
@@ -112,10 +115,23 @@ export default async function BillingPage({ params }: { params: Promise<{ slug: 
         )}
       </section>
 
+      <section aria-label="사업자 정보" className="flex flex-col gap-2 rounded-xl border p-3">
+        <h2 className="font-semibold">사업자 정보</h2>
+        <p className="text-sm text-muted-foreground">
+          {business ? "결제 수단을 등록하고 유료로 전환할 수 있어요." : "유료로 전환하려면 먼저 저장해 주세요. 체험 중에는 입력하지 않아도 모든 기능을 쓸 수 있어요."}
+        </p>
+        <BusinessInfoForm
+          key={business?.business_no ?? "empty"}
+          slug={store.slug}
+          saved={business ? { businessNo: formatBusinessNo(business.business_no), businessName: business.business_name, representativeName: business.representative_name } : null}
+        />
+      </section>
+
       <section aria-label="결제 수단" className="flex flex-col gap-2 rounded-xl border p-3">
         <h2 className="font-semibold">결제 수단</h2>
         <p className="text-sm">{subscription?.payment_method_label ?? "등록한 결제 수단이 없어요."}</p>
-        <PaymentMethodButtons slug={store.slug} provider={provider?.id ?? null} owes={owes && !!subscription?.payment_method_label} />
+        <PaymentMethodButtons slug={store.slug} provider={provider?.id ?? null} owes={owes && !!subscription?.payment_method_label} businessReady={!!business} />
+        {!business && <p role="status" className="text-sm text-orange-900">결제 수단을 등록하려면 위의 사업자 정보를 먼저 저장해 주세요.</p>}
         <p className="text-xs text-muted-foreground">체험이 끝나는 날 등록한 결제 수단으로 첫 결제가 돼요. 결제 수단이 없으면 결제 실패와 같이 처리돼요.</p>
       </section>
 

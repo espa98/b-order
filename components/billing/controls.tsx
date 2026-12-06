@@ -3,7 +3,7 @@
 // E-04·E-05의 입력. 검사와 쓰기는 서버 액션과 DB 함수가 한다.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { cancelSubscription, changePlan, payNow, registerMethod, resumeSubscription, type BillingResult } from "@/app/actions/billing";
+import { cancelSubscription, changePlan, payNow, registerMethod, resumeSubscription, saveBusinessInfo, type BillingResult } from "@/app/actions/billing";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormField, FormMessage } from "@/components/form-field";
 import { useToast } from "@/components/toast";
@@ -48,7 +48,7 @@ export function PlanButton({ slug, planId, planName, disabled }: { slug: string;
 }
 
 /** provider: 'mock'이면 개발용 테스트 카드 버튼, 아니면 결제사 화면으로 가는 버튼이 들어갈 자리 */
-export function PaymentMethodButtons({ slug, provider, owes }: { slug: string; provider: string | null; owes: boolean }) {
+export function PaymentMethodButtons({ slug, provider, owes, businessReady }: { slug: string; provider: string | null; owes: boolean; businessReady: boolean }) {
   const { pending, run, feedback } = useBillingAction();
   if (!provider) return <p className="text-sm text-muted-foreground">결제 연동을 준비하고 있어요. 준비되면 여기서 결제 수단을 등록할 수 있어요.</p>;
   const token = () => Math.random().toString(36).slice(2, 12).replace(/[^a-z0-9]/g, "x") || "x";
@@ -56,8 +56,8 @@ export function PaymentMethodButtons({ slug, provider, owes }: { slug: string; p
     <div className="flex flex-col gap-2">
       {provider === "mock" ? (
         <div className="flex flex-wrap gap-2">
-          <Button className="min-h-11" disabled={pending} onClick={() => run(() => registerMethod(slug, `ok-${token()}`))}>테스트 카드 등록(결제 성공)</Button>
-          <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => run(() => registerMethod(slug, `fail-${token()}`))}>테스트 카드 등록(결제 실패)</Button>
+          <Button className="min-h-11" disabled={pending || !businessReady} onClick={() => run(() => registerMethod(slug, `ok-${token()}`))}>테스트 카드 등록(결제 성공)</Button>
+          <Button variant="outline" className="min-h-11" disabled={pending || !businessReady} onClick={() => run(() => registerMethod(slug, `fail-${token()}`))}>테스트 카드 등록(결제 실패)</Button>
         </div>
       ) : (
         <Button className="min-h-11 self-start" disabled>결제 수단 등록</Button>
@@ -65,6 +65,21 @@ export function PaymentMethodButtons({ slug, provider, owes }: { slug: string; p
       {owes && <Button variant="outline" className="min-h-11 self-start" disabled={pending} onClick={() => run(() => payNow(slug))}>지금 다시 결제</Button>}
       {feedback}
     </div>
+  );
+}
+
+/** 사업자 정보 입력(Q-05). saved가 있으면 저장된 값으로 채운다. */
+export function BusinessInfoForm({ slug, saved }: { slug: string; saved: { businessNo: string; businessName: string; representativeName: string } | null }) {
+  const { pending, run, feedback } = useBillingAction();
+  const [form, setForm] = useState({ businessNo: saved?.businessNo ?? "", businessName: saved?.businessName ?? "", representativeName: saved?.representativeName ?? "" });
+  return (
+    <form method="post" noValidate className="flex max-w-md flex-col gap-3" onSubmit={(e) => { e.preventDefault(); run(() => saveBusinessInfo(slug, form)); }}>
+      <FormField label="사업자등록번호" name="business-no" inputMode="numeric" autoComplete="off" placeholder="123-45-67891" value={form.businessNo} onChange={(e) => setForm({ ...form, businessNo: e.target.value })} />
+      <FormField label="상호" name="business-name" autoComplete="organization" maxLength={100} value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} />
+      <FormField label="대표자 이름" name="representative-name" autoComplete="off" maxLength={50} value={form.representativeName} onChange={(e) => setForm({ ...form, representativeName: e.target.value })} />
+      {feedback}
+      <Button type="submit" className="min-h-11 self-start" disabled={pending}>{saved ? "사업자 정보 수정" : "사업자 정보 저장"}</Button>
+    </form>
   );
 }
 

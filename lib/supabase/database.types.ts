@@ -723,6 +723,26 @@ isOneToOne: false
       referencedColumns: ["store_id","id"]
     }
                   ]
+                },"store_business_info": {
+                  Row: {
+                    "business_name": string,"business_no": string,"representative_name": string,"store_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_name": string,"business_no": string,"representative_name": string,"store_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "business_name"?: string,"business_no"?: string,"representative_name"?: string,"store_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_business_info_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: true
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"stores": {
                   Row: {
                     "address": string | null,"book_seq": number,"business_hours": string | null,"closed_at": string | null,"created_at": string,"genres": (string)[],"id": string,"logo_url": string | null,"name": string,"order_prefix": string,"order_seq": number,"order_seq_date": string | null,"phone": string | null,"pickup_hold_days": number,"pickup_message_template": string,"plan_id": string,"purged_at": string | null,"slug": string,"status": Database["public"]['Enums']["store_status"],"status_before_suspend": Database["public"]['Enums']["store_status"] | null,"support_access_until": string | null,"suspended_reason": string | null,"trial_ends_at": string | null
@@ -1189,6 +1209,9 @@ isOneToOne: false
                            },
 "sales_summary":
 { Args: { "p_from": string,"p_store": string,"p_to": string }; Returns: Json
+                           },
+"save_business_info":
+{ Args: { "p_info": Json,"p_store": string }; Returns: undefined
                            },
 "save_customer":
 { Args: { "p_customer"?: string,"p_data": Json,"p_store": string }; Returns: string

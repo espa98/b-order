@@ -52,6 +52,7 @@ const MESSAGES: Record<string, string> = {
   NOT_TRIAL: "체험 중인 서점만 연장할 수 있어요.",
   SAME_PLAN: "이미 그 요금제예요.",
   // 구독·해지
+  BUSINESS_INFO_REQUIRED: "결제 수단을 등록하려면 사업자 정보를 먼저 저장해 주세요.",
   PLAN_UNAVAILABLE: "지금 고를 수 없는 요금제예요. 가격이 정해지면 바꿀 수 있어요.",
   PILOT_PLAN: "파일럿 서점은 요금제를 직접 바꿀 수 없어요. 문의해 주세요.",
   OVER_LIMIT: "지금 사용량이 그 요금제의 한도보다 많아요. 도서나 계정을 줄인 뒤 바꿔 주세요.",

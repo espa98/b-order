@@ -109,3 +109,30 @@ describe("결제 상태 문구", () => {
     expect(addMonth(new Date("2026-12-15T00:00:00Z")).toISOString().slice(0, 10)).toBe("2027-01-15");
   });
 });
+
+describe("사업자 정보", () => {
+  it("사업자등록번호는 체크 숫자까지 맞아야 한다", async () => {
+    const { isValidBusinessNo, formatBusinessNo } = await import("./business");
+    expect(isValidBusinessNo("1234567891")).toBe(true);
+    expect(isValidBusinessNo("220-81-62517")).toBe(true); // 하이픈은 허용
+    expect(isValidBusinessNo("1234567890")).toBe(false); // 체크 숫자 틀림
+    expect(isValidBusinessNo("123456789")).toBe(false);
+    expect(isValidBusinessNo("12345678911")).toBe(false);
+    expect(isValidBusinessNo("12a4567891")).toBe(false);
+    expect(isValidBusinessNo("")).toBe(false);
+    expect(formatBusinessNo("2208162517")).toBe("220-81-62517");
+    expect(formatBusinessNo("abc")).toBe("abc");
+  });
+
+  it("입력은 공백을 정리하고 항목마다 안내 문구를 준다", async () => {
+    const { businessInfoSchema } = await import("./business");
+    const ok = businessInfoSchema.parse({ businessNo: " 123-45-67891 ", businessName: " 오후책방 ", representativeName: " 김대표 " });
+    expect(ok).toEqual({ businessNo: "123-45-67891", businessName: "오후책방", representativeName: "김대표" });
+    const bad = businessInfoSchema.safeParse({ businessNo: "123", businessName: "", representativeName: "" });
+    expect(bad.success).toBe(false);
+    expect(bad.error?.issues.map((i) => i.message)).toEqual([
+      "사업자등록번호를 확인해 주세요. (숫자 10자리)", "상호를 입력해 주세요.", "대표자 이름을 입력해 주세요.",
+    ]);
+    expect(businessInfoSchema.safeParse({ businessNo: "1234567891", businessName: "가".repeat(101), representativeName: "x" }).success).toBe(false);
+  });
+});

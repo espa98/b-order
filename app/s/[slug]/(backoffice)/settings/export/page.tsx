@@ -4,14 +4,14 @@ import { PageTitle } from "@/components/backoffice/pages";
 import { formatDay, linkClass } from "@/components/inventory/ui";
 import { E_PERM } from "@/lib/errors";
 import { requireStoreContext } from "@/lib/store/context";
-import { unwrap } from "@/lib/stock/queries";
+import { unwrapOptional } from "@/lib/stock/queries";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function ExportPage({ params }: { params: Promise<{ slug: string }> }) {
   const { store, role } = await requireStoreContext((await params).slug);
   if (role !== "owner") return <p role="alert">{E_PERM}</p>;
   const supabase = await createClient();
-  const sub = await supabase.from("subscriptions").select("canceled_at, current_period_end").eq("store_id", store.id).maybeSingle().then(unwrap);
+  const sub = await supabase.from("subscriptions").select("canceled_at, current_period_end").eq("store_id", store.id).maybeSingle().then(unwrapOptional);
   const end = sub?.current_period_end && new Date(sub.current_period_end) > new Date() ? formatDay(sub.current_period_end) : null;
   const endText = end ? `${end}까지 그대로 쓸 수 있어요.` : "해지하면 바로 닫혀요.";
 
