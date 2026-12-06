@@ -17,6 +17,9 @@
     "db:types": "supabase gen types typescript > lib/supabase/database.types.ts"
   },
   "pnpm": {
+    "overrides": {
+      "next>postcss": "8.5.34"
+    },
     "onlyBuiltDependencies": [
       "@sentry/cli",
       "esbuild",
