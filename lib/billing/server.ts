@@ -48,6 +48,7 @@ export async function applyPayment(event: PaymentEvent, origin?: string) {
 type Context = {
   customer_key: string; plan_name: string; amount: number; sub_status: string; store_status: string;
   canceled_at: string | null; current_period_end: string | null; grace_until: string | null; billing_key: string | null;
+  has_business_info: boolean;
 };
 
 async function context(storeId: string) {
@@ -89,6 +90,8 @@ export async function registerPaymentMethod(storeId: string, actorId: string, au
   const provider = await getProvider();
   if (!provider) throw new Error("PROVIDER_UNAVAILABLE");
   const ctx = await context(storeId);
+  // 유료 전환 조건(Q-05). 결제사에 빌링키를 요청하기 전에 확인한다.
+  if (!ctx.has_business_info) throw new Error("BUSINESS_INFO_REQUIRED");
   let issued;
   try {
     issued = await provider.issueBillingKey({ customerKey: ctx.customer_key, authKey });
@@ -99,7 +102,7 @@ export async function registerPaymentMethod(storeId: string, actorId: string, au
   const { error } = await createAdminClient().rpc("billing_save_payment_method", {
     p_store: storeId, p_provider: provider.id, p_billing_key: issued.billingKey, p_label: issued.label, p_actor: actorId,
   });
-  if (error) throw new Error(`결제 수단 저장 실패: ${error.message}`);
+  if (error) throw new Error(error.message === "BUSINESS_INFO_REQUIRED" ? error.message : `결제 수단 저장 실패: ${error.message}`);
   const owes = ["past_due"].includes(ctx.sub_status) || ctx.store_status === "read_only";
   return { label: issued.label, charged: owes ? await chargeStore(storeId, origin) : null };
 }

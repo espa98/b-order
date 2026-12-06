@@ -9,7 +9,8 @@ import { Remaining } from "@/components/support/remaining";
 import { formatDay, linkClass } from "@/components/inventory/ui";
 import { requireAdmin } from "@/lib/admin/guard";
 import { STORE_STATUS_LABELS } from "@/lib/admin/labels";
-import { unwrap } from "@/lib/stock/queries";
+import { formatBusinessNo } from "@/lib/billing/business";
+import { unwrap, unwrapOptional } from "@/lib/stock/queries";
 import { createClient } from "@/lib/supabase/server";
 
 type Person = { user_id: string; name: string; email: string };
@@ -40,10 +41,12 @@ export default async function AdminStorePage({ params }: { params: Promise<{ id:
   if (error) throw new Error(`서점 조회 실패: ${error.message}`);
   if (!data) notFound();
   const { store, owner, staff, owner_invitation: invitation, usage, subscription } = data as unknown as Detail;
-  const [plans, logs] = await Promise.all([
+  const [plans, logs, business] = await Promise.all([
     supabase.from("plans").select("id, name").order("id").then(unwrap),
     supabase.from("audit_logs").select(AUDIT_COLUMNS).eq("store_id", id).eq("actor_is_admin", true)
       .order("id", { ascending: false }).limit(50).then(unwrap),
+    supabase.from("store_business_info").select("business_no, business_name, representative_name, updated_at")
+      .eq("store_id", id).maybeSingle().then(unwrapOptional),
   ]);
   const planName = plans.find((p) => p.id === store.plan_id)?.name ?? store.plan_id;
   const supportUntil = store.support_access_until;
@@ -105,6 +108,19 @@ export default async function AdminStorePage({ params }: { params: Promise<{ id:
               <Info label="AI (방문자 / 멤버)">{n(usage.ai_public)} / {n(usage.ai_member)} (한도 {n(usage.max_ai)})</Info>
               <Info label="예스24 호출">{n(usage.yes24)}</Info>
             </>
+          )}
+        </Card>
+
+        <Card title="사업자 정보">
+          {business ? (
+            <>
+              <Info label="상호">{business.business_name}</Info>
+              <Info label="사업자등록번호">{formatBusinessNo(business.business_no)}</Info>
+              <Info label="대표자">{business.representative_name}</Info>
+              <Info label="저장일">{formatDay(business.updated_at)}</Info>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">아직 입력하지 않았어요. 유료 전환(결제 수단 등록) 전에 필요해요.</p>
           )}
         </Card>
 

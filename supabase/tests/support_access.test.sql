@@ -9,7 +9,7 @@ select tests.fill_store('a0000000-0000-4000-8000-00000000000a');
 create temporary view support_targets as
 select r from tests.store_relations() r
 where r <> all (array['memberships','invitations','ownership_transfers','subscriptions','invoices',
-                      'usage_counters','ai_usage','audit_logs','billing_secrets']);
+                      'usage_counters','ai_usage','audit_logs','billing_secrets','store_business_info']);
 grant select on support_targets to authenticated;
 
 select cmp_ok((select count(*) from support_targets), '>=', 15::bigint, '검사 대상이 조회된다');

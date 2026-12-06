@@ -4,6 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { businessInfoSchema } from "@/lib/billing/business";
 import { getProvider } from "@/lib/billing/provider";
 import { chargeStore, registerPaymentMethod } from "@/lib/billing/server";
 import { errorMessage, E_SAVE } from "@/lib/errors";
@@ -33,6 +34,19 @@ export async function changePlan(slug: string, plan: string): Promise<BillingRes
   return error ? fail(errorMessage(error)) : done("요금제를 바꿨어요.");
 }
 
+/** 사업자 정보 저장(Q-05): 유료 전환(결제 수단 등록) 전에 필요하다 */
+export async function saveBusinessInfo(slug: string, values: unknown): Promise<BillingResult> {
+  const ctx = await owner(slug);
+  if (!ctx) return fail(errorMessage({ message: "OWNER_ONLY" }));
+  const parsed = businessInfoSchema.safeParse(values);
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  const { error } = await (await createClient()).rpc("save_business_info", {
+    p_store: ctx.store.id,
+    p_info: { business_no: parsed.data.businessNo, business_name: parsed.data.businessName, representative_name: parsed.data.representativeName },
+  });
+  return error ? fail(errorMessage(error)) : done("사업자 정보를 저장했어요.");
+}
+
 /** authKey는 결제사 화면에서 받은 인증 값이다(개발용 목 결제사는 ok-…/fail-…) */
 export async function registerMethod(slug: string, authKey: string): Promise<BillingResult> {
   const ctx = await owner(slug);
@@ -46,7 +60,9 @@ export async function registerMethod(slug: string, authKey: string): Promise<Bil
     if (charged === "failed") return done(`${label}을(를) 등록했어요.`, "등록한 결제 수단으로 결제하지 못했어요. 다른 결제 수단으로 바꿔 주세요.");
     return done(charged === "paid" ? `${label}을(를) 등록하고 결제했어요.` : `${label}을(를) 등록했어요.`);
   } catch (error) {
-    return fail(error instanceof Error && error.message === "METHOD_REJECTED" ? "결제 수단을 등록하지 못했어요. 다른 카드로 시도해 주세요." : E_SAVE);
+    const code = error instanceof Error ? error.message : "";
+    if (code === "BUSINESS_INFO_REQUIRED") return fail(errorMessage({ message: code }));
+    return fail(code === "METHOD_REJECTED" ? "결제 수단을 등록하지 못했어요. 다른 카드로 시도해 주세요." : E_SAVE);
   }
 }
 

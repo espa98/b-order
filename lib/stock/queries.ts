@@ -10,6 +10,12 @@ export function unwrap<T>(result: { data: T | null; error: { message: string } |
   return result.data;
 }
 
+/** 행이 없을 수 있는 조회(maybeSingle)용. 없으면 null, 오류만 던진다. */
+export function unwrapOptional<T>(result: { data: T | null; error: { message: string } | null }): T | null {
+  if (result.error) throw new Error(`조회 실패: ${result.error.message}`);
+  return result.data;
+}
+
 /** or() 필터 문자열에 넣어도 안전하게 따옴표·역슬래시를 뺀다 */
 export const likeValue = (text: string) => `"%${text.replace(/["\\%]/g, "")}%"`;
 

@@ -23,7 +23,7 @@ from tests.store_relations() r;
 -- 설계서 6.3에서 직원에게 열지 않는 테이블(대표 전용·슈퍼유저 전용)은 자기 서점도 0행.
 -- ownership_transfers는 받는 사람에게 보인다(테스트 데이터의 받는 사람이 직원A).
 select case
-  when r = any (array['invitations','subscriptions','invoices','billing_secrets',
+  when r = any (array['invitations','subscriptions','invoices','billing_secrets','store_business_info',
                       'supplier_returns','supplier_return_items','ai_usage','audit_logs'])
   then is(tests.count_rows(r, 'a0000000-0000-4000-8000-00000000000a'), 0::bigint,
           format('직원A: 대표·관리자 전용 %s는 자기 서점도 0행', r))

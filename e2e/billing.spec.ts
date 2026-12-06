@@ -77,6 +77,22 @@ test("E-04: 결제 수단 → 웹훅 결제 실패(유예) → 읽기 전용 →
   await expect(method).toContainText("등록한 결제 수단이 없어요.");
   await noOverflow(page);
 
+  // 사업자 정보가 없으면 결제 수단을 등록할 수 없다(Q-05: 유료 전환 때 필수). 체크 숫자가 틀린 번호는 거절된다.
+  const business = page.getByRole("region", { name: "사업자 정보" });
+  await expect(method.getByRole("button", { name: "테스트 카드 등록(결제 실패)" })).toBeDisabled();
+  await expect(page.getByText("결제 수단을 등록하려면 위의 사업자 정보를 먼저 저장해 주세요.")).toBeVisible();
+  await business.getByLabel("사업자등록번호").fill("123-45-67890");
+  await business.getByLabel("상호").fill(`결제상호 ${tag}`);
+  await business.getByLabel("대표자 이름").fill("김대표");
+  await business.getByRole("button", { name: "사업자 정보 저장" }).click();
+  await expect(business.getByRole("alert")).toContainText("사업자등록번호를 확인해 주세요.");
+  await business.getByLabel("사업자등록번호").fill("123-45-67891");
+  await business.getByRole("button", { name: "사업자 정보 저장" }).click();
+  await expect(page.getByText("사업자 정보를 저장했어요.")).toBeVisible({ timeout: 30_000 });
+  await expect(business.getByRole("button", { name: "사업자 정보 수정" })).toBeVisible({ timeout: 30_000 });
+  await expect(business.getByLabel("사업자등록번호")).toHaveValue("123-45-67891");
+  await noOverflow(page);
+
   // 결제가 실패하는 카드를 등록한다(아직 낼 돈이 없어 바로 결제하지 않는다)
   await method.getByRole("button", { name: "테스트 카드 등록(결제 실패)" }).click();
   await expect(method).toContainText("테스트 카드(결제 실패) ****0002", { timeout: 30_000 });
@@ -123,6 +139,10 @@ test("E-04: 결제 수단 → 웹훅 결제 실패(유예) → 읽기 전용 →
   const row = adminPage.getByRole("table", { name: "서점별 결제 상태" }).getByRole("row", { name: new RegExp(storeName) });
   await expect(row).toContainText("읽기 전용");
   await expect(row).toContainText("테스트 카드(결제 실패)");
+  await adminPage.goto(`/admin/stores/${storeId}`);
+  await expect(adminPage.getByText(`결제상호 ${tag}`)).toBeVisible();
+  await expect(adminPage.getByText("123-45-67891")).toBeVisible();
+  await adminPage.goto("/admin/billing");
   await expect(adminPage.getByRole("table", { name: "청구 이력" }).getByRole("row", { name: new RegExp(storeName) }).first()).toContainText("결제 실패");
   await noOverflow(adminPage);
   await adminContext.close();
@@ -258,4 +278,28 @@ test("E-05: 내보내기 ZIP(다른 서점 데이터 없음) → 해지 예약·
   expect(readZip(await afterClose.body())["도서.csv"]).toContain(`내보내기 책 ${tag}`);
   expect(await attempt(browser, "owner-b@b-order.test", /\/s\/store-b$/, slug)).toEqual({ status: 403, zip: false });
   expect((await afterClose.headers())["content-type"]).toContain("zip");
+});
+
+test("구독 행이 없는 서점(슈퍼유저가 만든 파일럿·시드)도 E-04·E-05·A-02가 열린다", async ({ page, browser }) => {
+  // 서점 A는 구독 행도 사업자 정보도 없다. 읽기만 하고 바꾸지 않는다(다른 테스트와 같은 서점을 쓴다).
+  await login(page, "owner-a@b-order.test", /\/s\/store-a$/);
+  await page.goto("/s/store-a/settings/billing");
+  await expect(page.getByRole("heading", { name: "요금제·사용량·결제", level: 1 })).toBeVisible();
+  await expect(page.getByRole("region", { name: "현재 요금제" })).toContainText("프로");
+  await expect(page.getByRole("region", { name: "결제 수단" })).toContainText("등록한 결제 수단이 없어요.");
+  await expect(page.getByRole("region", { name: "사업자 정보" }).getByRole("button", { name: "사업자 정보 저장" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "청구서" })).toContainText("아직 청구서가 없어요.");
+  await noOverflow(page);
+  await page.goto("/s/store-a/settings/export");
+  await expect(page.getByRole("heading", { name: "내보내기·해지", level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "ZIP 파일 내려받기" })).toBeVisible();
+
+  const context = await browser.newContext();
+  const admin = await context.newPage();
+  await login(admin, "super@b-order.test", /\/admin\/stores$/);
+  const stores = await db().from("stores").select("id").eq("slug", "store-a").single();
+  await admin.goto(`/admin/stores/${stores.data!.id}`);
+  await expect(admin.getByRole("heading", { name: "서점 A", level: 1 })).toBeVisible();
+  await expect(admin.getByText("아직 입력하지 않았어요.")).toBeVisible();
+  await context.close();
 });
