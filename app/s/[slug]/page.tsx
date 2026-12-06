@@ -26,11 +26,12 @@ export default async function StoreLandingPage({
   return (
     <>
       <StoreHeader {...front} />
-      {front.member && <NoticeBanner />}
+      {/* async 서버 컴포넌트는 <X />가 아니라 await로 부른다. 자식으로 두면 나중에 도착하는 조각이 되어, 부하가 있을 때 하이드레이션 불일치가 났다. (순위 목록은 Suspense로 일부러 스트리밍한다) */}
+      {front.member && (await NoticeBanner())}
       <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4">
-        {front.member && <TransferBanner context={front.member} />}
-        {front.member?.role === "owner" && <SetupChecklist storeId={front.member.store.id} slug={front.member.store.slug} />}
-        {front.member && <OrderSummary member={front.member} base={front.base} />}
+        {front.member && (await TransferBanner({ context: front.member }))}
+        {front.member?.role === "owner" && (await SetupChecklist({ storeId: front.member.store.id, slug: front.member.store.slug }))}
+        {front.member && (await OrderSummary({ member: front.member, base: front.base }))}
         <SearchForm base={front.base} member={!!front.member} />
         <section aria-labelledby="ranking-title" className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">

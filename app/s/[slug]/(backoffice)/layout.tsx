@@ -40,8 +40,9 @@ export default async function BackofficeLayout({
           </div>
         </header>
 
-        <NoticeBanner />
-        {role === "owner" && <UsageBanner storeId={store.id} slug={store.slug} />}
+        {/* async 서버 컴포넌트는 <X />가 아니라 await로 부른다. 자식으로 두면 나중에 도착하는 조각이 되어, 부하가 있을 때 하이드레이션 불일치가 났다. */}
+        {await NoticeBanner()}
+        {role === "owner" && (await UsageBanner({ storeId: store.id, slug: store.slug }))}
         {status === "past_due" && (
           <p role="status" className="bg-orange-100 px-4 py-2 text-sm text-orange-900">
             {pastDueText(billing?.grace_until ?? null)}
