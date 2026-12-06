@@ -1,5 +1,22 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// 앱 서버가 보는 환경 변수. 목 서버(yes24-mock.mjs)가 키를 확인한다.
+const appEnv = {
+  YES24_BASE_URL: "http://127.0.0.1:4524/v1",
+  YES24_API_KEY: "e2e-mock-key",
+  GEMINI_BASE_URL: "http://127.0.0.1:4524/gemini/v1beta",
+  GEMINI_API_KEY: "e2e-mock-key",
+  RESEND_BASE_URL: "http://127.0.0.1:4524/resend",
+  RESEND_API_KEY: "e2e-mock-key",
+  // 결제는 돈이 오가지 않는 테스트 결제사로. 프로덕션 모드에서는 BILLING_ALLOW_MOCK=1이 있어야 켜진다.
+  BILLING_PROVIDER: "mock",
+  BILLING_ALLOW_MOCK: "1",
+  BILLING_WEBHOOK_SECRET: "e2e-webhook-secret",
+  // 프로덕션 모드에서는 키가 없으면 방문자 AI를 막는다. Cloudflare가 테스트용으로 공개한 항상 통과하는 키 쌍을 쓴다.
+  TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+};
+
 export default defineConfig({
   testDir: "./e2e",
   forbidOnly: !!process.env.CI,
@@ -23,21 +40,15 @@ export default defineConfig({
       url: "http://localhost:3000",
       reuseExistingServer: false,
       timeout: 300_000,
-      env: {
-        YES24_BASE_URL: "http://127.0.0.1:4524/v1",
-        YES24_API_KEY: "e2e-mock-key",
-        GEMINI_BASE_URL: "http://127.0.0.1:4524/gemini/v1beta",
-        GEMINI_API_KEY: "e2e-mock-key",
-        RESEND_BASE_URL: "http://127.0.0.1:4524/resend",
-        RESEND_API_KEY: "e2e-mock-key",
-        // 결제는 돈이 오가지 않는 테스트 결제사로. 프로덕션 모드에서는 BILLING_ALLOW_MOCK=1이 있어야 켜진다.
-        BILLING_PROVIDER: "mock",
-        BILLING_ALLOW_MOCK: "1",
-        BILLING_WEBHOOK_SECRET: "e2e-webhook-secret",
-        // 프로덕션 모드에서는 키가 없으면 방문자 AI를 막는다. Cloudflare가 테스트용으로 공개한 항상 통과하는 키 쌍을 쓴다.
-        TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
-        NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
-      },
+      env: appEnv,
+    },
+    {
+      // 예스24·Gemini 키가 무효인 두 번째 서버(S-11). 위에서 만든 빌드를 그대로 쓰므로 앞의 서버가 뜬 뒤에 시작한다.
+      command: "pnpm exec next start -p 3001",
+      url: "http://localhost:3001",
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: { ...appEnv, YES24_API_KEY: "invalid-key", GEMINI_API_KEY: "invalid-key" },
     },
   ],
 });
