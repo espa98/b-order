@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
   forbidOnly: !!process.env.CI,
-  // dev 서버로 병렬 실행하면 처음 여는 화면의 컴파일이 기본 5초를 넘긴다
+  // 느린 첫 응답(콜드 스타트)에 여유를 둔다
   expect: { timeout: 15_000 },
   timeout: 60_000,
   globalSetup: "./e2e/clear-ranking-cache.ts",
@@ -17,10 +17,12 @@ export default defineConfig({
   webServer: [
     { command: "node e2e/yes24-mock.mjs", url: "http://127.0.0.1:4524/health", reuseExistingServer: false },
     {
-      command: "pnpm dev",
+      // 프로덕션 빌드로 띄운다. dev 서버는 처음 여는 화면을 그때그때 컴파일해서 병렬 실행이 15초 제한을 넘겼다.
+      // NEXT_PUBLIC_* 값은 빌드 때 번들에 들어가므로 아래 env가 빌드에도 적용된다.
+      command: "pnpm build && pnpm start",
       url: "http://localhost:3000",
       reuseExistingServer: false,
-      timeout: 120_000,
+      timeout: 300_000,
       env: {
         YES24_BASE_URL: "http://127.0.0.1:4524/v1",
         YES24_API_KEY: "e2e-mock-key",
@@ -28,9 +30,9 @@ export default defineConfig({
         GEMINI_API_KEY: "e2e-mock-key",
         RESEND_BASE_URL: "http://127.0.0.1:4524/resend",
         RESEND_API_KEY: "e2e-mock-key",
-        // 개발 환경에서 키가 없으면 봇 확인을 건너뛴다
-        TURNSTILE_SECRET_KEY: "",
-        NEXT_PUBLIC_TURNSTILE_SITE_KEY: "",
+        // 프로덕션 모드에서는 키가 없으면 방문자 AI를 막는다. Cloudflare가 테스트용으로 공개한 항상 통과하는 키 쌍을 쓴다.
+        TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
       },
     },
   ],
