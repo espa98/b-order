@@ -67,9 +67,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ slug
 
   return (
     <div className="flex flex-col gap-4">
-      <TransferBanner context={context} />
+      {/* async 서버 컴포넌트는 <X />가 아니라 await로 부른다. 자식으로 두면 나중에 도착하는 조각이 되어, 부하가 있을 때 하이드레이션 불일치가 났다. */}
+      {await TransferBanner({ context })}
       <PageTitle>대시보드</PageTitle>
-      {role === "owner" && <SetupChecklist storeId={store.id} slug={store.slug} />}
+      {role === "owner" && (await SetupChecklist({ storeId: store.id, slug: store.slug }))}
 
       <ul aria-label="요약" className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {numbers.map((n) => (
