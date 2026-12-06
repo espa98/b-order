@@ -252,8 +252,9 @@ select tests.logout();
 -- 예약 작업
 -- =====================================================================
 select results_eq($$ select jobname, schedule from cron.job where jobname like 'b-order-%' order by jobname $$,
-  $$ values ('b-order-expire-requests', '0 18 * * *'), ('b-order-integrity-check', '0 20 * * *') $$,
-  '예약 작업 등록(서울 03:00, 05:00)');
+  $$ values ('b-order-advance-billing', '0 19 * * *'), ('b-order-expire-requests', '0 18 * * *'),
+            ('b-order-integrity-check', '0 20 * * *') $$,
+  '예약 작업 등록(서울 03:00, 04:00, 05:00)');
 
 insert into invitations (id, store_id, email, token_hash, expires_at)
 values ('d0000000-0000-4000-8000-000000000001', :store_a, 'old@b-order.test', 't9-old', now() - interval '1 minute'),

@@ -1,7 +1,10 @@
-// E-04 요금제·사용량 (대표, F-PLAN-02). 요금제 변경·결제·청구서는 R3.
+// E-04 요금제·사용량·결제 (대표, F-PLAN-02·03).
+import { PaymentMethodButtons, PlanButton } from "@/components/billing/controls";
 import { PageTitle } from "@/components/backoffice/pages";
 import { formatDay, Table } from "@/components/inventory/ui";
 import { percent } from "@/lib/billing/limits";
+import { getProvider } from "@/lib/billing/provider";
+import { pastDueText } from "@/lib/billing/state";
 import { storeUsage } from "@/lib/billing/usage";
 import { E_PERM } from "@/lib/errors";
 import { formatWon } from "@/lib/format";
@@ -18,6 +21,7 @@ function statusText(status: string, trialEndsAt: string | null) {
     return days > 0 ? `체험 ${days}일 남음 (${formatDay(trialEndsAt)}까지)` : "체험 기간이 끝났어요";
   }
   if (status === "past_due") return "결제 실패(유예 중)";
+  if (status === "closed") return "해지";
   if (status === "read_only") return "읽기 전용";
   return "사용 중";
 }
@@ -44,10 +48,17 @@ export default async function BillingPage({ params }: { params: Promise<{ slug: 
   const { store, role } = await requireStoreContext((await params).slug);
   if (role !== "owner") return <p role="alert">{E_PERM}</p>;
   const supabase = await createClient();
-  const [{ usage, status, trialEndsAt, planName, price: monthly }, plans] = await Promise.all([
+  const [{ usage, status, trialEndsAt, planId, planName, price: monthly }, plans, subscription, invoices, provider] = await Promise.all([
     storeUsage(store.id),
     supabase.rpc("public_plans").then(unwrap),
+    supabase.from("subscriptions").select("status, current_period_end, grace_until, canceled_at, payment_method_label")
+      .eq("store_id", store.id).maybeSingle().then(unwrap),
+    supabase.from("invoices").select("id, period, amount, status, paid_at, created_at")
+      .eq("store_id", store.id).order("created_at", { ascending: false }).limit(24).then(unwrap),
+    getProvider(),
   ]);
+  const owes = status === "past_due" || status === "read_only";
+  const invoiceStatus = { pending: "대기", paid: "결제 완료", failed: "결제 실패", refunded: "환불" } as const;
 
   return (
     <div className="flex max-w-2xl flex-col gap-4">
@@ -56,6 +67,12 @@ export default async function BillingPage({ params }: { params: Promise<{ slug: 
         <h2 className="font-semibold">현재 요금제: {planName}</h2>
         <p className="text-sm">{statusText(status, trialEndsAt)}</p>
         <p className="text-sm text-muted-foreground">{price(monthly)}</p>
+        {status === "past_due" && <p role="status" className="text-sm text-orange-900">{pastDueText(subscription?.grace_until ?? null)}</p>}
+        {status === "read_only" && <p role="status" className="text-sm text-red-900">읽기 전용이에요. 결제하면 바로 다시 쓸 수 있어요.</p>}
+        {subscription?.current_period_end && status !== "trial" && (
+          <p className="text-sm text-muted-foreground">{formatDay(subscription.current_period_end)}까지 이용</p>
+        )}
+        {subscription?.canceled_at && <p className="text-sm">해지가 예약돼 있어요. (내보내기·해지 화면에서 취소할 수 있어요)</p>}
       </section>
 
       <section aria-label="사용량" className="flex flex-col gap-3 rounded-xl border p-3">
@@ -82,7 +99,42 @@ export default async function BillingPage({ params }: { params: Promise<{ slug: 
             </tr>
           ))}
         </Table>
-        <p className="text-sm text-muted-foreground">요금제 변경과 결제는 준비 중이에요.</p>
+        {planId === "pilot" ? (
+          <p className="text-sm text-muted-foreground">파일럿 서점은 무료예요. 요금제를 바꾸려면 문의해 주세요.</p>
+        ) : plans.some((p) => p.monthly_price > 0) ? (
+          <div className="flex flex-wrap gap-2">
+            {plans.filter((p) => p.monthly_price > 0 && p.id !== planId).map((p) => (
+              <PlanButton key={p.id} slug={store.slug} planId={p.id} planName={p.name} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">요금제 가격이 정해지면 여기서 바꾸고 결제할 수 있어요.</p>
+        )}
+      </section>
+
+      <section aria-label="결제 수단" className="flex flex-col gap-2 rounded-xl border p-3">
+        <h2 className="font-semibold">결제 수단</h2>
+        <p className="text-sm">{subscription?.payment_method_label ?? "등록한 결제 수단이 없어요."}</p>
+        <PaymentMethodButtons slug={store.slug} provider={provider?.id ?? null} owes={owes && !!subscription?.payment_method_label} />
+        <p className="text-xs text-muted-foreground">체험이 끝나는 날 등록한 결제 수단으로 첫 결제가 돼요. 결제 수단이 없으면 결제 실패와 같이 처리돼요.</p>
+      </section>
+
+      <section aria-label="청구서" className="flex flex-col gap-2">
+        <h2 className="font-semibold">청구서</h2>
+        {invoices.length === 0 ? (
+          <p className="text-sm text-muted-foreground">아직 청구서가 없어요.</p>
+        ) : (
+          <Table label="청구서" head={["월", "금액", "상태", "결제일"]}>
+            {invoices.map((i) => (
+              <tr key={i.id}>
+                <td>{i.period}</td>
+                <td>{formatWon(i.amount)}</td>
+                <td>{invoiceStatus[i.status]}</td>
+                <td>{i.paid_at ? formatDay(i.paid_at) : "-"}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
       </section>
     </div>
   );

@@ -17,6 +17,7 @@ export const storeActionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("suspend"), reason }),
   z.object({ kind: z.literal("unsuspend"), reason }),
   z.object({ kind: z.literal("trial"), reason, days: z.coerce.number().int().min(1, "1~90일로 입력해 주세요.").max(90, "1~90일로 입력해 주세요.") }),
+  z.object({ kind: z.literal("billing"), reason, days: z.coerce.number().int().min(1, "1~90일로 입력해 주세요.").max(90, "1~90일로 입력해 주세요.") }),
   z.object({ kind: z.literal("plan"), reason, plan: z.string().min(1, "요금제를 골라 주세요.") }),
   z.object({ kind: z.literal("owner"), reason, userId: z.uuid("새 대표를 골라 주세요.") }),
 ]);

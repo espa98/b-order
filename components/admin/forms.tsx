@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
-import { createNotice, createPilotStore, deleteNotice, inviteOwner, runStoreAction, savePlanLimits, saveSettings, type PlatformResult } from "@/app/actions/admin";
+import { createNotice, createPilotStore, deleteNotice, inviteOwner, recordRefund, runStoreAction, setBillingEnabled, savePlanLimits, saveSettings, type PlatformResult } from "@/app/actions/admin";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormField, FormMessage } from "@/components/form-field";
 import { Field, selectClass } from "@/components/inventory/ui";
@@ -90,6 +90,7 @@ export function OwnerInviteForm({ storeId, email }: { storeId: string; email?: s
 const ACTIONS: Record<StoreAction, { label: string; description: string }> = {
   suspend: { label: "정지", description: "랜딩과 백오피스를 모두 쓸 수 없게 됩니다." },
   unsuspend: { label: "정지 해제", description: "정지 전 상태로 돌아갑니다." },
+  billing: { label: "결제 연장", description: "유예·읽기 전용이면 유예를 다시 열고, 정상이면 결제 기간을 늘립니다." },
   trial: { label: "체험 연장", description: "남은 체험 종료일에 날짜를 더합니다." },
   plan: { label: "요금제 변경", description: "한도가 바로 바뀝니다. 파일럿으로 바꾸면 무료로 씁니다." },
   owner: { label: "대표 교체", description: "본인 확인 후에 진행해 주세요. 이전 대표는 직원이 됩니다." },
@@ -112,7 +113,7 @@ export function StoreActionButton({ storeId, kind, plans = [], staff = [] }: {
       {open && (
         <Modal title={label} description={description} onClose={() => setOpen(false)}>
           <form method="post" noValidate className="flex flex-col gap-3" onSubmit={submit((f) => run(() => runStoreAction(storeId, { ...values(f), kind }), () => setOpen(false)))}>
-            {kind === "trial" && <FormField label="연장 일수 (1~90)" name="days" type="number" min={1} max={90} defaultValue={14} />}
+            {(kind === "trial" || kind === "billing") && <FormField label="연장 일수 (1~90)" name="days" type="number" min={1} max={90} defaultValue={14} />}
             {kind === "plan" && (
               <Field label="새 요금제" htmlFor={`${id}-plan`}>
                 <select id={`${id}-plan`} name="plan" className={selectClass} defaultValue="">
@@ -138,6 +139,45 @@ export function StoreActionButton({ storeId, kind, plans = [], staff = [] }: {
         </Modal>
       )}
     </>
+  );
+}
+
+export function RefundButton({ invoiceId }: { invoiceId: string }) {
+  const [open, setOpen] = useState(false);
+  const { pending, run, feedback, reset } = usePlatformAction();
+  return (
+    <>
+      <Button variant="outline" className="min-h-11" onClick={() => { reset(); setOpen(true); }}>환불 기록</Button>
+      {open && (
+        <Modal title="환불 기록" description="기록만 남겨요. 실제 환불은 결제사 화면에서 처리해 주세요." onClose={() => setOpen(false)}>
+          <form method="post" noValidate className="flex flex-col gap-3" onSubmit={submit((f) => run(() => recordRefund(invoiceId, values(f)), () => setOpen(false)))}>
+            <Field label="사유" htmlFor={`refund-${invoiceId}`}>
+              <textarea id={`refund-${invoiceId}`} name="reason" maxLength={500} data-autofocus className={areaClass} />
+            </Field>
+            {feedback}
+            <Button type="submit" className="min-h-11" disabled={pending}>기록</Button>
+          </form>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+/** 청구 시작 스위치: 켜면 체험이 끝난 서점부터 결제·유예·읽기 전용 흐름이 시작된다 */
+export function BillingSwitch({ enabled }: { enabled: boolean }) {
+  const { pending, run, feedback } = usePlatformAction();
+  return (
+    <div className="flex max-w-lg flex-col gap-2">
+      <ConfirmDialog
+        trigger={<Button variant={enabled ? "outline" : "default"} className="min-h-11 self-start" disabled={pending}>{enabled ? "청구 멈추기" : "청구 시작"}</Button>}
+        title={enabled ? "청구를 멈출까요?" : "청구를 시작할까요?"}
+        description={enabled ? "체험 종료·유예 종료에 따른 상태 전환이 멈춰요. 이미 읽기 전용인 서점은 그대로예요." : "체험이 끝난 서점부터 결제 수단 확인과 유예(14일)·읽기 전용 전환이 시작돼요."}
+        confirmLabel={enabled ? "멈춤" : "시작"}
+        danger={!enabled}
+        onConfirm={() => run(() => setBillingEnabled(!enabled))}
+      />
+      {feedback}
+    </div>
   );
 }
 

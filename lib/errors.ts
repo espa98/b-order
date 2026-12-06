@@ -51,6 +51,16 @@ const MESSAGES: Record<string, string> = {
   NOT_SUSPENDED: "정지한 서점이 아니에요.",
   NOT_TRIAL: "체험 중인 서점만 연장할 수 있어요.",
   SAME_PLAN: "이미 그 요금제예요.",
+  // 구독·해지
+  PLAN_UNAVAILABLE: "지금 고를 수 없는 요금제예요. 가격이 정해지면 바꿀 수 있어요.",
+  PILOT_PLAN: "파일럿 서점은 요금제를 직접 바꿀 수 없어요. 문의해 주세요.",
+  OVER_LIMIT: "지금 사용량이 그 요금제의 한도보다 많아요. 도서나 계정을 줄인 뒤 바꿔 주세요.",
+  ALREADY_CANCELED: "이미 해지를 예약했어요.",
+  NOT_CANCELED: "해지를 예약한 상태가 아니에요.",
+  NOT_BILLING: "결제 중인 서점만 연장할 수 있어요.",
+  NOT_PAID: "결제가 완료된 청구서만 환불로 기록할 수 있어요.",
+  PRICE_UNSET: "가격이 정해지지 않은 공개 요금제가 있어 청구를 시작할 수 없어요.",
+  NOT_PURGEABLE: "삭제할 수 없는 서점이에요.",
   // 서점 가입·지원 접근
   EMAIL_NOT_CONFIRMED: "이메일 인증이 필요해요. 받은 메일의 링크를 눌러 주세요.",
   SUPPORT_NOT_ALLOWED: "대표의 허용이 필요해요",

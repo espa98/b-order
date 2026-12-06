@@ -1,0 +1,97 @@
+"use client";
+
+// E-04·E-05의 입력. 검사와 쓰기는 서버 액션과 DB 함수가 한다.
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { cancelSubscription, changePlan, payNow, registerMethod, resumeSubscription, type BillingResult } from "@/app/actions/billing";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { FormField, FormMessage } from "@/components/form-field";
+import { useToast } from "@/components/toast";
+import { Button } from "@/components/ui/button";
+
+function useBillingAction() {
+  const toast = useToast();
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [result, setResult] = useState<BillingResult>();
+  const run = (action: () => Promise<BillingResult>) =>
+    start(async () => {
+      const next = await action();
+      setResult(next);
+      if (!next.ok) return;
+      toast("success", next.message);
+      router.refresh();
+    });
+  const feedback = result && (
+    <>
+      {!result.ok && <FormMessage error={result.error} />}
+      {result.ok && result.warning && <p role="status" className="text-sm text-orange-800">{result.warning}</p>}
+    </>
+  );
+  return { pending, run, feedback };
+}
+
+export function PlanButton({ slug, planId, planName, disabled }: { slug: string; planId: string; planName: string; disabled?: boolean }) {
+  const { pending, run, feedback } = useBillingAction();
+  return (
+    <div className="flex flex-col gap-1">
+      <ConfirmDialog
+        trigger={<Button variant="outline" className="min-h-11" disabled={pending || disabled}>{planName}으로 변경</Button>}
+        title={`${planName}으로 바꿀까요?`}
+        description="바로 새 요금제의 한도가 적용되고, 다음 결제부터 새 가격으로 청구돼요."
+        confirmLabel="변경"
+        onConfirm={() => run(() => changePlan(slug, planId))}
+      />
+      {feedback}
+    </div>
+  );
+}
+
+/** provider: 'mock'이면 개발용 테스트 카드 버튼, 아니면 결제사 화면으로 가는 버튼이 들어갈 자리 */
+export function PaymentMethodButtons({ slug, provider, owes }: { slug: string; provider: string | null; owes: boolean }) {
+  const { pending, run, feedback } = useBillingAction();
+  if (!provider) return <p className="text-sm text-muted-foreground">결제 연동을 준비하고 있어요. 준비되면 여기서 결제 수단을 등록할 수 있어요.</p>;
+  const token = () => Math.random().toString(36).slice(2, 12).replace(/[^a-z0-9]/g, "x") || "x";
+  return (
+    <div className="flex flex-col gap-2">
+      {provider === "mock" ? (
+        <div className="flex flex-wrap gap-2">
+          <Button className="min-h-11" disabled={pending} onClick={() => run(() => registerMethod(slug, `ok-${token()}`))}>테스트 카드 등록(결제 성공)</Button>
+          <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => run(() => registerMethod(slug, `fail-${token()}`))}>테스트 카드 등록(결제 실패)</Button>
+        </div>
+      ) : (
+        <Button className="min-h-11 self-start" disabled>결제 수단 등록</Button>
+      )}
+      {owes && <Button variant="outline" className="min-h-11 self-start" disabled={pending} onClick={() => run(() => payNow(slug))}>지금 다시 결제</Button>}
+      {feedback}
+    </div>
+  );
+}
+
+export function CancelPanel({ slug, scheduled, endText }: { slug: string; scheduled: boolean; endText: string }) {
+  const { pending, run, feedback } = useBillingAction();
+  const [password, setPassword] = useState("");
+  if (scheduled) {
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-sm">해지가 예약돼 있어요. {endText}</p>
+        <Button variant="outline" className="min-h-11 self-start" disabled={pending} onClick={() => run(() => resumeSubscription(slug))}>해지 예약 취소</Button>
+        {feedback}
+      </div>
+    );
+  }
+  return (
+    <div className="flex max-w-sm flex-col gap-2">
+      <FormField label="내 비밀번호" name="cancel-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      <ConfirmDialog
+        trigger={<Button className="min-h-11 self-start bg-red-600 text-white hover:bg-red-700" disabled={pending || !password}>해지하기</Button>}
+        title="정말 해지할까요?"
+        description={`${endText} 그 뒤 90일 동안 보관하고 삭제해요. 먼저 전체 데이터를 내보내 두세요.`}
+        confirmLabel="해지"
+        danger
+        onConfirm={() => run(async () => { const r = await cancelSubscription(slug, password); setPassword(""); return r; })}
+      />
+      {feedback}
+    </div>
+  );
+}
