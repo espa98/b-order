@@ -1,7 +1,6 @@
 // P-04 서점 가입: 계정 → 서점 정보 → 확인 (F-JOIN-01, UF-04)
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { AuthCard, textLinkClass } from "@/components/auth-card";
 import { LogoutButton } from "@/components/logout-button";
 import { Button } from "@/components/ui/button";
@@ -36,7 +35,15 @@ export default async function SignupPage() {
   }
 
   const { data: isAdmin } = await supabase.rpc("is_platform_admin");
-  if (isAdmin) redirect("/admin/stores");
+  // 슈퍼유저 세션이 남아 있으면 콘솔로 조용히 보내지 않고, 이유와 선택지를 보여 준다
+  if (isAdmin) {
+    return (
+      <AuthCard title="슈퍼유저 계정으로 로그인되어 있어요. 서점 가입은 다른 이메일로 해 주세요.">
+        <Button asChild className="min-h-11"><Link href="/admin/stores">슈퍼유저 콘솔로</Link></Button>
+        <LogoutButton next="/signup" label="로그아웃하고 서점 가입" />
+      </AuthCard>
+    );
+  }
 
   const membership = await getMyMembership();
   if (membership) {
