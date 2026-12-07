@@ -26,7 +26,7 @@ import { QuickRegister } from "./quick-register";
 type Line = { book: PickerBook; quantity: number; unitPrice: string };
 
 const CHANNEL_KEY = "bo_order_channel";
-const sectionClass = "flex flex-col gap-3 rounded-xl border p-3 md:p-4";
+const sectionClass = "flex flex-col gap-3 card p-3 md:p-4";
 
 export function OrderEditor({ slug, members, myId, initialBooks, initialIsbn }: {
   slug: string;
@@ -222,7 +222,7 @@ export function OrderEditor({ slug, members, myId, initialBooks, initialIsbn }: 
         {lines.length > 0 && (
           <ul aria-label="주문 품목" className="flex flex-col gap-2">
             {lines.map((line) => (
-              <li key={line.book.id} className="flex flex-wrap items-end gap-2 rounded-lg border p-3">
+              <li key={line.book.id} className="flex flex-wrap items-end gap-2 rounded-lg border bg-card p-3">
                 <div className="min-w-0 basis-full md:basis-0 md:flex-1">
                   <p className="break-keep font-medium">{line.book.title}</p>
                   <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -230,7 +230,7 @@ export function OrderEditor({ slug, members, myId, initialBooks, initialIsbn }: 
                     <StockBadge onHand={line.book.onHand} available={line.book.available} safetyStock={line.book.safetyStock} />
                   </p>
                   {line.quantity > line.book.available && (
-                    <p className="text-sm text-orange-800">가용 {line.book.available} · 등록하면 입고대기</p>
+                    <p className="text-sm text-warn-foreground">가용 {line.book.available} · 등록하면 입고대기</p>
                   )}
                 </div>
                 <div className="flex items-center gap-1" role="group" aria-label={`${line.book.bookCode} 수량`}>

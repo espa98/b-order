@@ -125,7 +125,7 @@ export function ContentEditor({ slug, book: initialBook, initial, contentId, can
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-4">
-      <section aria-label="도서" className="flex flex-col gap-2 rounded-xl border p-3">
+      <section aria-label="도서" className="flex flex-col gap-2 card p-3">
         {book ? (
           <div className="flex flex-wrap items-center gap-3">
             <Cover src={book.coverUrl} className="h-16 w-11" />
@@ -176,7 +176,7 @@ export function ContentEditor({ slug, book: initialBook, initial, contentId, can
         <span className="text-sm text-muted-foreground">남은 AI {left}회</span>
       </div>
       {error && (
-        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm text-orange-900">
+        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-warn-border bg-warn/50 p-3 text-sm text-warn-foreground">
           <span>{error.message}</span>
           {error.limit && isOwner && <Link href={`/s/${slug}/settings/billing`} className="inline-flex min-h-11 items-center underline">요금제 보기</Link>}
         </div>
@@ -186,7 +186,7 @@ export function ContentEditor({ slug, book: initialBook, initial, contentId, can
       {options.length > 0 && (
         <ul aria-label="POP 시안" className="flex flex-col gap-2">
           {options.map((option, i) => (
-            <li key={i} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
+            <li key={i} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3">
               <span className="min-w-0 break-keep">{option} <span className="text-xs text-muted-foreground">{option.length}자</span></span>
               <Button
                 type="button"

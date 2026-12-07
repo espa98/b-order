@@ -12,7 +12,7 @@ export async function NoticeBanner() {
   if (error) console.error("공지 조회 실패", error.message);
   if (!data?.length) return null;
   return (
-    <section aria-label="공지" className="flex flex-col gap-1 bg-purple-100 px-4 py-2 text-sm text-purple-950">
+    <section aria-label="공지" className="flex flex-col gap-1 bg-notice px-4 py-2 text-sm text-notice-foreground">
       {data.map((notice) => (
         <p key={notice.id} className="break-words whitespace-pre-line">
           <strong>{notice.title}</strong> {notice.body}

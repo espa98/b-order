@@ -24,7 +24,7 @@ export function TransferRespond({ slug, transferId, fromName }: { slug: string; 
     });
 
   return (
-    <div role="region" aria-label="대표 양도 요청" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-950">
+    <div role="region" aria-label="대표 양도 요청" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warn-border bg-warn/50 px-3 py-2 text-sm text-warn-foreground">
       <p>{fromName} 대표가 대표 권한을 넘기려고 해요</p>
       <Button className="min-h-11" onClick={() => setOpen(true)}>확인하기</Button>
       {open && (

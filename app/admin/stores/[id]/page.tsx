@@ -149,7 +149,7 @@ export default async function AdminStorePage({ params }: { params: Promise<{ id:
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section aria-label={title} className="flex min-w-0 flex-col gap-2 rounded-xl border p-3">
+    <section aria-label={title} className="flex min-w-0 flex-col gap-2 card p-3">
       <h2 className="font-semibold">{title}</h2>
       {children}
     </section>

@@ -79,7 +79,7 @@ export function OrderActions(props: Props) {
       </Button>
     ),
     message: <Button key="message" variant="outline" className="min-h-11" onClick={() => setModal("message")}>수령 안내 문구</Button>,
-    cancel: <Button key="cancel" variant="outline" className="min-h-11 text-red-700" onClick={() => setModal("cancel")}>주문 취소</Button>,
+    cancel: <Button key="cancel" variant="outline" className="min-h-11 text-destructive" onClick={() => setModal("cancel")}>주문 취소</Button>,
     return: <Button key="return" variant="outline" className="min-h-11" disabled={props.returnable.every((b) => b.remaining === 0)} onClick={() => setModal("return")}>반품</Button>,
   };
 
@@ -207,7 +207,7 @@ function CancelDialog({ slug, orderId, reservedQty, onClose }: Props & { onClose
         <Field label={reason === "기타" ? "메모 (필수)" : "메모"} htmlFor="cancel-memo">
           <Input id="cancel-memo" value={memo} maxLength={400} onChange={(e) => setMemo(e.target.value)} />
         </Field>
-        <Button type="submit" className="min-h-11 bg-red-600 text-white hover:bg-red-700" disabled={pending || invalid}>취소 확정</Button>
+        <Button type="submit" className="min-h-11 bg-destructive text-white hover:bg-destructive/90" disabled={pending || invalid}>취소 확정</Button>
       </form>
     </Modal>
   );
@@ -253,7 +253,7 @@ function ReturnDialog({ slug, sale, returnable, onClose }: Props & { onClose: ()
     <Modal title="판매 반품" description="다시 팔 수 있는 책만 재입고 수량에 넣어 주세요." onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-3">
         {books.map((b) => (
-          <fieldset key={b.bookId} className="flex flex-col gap-2 rounded-lg border p-3">
+          <fieldset key={b.bookId} className="flex flex-col gap-2 rounded-lg border bg-card p-3">
             <legend className="px-1 text-sm"><BookCode code={b.bookCode} /> {b.title} (최대 {b.remaining}권)</legend>
             <div className="flex gap-2">
               <Field label="반품 수량" htmlFor={`ret-${b.bookId}`} className="flex-1">

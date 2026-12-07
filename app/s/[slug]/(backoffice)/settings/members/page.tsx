@@ -68,7 +68,7 @@ export default async function MembersPage({ params }: { params: Promise<{ slug: 
         {invitations.length === 0 ? (
           <EmptyState message="대기 중인 초대가 없어요" />
         ) : (
-          <ul aria-label="대기 중 초대 목록" className="divide-y rounded-lg border">
+          <ul aria-label="대기 중 초대 목록" className="divide-y rounded-lg border bg-card">
             {invitations.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
                 <span className="min-w-0 break-all">

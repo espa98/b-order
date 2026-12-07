@@ -28,14 +28,14 @@ export async function SetupChecklist({ storeId, slug }: { storeId: string; slug:
   const done = items.filter((i) => i.done).length;
   if (done === items.length) return null;
   return (
-    <section aria-label="첫 설정" className="flex flex-col gap-1 rounded-xl border p-3">
+    <section aria-label="첫 설정" className="flex flex-col gap-1 card p-3">
       <h2 className="font-semibold">첫 설정 <span className="text-muted-foreground">{done}/{items.length}</span></h2>
       <ol className="divide-y text-sm">
         {items.map((item, i) => (
           <li key={item.label}>
             <Link href={item.href} className="flex min-h-11 items-center justify-between gap-2">
               <span>{i + 1}. {item.label}</span>
-              <span className={item.done ? "text-green-700" : "text-muted-foreground"}>{item.done ? "완료 ✓" : "하러 가기"}</span>
+              <span className={item.done ? "text-ok-foreground" : "text-muted-foreground"}>{item.done ? "완료 ✓" : "하러 가기"}</span>
             </Link>
           </li>
         ))}

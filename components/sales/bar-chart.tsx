@@ -13,7 +13,7 @@ export function BarChart({ label, points }: { label: string; points: { name: str
   const shown = active === undefined ? undefined : points[active];
 
   return (
-    <figure className="flex flex-col gap-1 rounded-lg border p-3">
+    <figure className="flex flex-col gap-1 rounded-lg border bg-card p-3">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
         <span className="font-medium">{label}</span>
         <span className="text-muted-foreground" aria-live="polite">

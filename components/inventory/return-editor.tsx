@@ -98,7 +98,7 @@ export function ReturnEditor({ slug, supplier, items, today, initialMovement }: 
       </div>
       <ul aria-label="반품 품목" className="flex flex-col gap-2">
         {items.map((item) => (
-          <li key={item.movementId} className="flex flex-wrap items-end justify-between gap-2 rounded-lg border p-3">
+          <li key={item.movementId} className="flex flex-wrap items-end justify-between gap-2 rounded-lg border bg-card p-3">
             <label className="flex min-h-11 min-w-0 items-center gap-3">
               <input type="checkbox" className="size-5 shrink-0" checked={checked.has(item.movementId)} onChange={() => toggle(item.movementId)} />
               <span className="min-w-0">

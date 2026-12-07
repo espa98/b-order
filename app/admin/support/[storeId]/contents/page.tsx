@@ -20,7 +20,7 @@ export default async function SupportContentsPage({ params }: { params: Promise<
       {contents.length === 0 ? <EmptyState message="콘텐츠가 없어요" /> : (
         <ul aria-label="콘텐츠 목록" className="flex flex-col gap-2">
           {contents.map((c) => (
-            <li key={c.id} className="rounded-xl border p-3 text-sm">
+            <li key={c.id} className="card p-3 text-sm">
               <p className="font-semibold">{CHANNELS[c.channel].label} · {c.books?.title} · {formatDay(c.updated_at)}</p>
               <p className="break-words whitespace-pre-line">{c.body}</p>
             </li>

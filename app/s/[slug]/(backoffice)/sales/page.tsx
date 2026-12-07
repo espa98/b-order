@@ -80,7 +80,7 @@ export default async function SalesPage({ params, searchParams }: {
 
       <dl aria-label="합계" className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {cards.map(([label, value]) => (
-          <div key={label} className="flex flex-col gap-1 rounded-xl border p-3">
+          <div key={label} className="flex flex-col gap-1 card p-3">
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="text-lg font-bold break-words">{value}</dd>
           </div>

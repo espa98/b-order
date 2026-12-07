@@ -30,7 +30,7 @@ export default async function AdminUsagePage() {
       <PageTitle>사용량 (이번 달)</PageTitle>
       <ul aria-label="플랫폼 합계" className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {cards.map(([label, value]) => (
-          <li key={label} className="flex flex-col gap-1 rounded-xl border p-3">
+          <li key={label} className="flex flex-col gap-1 card p-3">
             <span className="text-sm text-muted-foreground">{label}</span>
             <strong className="text-2xl break-words">{n(value)}</strong>
           </li>

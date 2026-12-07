@@ -25,7 +25,7 @@ export function AssigneeSelect({ slug, orderId, members, value }: {
         key={value}
         defaultValue={value}
         disabled={pending}
-        className="min-h-11 rounded-lg border bg-background px-2 text-base"
+        className="min-h-11 rounded-lg border bg-card px-2 text-base"
         onChange={(e) => {
           const next = e.target.value;
           start(async () => {

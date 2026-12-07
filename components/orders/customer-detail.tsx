@@ -71,7 +71,7 @@ export function MergeButton({ slug, current }: { slug: string; current: { id: st
               <p className="text-sm">다른 고객의 주문과 입고 안내가 남길 고객에게 옮겨집니다.</p>
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" className="min-h-11" onClick={close}>취소</Button>
-                <Button type="button" className="min-h-11 bg-red-600 text-white hover:bg-red-700" disabled={pending} onClick={merge}>병합하기</Button>
+                <Button type="button" className="min-h-11 bg-destructive text-white hover:bg-destructive/90" disabled={pending} onClick={merge}>병합하기</Button>
               </div>
             </>
           )}

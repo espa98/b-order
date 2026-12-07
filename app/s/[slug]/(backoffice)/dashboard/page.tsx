@@ -1,13 +1,16 @@
 // B-01 대시보드 (F-STORE-01). 숫자는 O-01·R-01과 같은 함수·조건이라 [전체 보기] 건수와 일치한다.
 import Link from "next/link";
 import { BookCode } from "@/components/book-code";
+import { Chip } from "@/components/chip";
 import { PageTitle } from "@/components/backoffice/pages";
 import { SetupChecklist } from "@/components/setup-checklist";
 import { formatDay, linkClass, seoulToday } from "@/components/inventory/ui";
 import { StockBadge } from "@/components/stock-badge";
+import { Button } from "@/components/ui/button";
 import { TransferBanner } from "@/components/transfer-banner";
 import { formatWon } from "@/lib/format";
 import { STATUS_LABELS, type OrderStatusValue } from "@/lib/orders/labels";
+import { bookSummary, readyDayCount } from "@/lib/orders/message";
 import { applyOrderFilter, type OrderFilter } from "@/lib/orders/list-filter";
 import { currentUserId } from "@/lib/orders/queries";
 import { periodRange } from "@/lib/sales/period";
@@ -48,7 +51,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ slug
     salesSummary(store.id, month.from, month.to),
     salesSummary(store.id, week.from, week.to),
     supabase.rpc("search_orders", { p_store: store.id, p_query: "" })
-      .select("id, order_no, ready_at, customers(name)")
+      .select("id, order_no, ready_at, customers(name), order_items(quantity, books(title, book_code))")
       .eq("status", "ready").eq("is_overdue", true).order("ready_at").limit(LIMIT).then(unwrap),
     books().eq("is_low_stock", true).order("available_qty").order("book_code").limit(LIMIT),
     books().lt("negative_since", new Date(Date.now() - 7 * 86_400_000).toISOString()).order("negative_since").limit(LIMIT),
@@ -75,7 +78,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ slug
       <ul aria-label="요약" className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {numbers.map((n) => (
           <li key={n.label}>
-            <Link href={n.href} className={`flex h-full min-h-20 flex-col gap-1 rounded-xl border p-3 ${n.alert ? "border-red-300" : ""}`}>
+            <Link href={n.href} className={`flex h-full min-h-20 flex-col gap-1 card p-3 ${n.alert ? "border-danger-border" : ""}`}>
               <span className="text-sm text-muted-foreground">{n.label}</span>
               <strong className="text-2xl break-words">{n.value}</strong>
               {n.sub && <span className="text-xs text-muted-foreground">{n.sub}</span>}
@@ -93,8 +96,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ slug
       <div className="grid gap-3 lg:grid-cols-2">
         <ListCard title="보관 초과 주문" total={overdueCount} href={`${base}/orders?status=ready&overdue=1`} empty="보관 기간이 지난 주문이 없어요">
           {overdue.map((o) => (
-            <Row key={o.id} href={`${base}/orders/${o.id}`} end={o.ready_at ? `${formatDay(o.ready_at)} 수령가능` : ""}>
-              <span className="font-mono">{o.order_no}</span> {o.customers?.name}
+            <Row key={o.id} href={`${base}/orders/${o.id}`} end={o.ready_at && <Chip className="bg-danger text-danger-foreground">{readyDayCount(o.ready_at, today)}일째</Chip>}>
+              <span className="block font-mono">{o.order_no}</span>
+              <span className="block truncate text-muted-foreground">{[o.customers?.name, orderBooks(o.order_items)].filter(Boolean).join(" · ")}</span>
             </Row>
           ))}
         </ListCard>
@@ -113,11 +117,21 @@ export default async function DashboardPage({ params }: { params: Promise<{ slug
           ))}
         </ListCard>
         {returns && (
-          <ListCard title="반품 처리 대기" total={returns.length} href={`${base}/supplier-returns`} empty="반품 처리 대기 건이 없어요">
-            {returns.slice(0, LIMIT).map((r) => (
-              <Row key={r.movementId} href={`${base}/supplier-returns`} end={`${r.supplierName} · ${r.qty}권`}>
-                <BookCode code={r.bookCode} variantLabel={r.variantLabel} /> {r.title}
-              </Row>
+          <ListCard title="반품 처리 대기" badge={<Chip className="bg-notice text-notice-foreground">대표 전용</Chip>} total={returns.length} href={`${base}/supplier-returns`} empty="반품 처리 대기 건이 없어요">
+            {supplierGroups(returns).slice(0, LIMIT).map((g) => (
+              <li key={g.supplierId} className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2">
+                <span className="min-w-0">
+                  <span className="block font-medium">{g.supplierName}</span>
+                  <span className="block truncate text-muted-foreground">
+                    {g.items.length > 1 ? `${g.items[0].title} 외 ${g.items.length - 1}건` : g.items[0].title} · 총 {g.qty.toLocaleString("ko-KR")}권
+                  </span>
+                </span>
+                {context.writable && (
+                  <Button asChild variant="outline" className="min-h-11">
+                    <Link href={`${base}/supplier-returns/new?supplier=${g.supplierId}`}>반품 전표 만들기</Link>
+                  </Button>
+                )}
+              </li>
             ))}
           </ListCard>
         )}
@@ -126,14 +140,37 @@ export default async function DashboardPage({ params }: { params: Promise<{ slug
   );
 }
 
-function ListCard({ title, total, href, empty, children }: {
-  title: string; total: number; href: string; empty: string; children: React.ReactNode;
+type OrderBookRow = { quantity: number; books: { title: string; book_code: string } | null };
+
+/** O-01과 같은 "첫 도서명 외 n권" (도서 코드 순) */
+function orderBooks(items: OrderBookRow[]) {
+  const sorted = [...items].sort((a, b) => (a.books?.book_code ?? "").localeCompare(b.books?.book_code ?? ""));
+  return bookSummary(sorted.map((i) => i.books?.title ?? ""), sorted.reduce((sum, i) => sum + i.quantity, 0));
+}
+
+/** K-08 "반품 처리 대기"와 같은 매입처별 묶음 (먼저 조정된 매입처부터) */
+function supplierGroups<T extends { supplierId: string; supplierName: string; qty: number; title: string }>(items: T[]) {
+  const groups = new Map<string, { supplierId: string; supplierName: string; qty: number; items: T[] }>();
+  for (const item of items) {
+    const group = groups.get(item.supplierId) ?? { supplierId: item.supplierId, supplierName: item.supplierName, qty: 0, items: [] };
+    group.qty += item.qty;
+    group.items.push(item);
+    groups.set(item.supplierId, group);
+  }
+  return [...groups.values()];
+}
+
+function ListCard({ title, badge, total, href, empty, children }: {
+  title: string; badge?: React.ReactNode; total: number; href: string; empty: string; children: React.ReactNode;
 }) {
   return (
-    <section aria-label={title} className="flex min-w-0 flex-col gap-1 rounded-xl border p-3">
+    <section aria-label={title} className="flex min-w-0 flex-col gap-1 card p-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-semibold">{title} {total > 0 && <span className="text-muted-foreground">{total}</span>}</h2>
-        <Link href={href} className={`${linkClass} shrink-0 text-sm`}>전체 보기</Link>
+        <span className="flex shrink-0 items-center gap-2">
+          {badge}
+          <Link href={href} className={`${linkClass} text-sm`}>전체 보기</Link>
+        </span>
       </div>
       {total === 0 ? <p className="py-2 text-sm text-muted-foreground">{empty}</p> : <ul className="divide-y text-sm">{children}</ul>}
     </section>

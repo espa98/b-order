@@ -171,7 +171,7 @@ export function ReceiptEditor({ slug, storeName, suppliers: initialSuppliers, to
       {lines.length > 0 && (
         <ul aria-label="입고 품목" className="flex flex-col gap-2">
           {lines.map((line) => (
-            <li key={line.book.id} className="grid grid-cols-2 items-end gap-2 rounded-lg border p-3 md:grid-cols-[1fr_5rem_8rem_auto]">
+            <li key={line.book.id} className="grid grid-cols-2 items-end gap-2 rounded-lg border bg-card p-3 md:grid-cols-[1fr_5rem_8rem_auto]">
               <div className="col-span-2 min-w-0 md:col-span-1">
                 <BookCode code={line.book.bookCode} variantLabel={line.book.variantLabel} />
                 <p className="break-keep">{line.book.title}</p>

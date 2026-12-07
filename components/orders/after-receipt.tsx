@@ -67,7 +67,7 @@ export function AfterReceipt({ slug, storeName, candidates, watches, onClose }: 
       <ul aria-label="기다리는 주문" className="flex flex-col gap-2">
         {orders.map((o) => (
           <li key={o.orderId}>
-            <label className="flex min-h-11 items-start gap-3 rounded-lg border p-2 text-sm">
+            <label className="flex min-h-11 items-start gap-3 rounded-lg border bg-card p-2 text-sm">
               <input
                 type="checkbox"
                 className="mt-0.5 size-5 shrink-0"

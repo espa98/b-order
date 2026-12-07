@@ -27,7 +27,7 @@ export default async function BackofficeLayout({
     <div className="flex min-h-dvh">
       <Sidebar storeName={store.name} items={items} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex flex-wrap items-center gap-2 border-b px-4 py-2">
+        <header className="flex flex-wrap items-center gap-2 border-b bg-card px-4 py-2 md:px-7 md:py-2.5">
           <p className="w-full truncate text-sm font-bold md:w-auto lg:hidden">{store.name}</p>
           <QuickSearch slug={store.slug} className="relative order-last w-full md:order-none md:w-auto md:flex-1" />
           <div className="ml-auto flex items-center gap-2">
@@ -44,7 +44,7 @@ export default async function BackofficeLayout({
         {await NoticeBanner()}
         {role === "owner" && (await UsageBanner({ storeId: store.id, slug: store.slug }))}
         {status === "past_due" && (
-          <p role="status" className="bg-orange-100 px-4 py-2 text-sm text-orange-900">
+          <p role="status" className="bg-warn px-4 py-2 text-sm text-warn-foreground">
             {pastDueText(billing?.grace_until ?? null)}
             {role === "owner" ? (
               <> <Link href={`${base}/settings/billing`} className="font-semibold underline">결제 수단 변경</Link></>
@@ -55,10 +55,10 @@ export default async function BackofficeLayout({
           <p role="status" className="bg-muted px-4 py-2 text-sm">해지가 예약돼 있어요.{role === "owner" && <> <Link href={`${base}/settings/export`} className="font-semibold underline">내보내기·해지</Link></>}</p>
         )}
         {status === "read_only" && (
-          <p role="status" className="bg-red-100 px-4 py-2 text-sm text-red-900">읽기 전용 상태예요. 수령가능 주문의 완료만 할 수 있어요.{role === "owner" && <> <Link href={`${base}/settings/billing`} className="font-semibold underline">결제하기</Link></>}</p>
+          <p role="status" className="bg-danger px-4 py-2 text-sm text-danger-foreground">읽기 전용 상태예요. 수령가능 주문의 완료만 할 수 있어요.{role === "owner" && <> <Link href={`${base}/settings/billing`} className="font-semibold underline">결제하기</Link></>}</p>
         )}
 
-        <main className="flex-1 p-4 pb-20 md:pb-4">{children}</main>
+        <main className="flex-1 p-4 pb-20 md:p-7">{children}</main>
       </div>
       <BottomTabs items={items} />
     </div>

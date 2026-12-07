@@ -126,7 +126,7 @@ export function BookForm({ slug, suppliers, initialIsbn = "", onCreated }: {
       )}
 
       {same.length > 0 && (
-        <section aria-label="같은 ISBN 안내" className="flex flex-col gap-2 rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm text-orange-900">
+        <section aria-label="같은 ISBN 안내" className="flex flex-col gap-2 rounded-lg border border-warn-border bg-warn/50 p-3 text-sm text-warn-foreground">
           <p className="font-medium">이 ISBN으로 등록된 도서가 {same.length}건 있어요</p>
           <ul>
             {same.map((b) => (

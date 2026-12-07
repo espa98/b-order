@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { orderActions } from "./labels";
-import { pickupMessage } from "./message";
+import { pickupMessage, readyDayCount } from "./message";
 import { classifyQuick } from "./quick-search";
 
 describe("상태 버튼 (F-ORD-03)", () => {
@@ -29,4 +29,15 @@ it("빠른 검색어 판별", () => {
   expect(classifyQuick("979-11-000000-11").kind).toBe("isbn");
   expect(classifyQuick("1234").kind).toBe("phone4");
   expect(classifyQuick("홍길동").kind).toBe("text");
+});
+
+describe("보관 초과 n일째 (B-01)", () => {
+  it("수령가능이 된 날을 1일째로 센다", () => {
+    expect(readyDayCount("2026-12-03T05:00:00Z", "2026-12-03")).toBe(1);
+    expect(readyDayCount("2026-11-18T05:00:00Z", "2026-12-03")).toBe(16);
+  });
+  it("서울 날짜 기준: UTC로는 전날 밤이어도 서울은 다음 날", () => {
+    // 2026-12-02 16:00 UTC = 2026-12-03 01:00 KST
+    expect(readyDayCount("2026-12-02T16:00:00Z", "2026-12-03")).toBe(1);
+  });
 });

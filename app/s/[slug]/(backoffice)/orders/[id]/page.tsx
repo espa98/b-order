@@ -18,7 +18,7 @@ import { requireStoreContext } from "@/lib/store/context";
 import { memberNames } from "@/lib/store/member-names";
 import { createClient } from "@/lib/supabase/server";
 
-const cardClass = "flex flex-col gap-3 rounded-xl border p-3 md:p-4";
+const cardClass = "flex flex-col gap-3 card p-3 md:p-4";
 
 export default async function OrderDetailPage({ params }: { params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params;
@@ -86,8 +86,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ sl
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-bold">{order.order_no}</h1>
           <OrderStatus status={order.status} />
-          {overdue && <Chip className="bg-red-100 text-red-800">보관 초과</Chip>}
-          {order.status === "completed" && returns.length > 0 && <Chip className="bg-purple-100 text-purple-800">부분 반품</Chip>}
+          {overdue && <Chip className="bg-danger text-danger-foreground">보관 초과</Chip>}
+          {order.status === "completed" && returns.length > 0 && <Chip className="bg-notice text-notice-foreground">부분 반품</Chip>}
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           <span>{formatDateTime(order.created_at)} 등록 · 경로 {CHANNEL_LABELS[order.channel]}</span>
@@ -112,14 +112,14 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ sl
           returnable={sale.data ? returnable : []}
         />
         {order.status === "awaiting_stock" && !fullyReserved && (
-          <p role="status" className="rounded-lg bg-orange-100 p-3 text-sm text-orange-900">
+          <p role="status" className="rounded-lg bg-warn p-3 text-sm text-warn-foreground">
             {reservedQty}권은 예약됐고 {totalQty - reservedQty}권이 아직 부족해요. 전량 예약돼야 수령가능으로 바꿀 수 있어요.
           </p>
         )}
       </header>
 
       {order.customers && (
-        <section aria-label="고객" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3">
+        <section aria-label="고객" className="flex flex-wrap items-center justify-between gap-2 card p-3">
           <div className="text-sm">
             <p className="font-medium">{order.customers.name}</p>
             {order.customers.phone && <MaskedPhone phone={order.customers.phone} full />}
@@ -152,11 +152,11 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ sl
                     <span>{item.quantity}권</span>
                     <span>{formatWon(item.unit_price)}</span>
                     {open && (
-                      <Chip className={item.reserved_qty >= item.quantity ? "bg-green-100 text-green-800" : "bg-orange-100 text-orange-800"}>
+                      <Chip className={item.reserved_qty >= item.quantity ? "bg-ok text-ok-foreground" : "bg-warn text-warn-foreground"}>
                         예약 {item.reserved_qty}/{item.quantity}
                       </Chip>
                     )}
-                    {returnedQty(item.book_id) > 0 && <Chip className="bg-purple-100 text-purple-800">반품 {returnedQty(item.book_id)}권</Chip>}
+                    {returnedQty(item.book_id) > 0 && <Chip className="bg-notice text-notice-foreground">반품 {returnedQty(item.book_id)}권</Chip>}
                   </p>
                 </div>
                 {editable ? (
