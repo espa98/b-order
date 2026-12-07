@@ -12,7 +12,7 @@ import { unwrap } from "@/lib/stock/queries";
 import { requireStoreContext } from "@/lib/store/context";
 import { createClient } from "@/lib/supabase/server";
 
-const cardClass = "flex flex-col gap-3 rounded-xl border p-3 md:p-4";
+const cardClass = "flex flex-col gap-3 card p-3 md:p-4";
 
 export default async function CustomerDetailPage({ params }: { params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params;

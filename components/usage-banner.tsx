@@ -12,7 +12,7 @@ export async function UsageBanner({ storeId, slug }: { storeId: string; slug: st
   });
   if (!near.length) return null;
   return (
-    <p role="status" aria-label="한도 안내" className="flex flex-wrap items-center gap-x-2 bg-orange-100 px-4 py-1 text-sm text-orange-900">
+    <p role="status" aria-label="한도 안내" className="flex flex-wrap items-center gap-x-2 bg-warn px-4 py-1 text-sm text-warn-foreground">
       <span>{near.map((x) => `${x.label} 한도의 80%를 넘었어요 (${x.used.toLocaleString("ko-KR")}/${x.max.toLocaleString("ko-KR")})`).join(" · ")}</span>
       <Link href={`/s/${slug}/settings/billing`} className="inline-flex min-h-11 items-center underline">요금제 보기</Link>
     </p>

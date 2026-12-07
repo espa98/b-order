@@ -38,7 +38,7 @@ function UsageBar({ label, used, max, note }: { label: string; used: number; max
         <span className={over ? "font-semibold text-destructive" : ""}>{text}</span>
       </p>
       <div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-valuetext={text} className="h-2 overflow-hidden rounded-full bg-muted">
-        <div className={`h-full ${over ? "bg-red-600" : "bg-primary"}`} style={{ width: `${value}%` }} />
+        <div className={`h-full ${over ? "bg-destructive" : "bg-primary"}`} style={{ width: `${value}%` }} />
       </div>
       {note && <p className="text-xs text-muted-foreground">{note}</p>}
     </div>
@@ -66,19 +66,19 @@ export default async function BillingPage({ params }: { params: Promise<{ slug: 
   return (
     <div className="flex max-w-2xl flex-col gap-4">
       <PageTitle>요금제·사용량·결제</PageTitle>
-      <section aria-label="현재 요금제" className="flex flex-col gap-1 rounded-xl border p-3">
+      <section aria-label="현재 요금제" className="flex flex-col gap-1 card p-3">
         <h2 className="font-semibold">현재 요금제: {planName}</h2>
         <p className="text-sm">{statusText(status, trialEndsAt)}</p>
         <p className="text-sm text-muted-foreground">{price(monthly)}</p>
-        {status === "past_due" && <p role="status" className="text-sm text-orange-900">{pastDueText(subscription?.grace_until ?? null)}</p>}
-        {status === "read_only" && <p role="status" className="text-sm text-red-900">읽기 전용이에요. 결제하면 바로 다시 쓸 수 있어요.</p>}
+        {status === "past_due" && <p role="status" className="text-sm text-warn-foreground">{pastDueText(subscription?.grace_until ?? null)}</p>}
+        {status === "read_only" && <p role="status" className="text-sm text-danger-foreground">읽기 전용이에요. 결제하면 바로 다시 쓸 수 있어요.</p>}
         {subscription?.current_period_end && status !== "trial" && (
           <p className="text-sm text-muted-foreground">{formatDay(subscription.current_period_end)}까지 이용</p>
         )}
         {subscription?.canceled_at && <p className="text-sm">해지가 예약돼 있어요. (내보내기·해지 화면에서 취소할 수 있어요)</p>}
       </section>
 
-      <section aria-label="사용량" className="flex flex-col gap-3 rounded-xl border p-3">
+      <section aria-label="사용량" className="flex flex-col gap-3 card p-3">
         <h2 className="font-semibold">사용량</h2>
         <UsageBar label="계정 수" used={usage.members + usage.pendingInvites} max={usage.maxMembers}
           note={usage.pendingInvites ? `멤버 ${usage.members} + 대기 중 초대 ${usage.pendingInvites}` : undefined} />
@@ -115,7 +115,7 @@ export default async function BillingPage({ params }: { params: Promise<{ slug: 
         )}
       </section>
 
-      <section aria-label="사업자 정보" className="flex flex-col gap-2 rounded-xl border p-3">
+      <section aria-label="사업자 정보" className="flex flex-col gap-2 card p-3">
         <h2 className="font-semibold">사업자 정보</h2>
         <p className="text-sm text-muted-foreground">
           {business ? "결제 수단을 등록하고 유료로 전환할 수 있어요." : "유료로 전환하려면 먼저 저장해 주세요. 체험 중에는 입력하지 않아도 모든 기능을 쓸 수 있어요."}
@@ -127,11 +127,11 @@ export default async function BillingPage({ params }: { params: Promise<{ slug: 
         />
       </section>
 
-      <section aria-label="결제 수단" className="flex flex-col gap-2 rounded-xl border p-3">
+      <section aria-label="결제 수단" className="flex flex-col gap-2 card p-3">
         <h2 className="font-semibold">결제 수단</h2>
         <p className="text-sm">{subscription?.payment_method_label ?? "등록한 결제 수단이 없어요."}</p>
         <PaymentMethodButtons slug={store.slug} provider={provider?.id ?? null} owes={owes && !!subscription?.payment_method_label} businessReady={!!business} />
-        {!business && <p role="status" className="text-sm text-orange-900">결제 수단을 등록하려면 위의 사업자 정보를 먼저 저장해 주세요.</p>}
+        {!business && <p role="status" className="text-sm text-warn-foreground">결제 수단을 등록하려면 위의 사업자 정보를 먼저 저장해 주세요.</p>}
         <p className="text-xs text-muted-foreground">체험이 끝나는 날 등록한 결제 수단으로 첫 결제가 돼요. 결제 수단이 없으면 결제 실패와 같이 처리돼요.</p>
       </section>
 

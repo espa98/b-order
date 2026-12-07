@@ -90,7 +90,7 @@ export default async function OrdersPage({ params, searchParams }: {
       overdue: !!o.is_overdue,
     };
   });
-  const overdueChip = <Chip className="bg-red-100 text-red-800">보관 초과</Chip>;
+  const overdueChip = <Chip className="bg-danger text-danger-foreground">보관 초과</Chip>;
 
   return (
     <div className="flex flex-col gap-3">
@@ -151,7 +151,7 @@ export default async function OrdersPage({ params, searchParams }: {
           <ul aria-label="주문 카드" className="flex flex-col gap-2 md:hidden">
             {rows.map((o) => (
               <li key={o.id}>
-                <Link href={`${base}/orders/${o.id}`} className="flex flex-col gap-1 rounded-lg border p-3 text-sm">
+                <Link href={`${base}/orders/${o.id}`} className="flex flex-col gap-1 rounded-lg border bg-card p-3 text-sm">
                   <span className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono">{o.orderNo}</span>
                     <span className="flex gap-1">{o.overdue && overdueChip}<OrderStatus status={o.status} /></span>

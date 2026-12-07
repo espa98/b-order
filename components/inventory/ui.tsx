@@ -2,8 +2,8 @@
 import { cn } from "@/lib/utils";
 
 export const selectClass =
-  "min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-base focus-visible:ring-3 focus-visible:ring-ring/50";
-export const linkClass = "inline-flex min-h-11 items-center underline";
+  "min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-2 text-base focus-visible:ring-3 focus-visible:ring-ring/50";
+export const linkClass = "inline-flex min-h-11 items-center text-link underline";
 export const chipLinkClass = (active: boolean) =>
   cn("inline-flex min-h-11 items-center rounded-full border px-4 text-sm whitespace-nowrap",
     active && "bg-primary text-primary-foreground");
@@ -22,9 +22,9 @@ export function Field({ label, htmlFor, children, className }: {
 /** 좁은 화면에서는 표 안에서만 가로로 넘긴다 */
 export function Table({ head, label, children }: { head: string[]; label: string; children: React.ReactNode }) {
   return (
-    <div className="w-full overflow-x-auto rounded-lg border">
+    <div className="card w-full overflow-x-auto">
       <table aria-label={label} className="w-full text-sm whitespace-nowrap [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2">
-        <thead className="bg-muted text-left">
+        <thead className="bg-muted/60 text-left text-muted-foreground">
           <tr>{head.map((h) => <th key={h} scope="col" className="font-medium">{h}</th>)}</tr>
         </thead>
         <tbody className="divide-y">{children}</tbody>

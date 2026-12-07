@@ -38,7 +38,7 @@ export default async function SupportOverviewPage({ params }: { params: Promise<
       <PageTitle>개요</PageTitle>
       <ul aria-label="요약" className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {items.map(([label, value]) => (
-          <li key={label} className="flex flex-col gap-1 rounded-xl border p-3">
+          <li key={label} className="flex flex-col gap-1 card p-3">
             <span className="text-sm text-muted-foreground">{label}</span>
             <strong className="text-xl break-words">{value}</strong>
           </li>

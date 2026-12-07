@@ -50,7 +50,7 @@ export default async function Home() {
           <h2 id="plans" className="text-lg font-bold">요금제</h2>
           <ul className="grid gap-3 sm:grid-cols-2">
             {plans.map((p) => (
-              <li key={p.id} className="flex flex-col gap-1 rounded-xl border p-4">
+              <li key={p.id} className="flex flex-col gap-1 card p-4">
                 <h3 className="font-semibold">{p.name}</h3>
                 {/* 가격은 정해지기 전(0원)에는 숫자를 보이지 않는다 (Q-04) */}
                 <p className="text-xl font-bold">{p.monthly_price > 0 ? `월 ${formatWon(p.monthly_price)}` : "가격 추후 안내"}</p>

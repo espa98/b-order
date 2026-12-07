@@ -2,9 +2,9 @@ import { Chip } from "@/components/chip";
 import { stockState } from "@/lib/format";
 
 const tones = {
-  ok: "bg-gray-100 text-gray-700",
-  low: "bg-orange-100 text-orange-800",
-  none: "bg-red-100 text-red-800",
+  ok: "bg-neutral text-neutral-foreground",
+  low: "bg-warn text-warn-foreground",
+  none: "bg-danger text-danger-foreground",
 };
 
 export function StockBadge({ onHand, available, safetyStock }: { onHand: number; available: number; safetyStock: number }) {

@@ -81,7 +81,7 @@ export function StoreForm({ today }: { today: string }) {
     return (
       <div className="flex flex-col gap-3">
         <h2 className="font-semibold">3. 확인</h2>
-        <dl className="flex flex-col gap-1 rounded-xl border p-3 text-sm">
+        <dl className="flex flex-col gap-1 card p-3 text-sm">
           {rows.map(([label, value]) => (
             <div key={label} className="flex flex-wrap justify-between gap-x-3">
               <dt className="text-muted-foreground">{label}</dt>
@@ -117,7 +117,7 @@ export function StoreForm({ today }: { today: string }) {
       />
       {status && (
         <div role="status" aria-label="주소 확인" className="text-sm">
-          {status.available ? <span className="text-green-700">사용 가능 ✓</span> : <span className="text-destructive">{SLUG_MESSAGES[status.reason ?? "TAKEN"]}</span>}
+          {status.available ? <span className="text-ok-foreground">사용 가능 ✓</span> : <span className="text-destructive">{SLUG_MESSAGES[status.reason ?? "TAKEN"]}</span>}
           {status.suggestions.length > 0 && (
             <span className="ml-2 inline-flex flex-wrap gap-2">
               {status.suggestions.map((s) => (

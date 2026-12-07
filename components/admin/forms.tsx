@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { pilotStoreSchema, type PilotStoreValues, type StoreAction } from "@/lib/admin/schemas";
 
-const areaClass = "min-h-24 w-full rounded-lg border border-input bg-background p-2 text-base focus-visible:ring-3 focus-visible:ring-ring/50";
+const areaClass = "min-h-24 w-full rounded-lg border border-input bg-card p-2 text-base focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /** 실패는 폼 아래에, 성공은 토스트로. 경고는 남겨 둔다. */
 function usePlatformAction() {
@@ -33,7 +33,7 @@ function usePlatformAction() {
   const feedback = result && (
     <>
       {!result.ok && <FormMessage error={result.error} />}
-      {result.ok && result.warning && <p role="status" className="text-sm text-orange-800">{result.warning}</p>}
+      {result.ok && result.warning && <p role="status" className="text-sm text-warn-foreground">{result.warning}</p>}
     </>
   );
   return { pending, run, feedback, reset: () => setResult(undefined) };
@@ -256,7 +256,7 @@ export function PlanLimitForm({ plan }: {
       method="post"
       noValidate
       aria-label={`${plan.name} 한도`}
-      className="flex flex-col gap-2 rounded-xl border p-3"
+      className="flex flex-col gap-2 card p-3"
       onSubmit={submit((f) => run(() => savePlanLimits({ ...values(f), plan: plan.id })))}
     >
       <h3 className="font-semibold">{plan.name}</h3>

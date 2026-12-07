@@ -12,7 +12,7 @@ const ITEMS = [
 export function AdminNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="콘솔 메뉴" className="flex shrink-0 flex-wrap gap-1 border-b bg-sidebar p-2 md:w-44 md:flex-col md:flex-nowrap md:border-r md:border-b-0">
+    <nav aria-label="콘솔 메뉴" className="flex shrink-0 flex-wrap gap-1 border-b border-sidebar-border bg-sidebar p-2 text-sidebar-foreground md:w-44 md:flex-col md:flex-nowrap md:border-r md:border-b-0">
       {ITEMS.map(([label, href]) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
@@ -20,7 +20,7 @@ export function AdminNav() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={cn("flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm md:justify-start", active ? "bg-sidebar-accent font-semibold" : "hover:bg-sidebar-accent")}
+            className={cn("flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm md:justify-start", active ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground")}
           >
             {label}
           </Link>

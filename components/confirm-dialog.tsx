@@ -32,7 +32,7 @@ export function ConfirmDialog({
               <Button variant="outline" className="min-h-11 min-w-20">취소</Button>
             </AlertDialog.Cancel>
             <AlertDialog.Action asChild>
-              <Button className={danger ? "min-h-11 min-w-20 bg-red-600 text-white hover:bg-red-700" : "min-h-11 min-w-20"} onClick={onConfirm}>
+              <Button className={danger ? "min-h-11 min-w-20 bg-destructive text-white hover:bg-destructive/90" : "min-h-11 min-w-20"} onClick={onConfirm}>
                 {confirmLabel}
               </Button>
             </AlertDialog.Action>

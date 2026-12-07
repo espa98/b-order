@@ -132,7 +132,7 @@ function MemberSection({
           {storeBooks.map((b) => (
             <li
               key={b.id}
-              className={`flex flex-col gap-2 rounded-lg border p-3 ${b.bookCode === selectedCode ? "border-primary" : ""}`}
+              className={`flex flex-col gap-2 rounded-lg border bg-card p-3 ${b.bookCode === selectedCode ? "border-primary" : ""}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <BookCode code={b.bookCode} variantLabel={b.variantLabel} />

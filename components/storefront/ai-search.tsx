@@ -112,7 +112,7 @@ export function AiSearch({ slug, base, initialQuestion, siteKey }: {
       {loading && <p role="status">{stage === 0 ? "조건을 정리하는 중…" : "책을 찾는 중…"}</p>}
 
       {result && !result.ok && (
-        <div role="alert" className="flex flex-col gap-2 rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm text-orange-900">
+        <div role="alert" className="flex flex-col gap-2 rounded-lg border border-warn-border bg-warn/50 p-3 text-sm text-warn-foreground">
           <p>{result.message}</p>
           {asked && <div>{generalSearch}</div>}
         </div>
@@ -141,7 +141,7 @@ export function AiSearch({ slug, base, initialQuestion, siteKey }: {
             </>
           )}
           {result.books.length < MIN_CANDIDATES && (
-            <div className="flex flex-col gap-2 rounded-lg border p-3">
+            <div className="flex flex-col gap-2 rounded-lg border bg-card p-3">
               <p className="text-sm">조건을 조금 넓혀 볼까요?</p>
               <div className="flex flex-wrap gap-2">
                 {result.suggestions.map((s) => (

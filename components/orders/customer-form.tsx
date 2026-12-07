@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { customerSchema, EMPTY_CUSTOMER, type CustomerValues } from "@/lib/orders/schemas";
 
 export const textareaClass =
-  "w-full rounded-lg border border-input bg-background px-3 py-2 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+  "w-full rounded-lg border border-input bg-card px-3 py-2 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export function CustomerForm({ slug, customerId, values = EMPTY_CUSTOMER, genres = [], quick = false, onSaved, onDuplicate }: {
   slug: string;

@@ -18,6 +18,12 @@ export function pickupDeadline(readyAt: string, holdDays: number) {
   return new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" }).format(date);
 }
 
+/** 수령가능이 된 날을 1일째로 센 오늘의 날수 (서울 날짜 기준). today는 yyyy-MM-dd */
+export function readyDayCount(readyAt: string, today: string) {
+  const readyDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date(readyAt));
+  return Math.round((Date.parse(today) - Date.parse(readyDay)) / 86_400_000) + 1;
+}
+
 export function bookSummary(titles: string[], quantity: number) {
   if (titles.length === 0) return "";
   return quantity > 1 ? `${titles[0]} 외 ${quantity - 1}권` : titles[0];

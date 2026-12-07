@@ -25,7 +25,7 @@ function useBillingAction() {
   const feedback = result && (
     <>
       {!result.ok && <FormMessage error={result.error} />}
-      {result.ok && result.warning && <p role="status" className="text-sm text-orange-800">{result.warning}</p>}
+      {result.ok && result.warning && <p role="status" className="text-sm text-warn-foreground">{result.warning}</p>}
     </>
   );
   return { pending, run, feedback };
@@ -99,7 +99,7 @@ export function CancelPanel({ slug, scheduled, endText }: { slug: string; schedu
     <div className="flex max-w-sm flex-col gap-2">
       <FormField label="내 비밀번호" name="cancel-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       <ConfirmDialog
-        trigger={<Button className="min-h-11 self-start bg-red-600 text-white hover:bg-red-700" disabled={pending || !password}>해지하기</Button>}
+        trigger={<Button className="min-h-11 self-start bg-destructive text-white hover:bg-destructive/90" disabled={pending || !password}>해지하기</Button>}
         title="정말 해지할까요?"
         description={`${endText} 그 뒤 90일 동안 보관하고 삭제해요. 먼저 전체 데이터를 내보내 두세요.`}
         confirmLabel="해지"

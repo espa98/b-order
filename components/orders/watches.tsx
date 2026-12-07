@@ -58,7 +58,7 @@ export function WatchList({ slug, storeName, watches }: { slug: string; storeNam
       <h3 className="font-semibold">입고 안내 대상 {left.length}명</h3>
       <ul className="flex flex-col gap-2">
         {left.map((w) => (
-          <li key={w.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2 text-sm">
+          <li key={w.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-2 text-sm">
             <span>{w.customerName} {w.phone} · {w.title}</span>
             <span className="flex gap-2">
               <Button type="button" variant="outline" className="min-h-11" onClick={() => void copy(w)}>문구 복사</Button>

@@ -72,7 +72,7 @@ export async function RankingList({ front, kind, category }: { front: Storefront
         <form action={base} className="flex items-center gap-2">
           <input type="hidden" name="tab" value={kind} />
           <label htmlFor="ranking-category" className="text-sm">분야</label>
-          <select key={selected} id="ranking-category" name="category" defaultValue={selected} className="min-h-11 min-w-0 rounded-lg border bg-background px-2 text-base">
+          <select key={selected} id="ranking-category" name="category" defaultValue={selected} className="min-h-11 min-w-0 rounded-lg border bg-card px-2 text-base">
             <option value="all">전체</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
@@ -86,7 +86,7 @@ export async function RankingList({ front, kind, category }: { front: Storefront
       ) : (
         <>
           {ranking.stale && (
-            <p role="status" className="text-sm text-orange-800">
+            <p role="status" className="text-sm text-warn-foreground">
               새 순위를 불러오지 못해 {formatTime(ranking.fetchedAt)}에 갱신한 순위를 보여 드려요.
             </p>
           )}

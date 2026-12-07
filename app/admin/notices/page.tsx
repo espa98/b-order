@@ -23,7 +23,7 @@ export default async function AdminNoticesPage() {
       {notices.length === 0 ? <EmptyState message="아직 공지가 없어요" /> : (
         <ul aria-label="공지 목록" className="flex flex-col gap-2">
           {notices.map((notice) => (
-            <li key={notice.id} className="flex flex-wrap items-start justify-between gap-2 rounded-xl border p-3">
+            <li key={notice.id} className="flex flex-wrap items-start justify-between gap-2 card p-3">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold break-words">[{state(notice.starts_at, notice.ends_at)}] {notice.title}</p>
                 <p className="text-sm break-words whitespace-pre-line">{notice.body}</p>

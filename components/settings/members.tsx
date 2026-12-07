@@ -35,7 +35,7 @@ function useAdminAction({ inline = false } = {}) {
 
 /** 경고(다른 서점 소속, 메일 실패)와 한도 안내는 토스트가 사라져도 남긴다 */
 function Notice({ result, slug }: { result?: AdminResult; slug: string }) {
-  if (result?.ok && result.warning) return <p role="status" className="text-sm text-orange-800">{result.warning}</p>;
+  if (result?.ok && result.warning) return <p role="status" className="text-sm text-warn-foreground">{result.warning}</p>;
   if (result && !result.ok && result.limit) {
     return (
       <p className="text-sm text-destructive">

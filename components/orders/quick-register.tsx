@@ -44,7 +44,7 @@ export function QuickRegister({ slug, candidate, initialIsbn = "", onCreated, on
   }
 
   return (
-    <section aria-label="간이 도서 등록" className="flex flex-col gap-2 rounded-lg border p-3">
+    <section aria-label="간이 도서 등록" className="flex flex-col gap-2 rounded-lg border bg-card p-3">
       <p className="text-sm font-medium">서점에 없는 책이에요. 판매가만 넣고 등록할까요?</p>
       {candidate && (
         <p className="text-sm text-muted-foreground">

@@ -24,13 +24,13 @@ function useIsActive() {
   };
 }
 
-/** 태블릿(768px~)은 아이콘만, 넓은 화면(1024px~)은 이름까지 */
+/** 태블릿(768px~)은 아이콘만, 넓은 화면(1024px~)은 이름까지. 넓은 화면의 하위 메뉴는 아이콘 없이 들여 쓴다 */
 export function Sidebar({ storeName, items }: { storeName: string; items: NavItem[] }) {
   const isActive = useIsActive();
   return (
-    <aside className="sticky top-0 hidden h-dvh w-16 shrink-0 flex-col overflow-y-auto border-r bg-sidebar md:flex lg:w-52">
-      <p className="hidden truncate px-4 py-3 font-bold lg:block">{storeName}</p>
-      <nav aria-label="백오피스 메뉴" className="flex flex-col gap-1 p-2">
+    <aside className="sticky top-0 hidden h-dvh w-16 shrink-0 flex-col overflow-y-auto border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex lg:w-58">
+      <p className="hidden truncate px-5 pt-6 pb-4 font-heading text-lg font-bold lg:block">{storeName}</p>
+      <nav aria-label="백오피스 메뉴" className="flex flex-col gap-1 px-3 py-2">
         {items.map((item) => {
           const Icon = icons[item.icon];
           return (
@@ -41,10 +41,11 @@ export function Sidebar({ storeName, items }: { storeName: string; items: NavIte
               aria-current={isActive(item) ? "page" : undefined}
               className={cn(
                 "flex min-h-11 items-center justify-center gap-3 rounded-lg px-3 text-sm lg:justify-start",
-                isActive(item) ? "bg-sidebar-accent font-semibold" : "hover:bg-sidebar-accent",
+                item.sub && "lg:pl-11 lg:text-[0.8125rem]",
+                isActive(item) ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               )}
             >
-              <Icon aria-hidden className="size-5 shrink-0" />
+              <Icon aria-hidden className={cn("size-5 shrink-0", item.sub && "lg:hidden")} />
               <span className="sr-only lg:not-sr-only">{item.label}</span>
             </Link>
           );
@@ -64,7 +65,7 @@ export function BottomTabs({ items }: { items: NavItem[] }) {
   const tabClass = "flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs";
 
   return (
-    <nav aria-label="하단 메뉴" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-background md:hidden">
+    <nav aria-label="하단 메뉴" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-card md:hidden">
       {tabs.map((item) => {
         const Icon = icons[item.icon];
         return (

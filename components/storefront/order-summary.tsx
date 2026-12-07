@@ -59,7 +59,7 @@ export async function OrderSummary({ member, base }: { member: NonNullable<Store
             <Link
               href={href(card, true)}
               prefetch={false}
-              className={cn("flex min-h-16 flex-col gap-1 rounded-xl border p-3", card.filter.overdue && mine[i] > 0 && "border-red-300")}
+              className={cn("flex min-h-16 flex-col gap-1 card p-3", card.filter.overdue && mine[i] > 0 && "border-danger-border")}
             >
               <span className="text-sm">
                 {card.status && !card.filter.overdue ? <OrderStatus status={card.status} /> : card.label}
