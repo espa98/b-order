@@ -24,7 +24,7 @@ function useIsActive() {
   };
 }
 
-/** 태블릿(768px~)은 아이콘만, 넓은 화면(1024px~)은 이름까지. 넓은 화면의 하위 메뉴는 아이콘 없이 들여 쓴다 */
+/** 태블릿(768px~)은 아이콘만, 넓은 화면(1024px~)은 이름까지. 넓은 화면의 하위 메뉴는 아이콘을 둔 채 들여 쓴다 */
 export function Sidebar({ storeName, items }: { storeName: string; items: NavItem[] }) {
   const isActive = useIsActive();
   return (
@@ -41,11 +41,11 @@ export function Sidebar({ storeName, items }: { storeName: string; items: NavIte
               aria-current={isActive(item) ? "page" : undefined}
               className={cn(
                 "flex min-h-11 items-center justify-center gap-3 rounded-lg px-3 text-sm lg:justify-start",
-                item.sub && "lg:pl-11 lg:text-[0.8125rem]",
+                item.sub && "lg:pl-7",
                 isActive(item) ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
               )}
             >
-              <Icon aria-hidden className={cn("size-5 shrink-0", item.sub && "lg:hidden")} />
+              <Icon aria-hidden className="size-5 shrink-0" />
               <span className="sr-only lg:not-sr-only">{item.label}</span>
             </Link>
           );
