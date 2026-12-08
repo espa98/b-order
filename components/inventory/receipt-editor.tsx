@@ -30,22 +30,33 @@ type Supplier = { id: string; name: string };
 
 const digits = (v: string) => v.replace(/\D/g, "");
 
-export function ReceiptEditor({ slug, storeName, suppliers: initialSuppliers, today, initialBook }: {
+/** 취소한 전표를 다시 등록할 때 미리 채울 값 */
+export type ReceiptDraft = {
+  supplierId: string; receivedAt: string; invoiceNo: string;
+  lines: { book: PickerBook; qty: number; rate: number | null }[];
+};
+
+export function ReceiptEditor({ slug, storeName, suppliers: initialSuppliers, today, initialBook, draft }: {
   slug: string;
   storeName: string;
   suppliers: Supplier[];
   today: string;
   initialBook?: PickerBook;
+  draft?: ReceiptDraft;
 }) {
   const toast = useToast();
   const [suppliers, setSuppliers] = useState(initialSuppliers);
-  const [supplierId, setSupplierId] = useState("");
-  const [receivedAt, setReceivedAt] = useState(today);
-  const [invoiceNo, setInvoiceNo] = useState("");
+  const [supplierId, setSupplierId] = useState(() =>
+    (draft && initialSuppliers.some((s) => s.id === draft.supplierId) ? draft.supplierId : ""));
+  const [receivedAt, setReceivedAt] = useState(draft?.receivedAt ?? today);
+  const [invoiceNo, setInvoiceNo] = useState(draft?.invoiceNo ?? "");
   const nextKey = useRef(1);
   const newLine = (book: PickerBook, rate: string | null = null): Line =>
     ({ key: nextKey.current++, book, qty: "1", rate });
-  const [lines, setLines] = useState<Line[]>(() => (initialBook ? [newLine(initialBook)] : []));
+  const [lines, setLines] = useState<Line[]>(() => {
+    if (draft) return draft.lines.map((l) => ({ ...newLine(l.book, l.rate === null ? "" : String(l.rate)), qty: String(l.qty) }));
+    return initialBook ? [newLine(initialBook)] : [];
+  });
   const [lastCosts, setLastCosts] = useState<Record<string, LastCost>>({});
   const [text, setText] = useState("");
   const [choices, setChoices] = useState<PickerBook[]>([]);

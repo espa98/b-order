@@ -188,7 +188,7 @@ async function SupplierHistory({ supabase, storeId, bookId, avgCost }: TabProps 
   const rows = unwrap(
     await supabase.from("receipt_items")
       .select("id, qty, unit_cost, list_price, purchase_rate, receipts!inner(received_at, created_at, suppliers(name))")
-      .eq("store_id", storeId).eq("book_id", bookId).limit(500),
+      .eq("store_id", storeId).eq("book_id", bookId).is("receipts.canceled_at", null).limit(500),
   );
   const order = (r: (typeof rows)[number]) => `${r.receipts.received_at} ${r.receipts.created_at}`;
   const sorted = [...rows].sort((a, b) => order(b).localeCompare(order(a)));

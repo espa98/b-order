@@ -28,7 +28,8 @@ export const EXPORT_FILES: Record<ExportKind, { file: string; columns: Column[] 
   ] },
   receipts: { file: "입고.csv", columns: [
     ["received_at", "입고일"], ["supplier", "매입처"], ["invoice_no", "거래명세서"], ["memo", "메모"],
-    ["book_code", "도서코드"], ["title", "제목"], ["qty", "수량"], ["unit_cost", "매입가"],
+    ["book_code", "도서코드"], ["title", "제목"], ["qty", "수량"], ["list_price", "정가"],
+    ["purchase_rate", "매입율"], ["unit_cost", "단가"], ["canceled_at", "취소일시"], ["cancel_reason", "취소사유"],
   ] },
   supplier_returns: { file: "매입처반품.csv", columns: [
     ["returned_at", "반품일"], ["supplier", "매입처"], ["memo", "메모"],

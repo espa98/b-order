@@ -547,19 +547,25 @@ isOneToOne: false
                   ]
                 },"receipts": {
                   Row: {
-                    "actor_id": string,"created_at": string,"id": string,"idempotency_key": string | null,"invoice_no": string | null,"memo": string | null,"received_at": string,"store_id": string,"supplier_id": string
+                    "actor_id": string,"cancel_reason": string | null,"canceled_at": string | null,"canceled_by": string | null,"created_at": string,"id": string,"idempotency_key": string | null,"invoice_no": string | null,"memo": string | null,"received_at": string,"store_id": string,"supplier_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id": string,"created_at"?: string,"id"?: string,"idempotency_key"?: string | null,"invoice_no"?: string | null,"memo"?: string | null,"received_at"?: string,"store_id": string,"supplier_id": string
+                    "actor_id": string,"cancel_reason"?: string | null,"canceled_at"?: string | null,"canceled_by"?: string | null,"created_at"?: string,"id"?: string,"idempotency_key"?: string | null,"invoice_no"?: string | null,"memo"?: string | null,"received_at"?: string,"store_id": string,"supplier_id": string
                   }
                   Update: {
-                    "actor_id"?: string,"created_at"?: string,"id"?: string,"idempotency_key"?: string | null,"invoice_no"?: string | null,"memo"?: string | null,"received_at"?: string,"store_id"?: string,"supplier_id"?: string
+                    "actor_id"?: string,"cancel_reason"?: string | null,"canceled_at"?: string | null,"canceled_by"?: string | null,"created_at"?: string,"id"?: string,"idempotency_key"?: string | null,"invoice_no"?: string | null,"memo"?: string | null,"received_at"?: string,"store_id"?: string,"supplier_id"?: string
                   }
                   Relationships: [
                     {
       foreignKeyName: "receipts_actor_id_fkey"
       columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "receipts_canceled_by_fkey"
+      columns: ["canceled_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -1122,6 +1128,9 @@ isOneToOne: false
                            },
 "cancel_ownership_transfer":
 { Args: { "p_transfer": string }; Returns: undefined
+                           },
+"cancel_receipt":
+{ Args: { "p_reason": string,"p_receipt": string }; Returns: Json
                            },
 "cancel_subscription":
 { Args: { "p_store": string }; Returns: Json

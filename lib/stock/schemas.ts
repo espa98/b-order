@@ -66,6 +66,11 @@ export const receiptSchema = z.object({
     .max(200, "한 전표에는 200건까지예요."),
 });
 
+export const cancelReceiptSchema = z.object({
+  receiptId: z.uuid(),
+  reason: text(200).min(1, "취소 사유를 입력해 주세요."),
+});
+
 export const adjustSchema = z
   .object({
     bookId: z.uuid(),
