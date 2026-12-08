@@ -4,7 +4,10 @@ import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
 
-/** 공통 모달 껍데기. 초점 가두기·Esc 닫기는 Radix가 한다. */
+/**
+ * 공통 모달 껍데기(등록·수정·선택 창). 초점 가두기는 Radix가 한다.
+ * 입력 중인 값을 잃지 않게 바깥 클릭·Esc로는 닫지 않는다: 창 안의 닫기(X)·저장 등 버튼으로만 닫힌다.
+ */
 export function Modal({ title, description, onClose, children }: {
   title: string;
   description?: string;
@@ -20,6 +23,8 @@ export function Modal({ title, description, onClose, children }: {
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <Dialog.Content
           {...(description ? {} : { "aria-describedby": undefined })}
+          onInteractOutside={(event) => event.preventDefault()}
+          onEscapeKeyDown={(event) => event.preventDefault()}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             opener?.focus();

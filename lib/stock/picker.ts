@@ -6,6 +6,8 @@ export type PickerBook = {
   isbn13: string | null;
   title: string;
   price: number;
+  /** 정가 (입고 단가 = 정가 × 매입율) */
+  listPrice: number | null;
   onHand: number;
   available: number;
   safetyStock: number;

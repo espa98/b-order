@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { PresaleShortage } from "@/lib/errors";
 import { formatWon } from "@/lib/format";
+import { defaultAllocation, formatRate, needsLotChoice, type StockLot } from "@/lib/stock/lots";
 import { CANCEL_REASONS, PAYMENT_LABELS, type OrderAction, type OrderStatusValue, type PaymentMethod } from "@/lib/orders/labels";
 import { textareaClass } from "./customer-form";
 
@@ -36,7 +37,11 @@ type Props = {
   message: string;
   sale?: { id: string; refundable: number };
   returnable: ReturnableBook[];
+  /** 주문 도서별 매입율별 재고 (완료할 때 매입율이 다르면 고른다) */
+  saleLots: SaleLots[];
 };
+
+export type SaleLots = { bookId: string; bookCode: string; title: string; need: number; lots: StockLot[] };
 
 const onlyDigits = (value: string) => value.replace(/\D/g, "");
 
@@ -94,18 +99,29 @@ export function OrderActions(props: Props) {
   );
 }
 
-/** M-04 완료 → 부족하면 M-03 입고 전 판매 확인 */
-function CompleteDialog({ slug, orderId, total, onClose }: Props & { onClose: () => void }) {
+/** M-04 완료 → 부족하면 M-03 입고 전 판매 확인. 매입율이 다른 재고가 있는 도서는 매입율별 수량을 고른다. */
+function CompleteDialog({ slug, orderId, total, saleLots, onClose }: Props & { onClose: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const [method, setMethod] = useState<PaymentMethod>("card");
   const [paid, setPaid] = useState(String(total));
   const [shortages, setShortages] = useState<{ message: string; books: PresaleShortage[] }>();
   const [pending, start] = useTransition();
+  const choosing = saleLots.filter((b) => needsLotChoice(b.lots));
+  // 도서별 { 로트 id: 수량 문자열 }
+  const [picks, setPicks] = useState<Record<string, Record<string, string>>>(() =>
+    Object.fromEntries(choosing.map((b) => [
+      b.bookId,
+      Object.fromEntries(Object.entries(defaultAllocation(b.lots, b.need)).map(([id, qty]) => [id, String(qty)])),
+    ])));
+  const picked = (bookId: string) => Object.values(picks[bookId] ?? {}).reduce((sum, v) => sum + (Number(v) || 0), 0);
+  const lotsInvalid = choosing.some((b) => picked(b.bookId) !== b.need);
 
   const complete = (allowNegative: boolean) =>
     start(async () => {
-      const result = await completeOrder(slug, { orderId, paymentMethod: method, paidAmount: Number(paid || 0), allowNegative });
+      const lots = choosing.flatMap((b) =>
+        Object.entries(picks[b.bookId]).filter(([, v]) => Number(v) > 0).map(([lotId, v]) => ({ bookId: b.bookId, lotId, qty: Number(v) })));
+      const result = await completeOrder(slug, { orderId, paymentMethod: method, paidAmount: Number(paid || 0), allowNegative, lots });
       if (!result.ok) {
         if (result.shortages && !allowNegative) return setShortages({ message: result.error, books: result.shortages });
         toast("error", result.error);
@@ -128,7 +144,7 @@ function CompleteDialog({ slug, orderId, total, onClose }: Props & { onClose: ()
         {shortages.books.some((b) => b.after < 0) && <p className="text-sm">입고를 등록하면 자동으로 채워집니다.</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" className="min-h-11" onClick={onClose}>그만두기</Button>
-          <Button type="button" className="min-h-11" disabled={pending} onClick={() => complete(true)}>그래도 판매</Button>
+          <Button type="button" className="min-h-11" disabled={pending || lotsInvalid} onClick={() => complete(true)}>그래도 판매</Button>
         </div>
       </Modal>
     );
@@ -145,8 +161,34 @@ function CompleteDialog({ slug, orderId, total, onClose }: Props & { onClose: ()
         <Field label="받은 금액(원)" htmlFor="pay-amount">
           <Input id="pay-amount" inputMode="numeric" value={paid} onChange={(e) => setPaid(onlyDigits(e.target.value))} />
         </Field>
+        {choosing.map((b) => (
+          <fieldset key={b.bookId} className="flex flex-col gap-2 rounded-lg border p-3">
+            <legend className="px-1 text-sm font-medium"><BookCode code={b.bookCode} /> {b.title} · 매입율별 판매 수량</legend>
+            {b.lots.map((l) => {
+              const value = picks[b.bookId][l.id] ?? "0";
+              const after = l.qty - (Number(value) || 0);
+              return (
+                <div key={l.id} className="grid grid-cols-[1fr_5rem] items-center gap-2">
+                  <label htmlFor={`lot-${l.id}`} className="text-sm">
+                    {formatRate(l.rate)} · 보유 {l.qty}
+                    {after < 0 && <span className="text-destructive"> → {after}</span>}
+                  </label>
+                  <Input
+                    id={`lot-${l.id}`}
+                    inputMode="numeric"
+                    value={value}
+                    onChange={(e) => setPicks((current) => ({ ...current, [b.bookId]: { ...current[b.bookId], [l.id]: onlyDigits(e.target.value) } }))}
+                  />
+                </div>
+              );
+            })}
+            <p role="status" className={picked(b.bookId) === b.need ? "text-sm text-muted-foreground" : "text-sm text-destructive"}>
+              고른 수량 {picked(b.bookId)} / 주문 수량 {b.need}
+            </p>
+          </fieldset>
+        ))}
         <p className="text-sm text-muted-foreground">결제 처리는 하지 않고 기록만 남겨요.</p>
-        <Button type="submit" className="min-h-11" disabled={pending}>판매 완료</Button>
+        <Button type="submit" className="min-h-11" disabled={pending || lotsInvalid}>판매 완료</Button>
       </form>
     </Modal>
   );

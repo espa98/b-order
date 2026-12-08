@@ -13,7 +13,8 @@ import { formatWon } from "@/lib/format";
 import { CHANNEL_LABELS, orderActions, PAYMENT_LABELS, STATUS_LABELS } from "@/lib/orders/labels";
 import { pickupMessage } from "@/lib/orders/message";
 import { listMembers } from "@/lib/orders/queries";
-import { listSuppliers, unwrap } from "@/lib/stock/queries";
+import type { StockLot } from "@/lib/stock/lots";
+import { listSuppliers, lotsByBook, unwrap } from "@/lib/stock/queries";
 import { requireStoreContext } from "@/lib/store/context";
 import { memberNames } from "@/lib/store/member-names";
 import { createClient } from "@/lib/supabase/server";
@@ -56,6 +57,15 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ sl
   const timeline = [...events].sort(
     (a, b) => b.created_at.localeCompare(a.created_at) || Number(!a.from_status) - Number(!b.from_status),
   );
+  // 매입율이 다른 재고가 있으면 완료할 때 고른다 (판매 전 주문만)
+  const lotMap = open ? await lotsByBook(store.id, [...new Set(items.map((i) => i.book_id))]) : new Map<string, StockLot[]>();
+  const saleLots = [...new Map(items.map((i) => [i.book_id, i])).values()].map((i) => ({
+    bookId: i.book_id,
+    bookCode: i.books?.book_code ?? "",
+    title: i.books?.title ?? "",
+    need: items.filter((x) => x.book_id === i.book_id).reduce((sum, x) => sum + x.quantity, 0),
+    lots: lotMap.get(i.book_id) ?? [],
+  }));
   const returnedQty = (bookId: string) => returns.filter((r) => r.book_id === bookId).reduce((sum, r) => sum + r.quantity, 0);
   const returnable = [...new Map(items.map((i) => [i.book_id, i])).values()].map((i) => ({
     bookId: i.book_id,
@@ -110,6 +120,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ sl
           message={message}
           sale={sale.data ? { id: sale.data.id, refundable: sale.data.amount - refunded } : undefined}
           returnable={sale.data ? returnable : []}
+          saleLots={saleLots}
         />
         {order.status === "awaiting_stock" && !fullyReserved && (
           <p role="status" className="rounded-lg bg-warn p-3 text-sm text-warn-foreground">

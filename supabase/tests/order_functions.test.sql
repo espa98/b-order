@@ -35,7 +35,7 @@ create function pg_temp.status(p_key text) returns text language sql as
   $$ select status::text from orders where id = pg_temp.v(p_key) $$;
 
 select ok(not has_function_privilege('anon', 'create_order(uuid,uuid,jsonb,order_channel,uuid,text,uuid)', 'execute')
-          and not has_function_privilege('anon', 'complete_order(uuid,payment_method,integer,boolean)', 'execute'),
+          and not has_function_privilege('anon', 'complete_order(uuid,payment_method,integer,boolean,jsonb)', 'execute'),
   'anon은 주문 함수를 실행할 수 없다');
 
 select tests.login_as('staff-a@b-order.test');

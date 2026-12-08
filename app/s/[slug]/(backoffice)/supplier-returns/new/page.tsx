@@ -30,7 +30,7 @@ export default async function NewSupplierReturnPage({ params, searchParams }: {
         supplier={supplier}
         today={seoulToday()}
         initialMovement={pending.some((p) => p.movementId === movement) ? movement : undefined}
-        items={pending.map((p) => ({ ...p, lastCost: costs[p.bookId] ?? null }))}
+        items={pending.map((p) => ({ ...p, lastCost: costs[p.bookId]?.cost ?? null }))}
       />
     );
   }

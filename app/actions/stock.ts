@@ -134,7 +134,7 @@ export async function receiveStock(
   const { data, error } = await supabase.rpc("receive_stock", {
     p_store: store.id,
     p_supplier: supplierId,
-    p_items: items.map((i) => ({ book_id: i.bookId, qty: i.qty, unit_cost: i.unitCost })),
+    p_items: items.map((i) => ({ book_id: i.bookId, qty: i.qty, unit_cost: i.unitCost, purchase_rate: i.purchaseRate })),
     p_idem_key: idemKey,
     p_received_at: receivedAt,
     p_invoice_no: invoiceNo,
@@ -156,11 +156,11 @@ export async function adjustStock(
   await requireStoreContext(slug);
   const parsed = adjustSchema.safeParse(values);
   if (!parsed.success) return fail(firstError(parsed.error));
-  const { bookId, delta, reason, supplierId, memo, idemKey } = parsed.data;
+  const { bookId, delta, reason, supplierId, memo, lotId, idemKey } = parsed.data;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("adjust_stock", {
     p_book: bookId, p_delta: delta, p_reason: reason, p_idem_key: idemKey,
-    p_supplier: supplierId ?? undefined, p_memo: memo,
+    p_supplier: supplierId ?? undefined, p_memo: memo, p_lot: lotId ?? undefined,
   });
   if (error) return failRpc(error);
   refresh();

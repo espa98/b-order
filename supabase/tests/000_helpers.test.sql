@@ -72,6 +72,7 @@ begin
   insert into public.receipts (store_id, supplier_id, actor_id)
   values (p_store, v_supplier, v_owner) returning id into v_receipt;
   insert into public.receipt_items (store_id, receipt_id, book_id, qty) values (p_store, v_receipt, v_book, 3);
+  insert into public.stock_lots (store_id, book_id, purchase_rate, qty) values (p_store, v_book, 65, 3);
 
   insert into public.orders (store_id, order_no, customer_id, channel, idempotency_key, created_by)
   values (p_store, 'OB-261203-001', v_customer, 'visit', gen_random_uuid(), v_owner) returning id into v_order;
