@@ -341,7 +341,8 @@ B-ORDER(비오더)는 독립서점이 가입만 하면 바로 쓸 수 있는 **�
 | `books` | id(uuid), **book_code**, isbn13, **variant_label**(구분명), yes24_goods_no, title, author, publisher, list_price, price, **avg_cost, last_cost**, default_supplier_id, on_hand_qty(**음수 허용**), reserved_qty, safety_stock, tags(text[]), memo, is_active | **unique(store_id, book_code)**. isbn13은 unique 아님(검색 인덱스). 가용 = on_hand − reserved 계산 열. 표지·소개 원문은 저장하지 않음 |
 | `suppliers` | name, contact, phone, memo, is_active | 매입처 |
 | `receipts` | supplier_id, received_at, invoice_no, memo, actor_id | 입고 전표 |
-| `receipt_items` | receipt_id, book_id, qty, unit_cost(선택) | 입고 품목. 입고 시 avg_cost·last_cost 갱신 |
+| `receipt_items` | receipt_id, book_id, qty, list_price(입고 시점 정가), purchase_rate(매입율 %), unit_cost(단가 = 정가 × 매입율) | 입고 품목. 매입금액 = 단가 × 수량. 입고 시 avg_cost·last_cost 갱신 |
+| `stock_lots` | book_id, purchase_rate(null = 매입율 미정), qty(**음수 허용**) | **매입율별 재고**. 같은 도서도 매입율이 다르게 입고될 수 있어 매입율마다 수량을 따로 둔다. unique(store_id, book_id, purchase_rate). books.on_hand_qty = 로트 수량 합계. 예약은 도서 단위 |
 | `supplier_returns` | supplier_id, returned_at, memo, actor_id | 매입처 반품 전표 |
 | `supplier_return_items` | supplier_return_id, book_id, qty, unit_cost, adjust_movement_id(unique) | 재고 조정(사유: 매입처 반품) 1건에 반품 품목 1건 연결. 연결 없는 조정은 "반품 처리 대기" |
 | `stock_movements` | book_id, type(enum: receive/adjust/reserve/release/sale/return), qty, reason, order_id, receipt_id, actor_id, created_at | 재고 변동 전체 이력. 수정·삭제 불가 |
@@ -407,13 +408,13 @@ grant execute on function public_store_profile to anon;
 | --- | --- | --- |
 | `create_order(store, customer, items, channel, idem_key, …)` | 주문번호 발급, 주문·품목 생성, 가용 수량이 양수인 만큼 예약, 사용량 증가 | 같은 `idem_key`면 기존 주문 반환. 도서 행을 `FOR UPDATE`로 잠그고 예약 |
 | `create_book(…)` | 도서 코드 발급, 도서 등록. 같은 ISBN이 있으면 경고만 하고 허용 | 도서 코드 일련번호는 서점 행 잠금으로 발급 |
-| `receive_stock(supplier, items[{book, qty, unit_cost}], …)` | 입고 전표 생성, 보유 증가(음수 먼저 상쇄), 매입가 평균 갱신, 대기 주문 예약 후보 반환 | 도서 행 잠금 |
+| `receive_stock(supplier, items[{book, qty, unit_cost, purchase_rate}], …)` | 입고 전표 생성, 그 매입율 로트와 보유 증가(같은 매입율 로트의 음수 먼저 상쇄), 매입가 평균 갱신, 대기 주문 예약 후보 반환. 같은 도서도 매입율이 다르면 품목을 나눈다 | 도서 행 잠금 |
 | `reserve_for_order(order)` | 입고대기 품목 예약, 전량 확보 시 수령가능 | 도서 행 잠금 |
 | `set_order_status(order, status)` | 허용된 상태 전환만 수행(5.2 표) | 주문 행 잠금, 잘못된 전환은 오류 |
-| `complete_order(order, allow_negative)` | 판매 생성, 보유·예약 차감(보유 − 다른 주문의 예약이 모자라면 `allow_negative` 확인 후 진행, 보유는 음수 가능, 다른 주문의 예약은 유지), 완료 | `sales.order_id` unique로 두 번 실행돼도 1회. 도서 행 잠금 |
+| `complete_order(order, allow_negative, lots)` | 판매 생성, 보유·예약 차감(매입율이 다른 재고가 있으면 사용자가 고른 매입율별 수량만큼 그 로트에서 차감, 보유 − 다른 주문의 예약이 모자라면 `allow_negative` 확인 후 진행, 보유는 음수 가능, 다른 주문의 예약은 유지), 완료 | `sales.order_id` unique로 두 번 실행돼도 1회. 도서 행 잠금 |
 | `cancel_order(order, reason)` | 예약 해제, 취소 | 완료 후에는 불가(반품으로) |
 | `return_sale(sale, items, restock, refund)` | 반품 기록, 재판매 가능분만 재입고 | 대표만 |
-| `adjust_stock(book, delta, reason)` | 재고 조정(음수 결과 허용, 경고 반환) | 대표만, 사유 필수 |
+| `adjust_stock(book, delta, reason, lot)` | 재고 조정(음수 결과 허용, 경고 반환). 매입율이 다른 재고가 있으면 조정할 매입율(로트)을 고른다 | 대표만, 사유 필수 |
 | `create_supplier_return(supplier, items[{adjust_movement, qty, unit_cost}], …)` | 매입처 반품 전표 생성, "매입처 반품" 사유의 재고 조정에 연결 | 대표만. 조정 1건은 한 번만 연결(unique), 수량은 조정 수량과 같아야 함 |
 | `invite_member` / `accept_invitation(token)` | 직원 초대 생성 / 수락해 membership 생성 | 토큰 1회용, 만료 검사, 요금제 계정 수 한도(초대 생성 때 대기 중 초대까지 합산), 이미 다른 서점 소속이면 거절(unique 제약) |
 | `remove_member` | 직원 해제 | 대표는 해제 불가(양도 먼저) |

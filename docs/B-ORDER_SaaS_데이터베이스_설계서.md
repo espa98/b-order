@@ -226,9 +226,24 @@ id PK, store_id NN, name NN, kind text(총판·출판사·기타), contact, phon
 | 테이블 | 열 | 제약 |
 | --- | --- | --- |
 | receipts | id, store_id, supplier_id, received_at date, invoice_no, memo, actor_id, created_at, idempotency_key uuid | FK (store_id, supplier_id). UQ(store_id, idempotency_key) where not null (C-04: 같은 요청은 한 번만 입고) |
-| receipt_items | id, store_id, receipt_id, book_id, qty integer check > 0, unit_cost integer | FK (store_id, receipt_id), (store_id, book_id) |
+| receipt_items | id, store_id, receipt_id, book_id, qty integer check > 0, unit_cost integer, **list_price** integer(입고 시점 정가), **purchase_rate** numeric(4,1) check 0~100 | FK (store_id, receipt_id), (store_id, book_id). 단가 = 정가 × 매입율(원 단위 반올림), 매입금액 = 단가 × 수량 |
+
+#### stock_lots — 매입율별 재고
+| 열 | 타입 | 제약 | 설명 |
+| --- | --- | --- | --- |
+| id, store_id, book_id | uuid | FK (store_id, book_id) books | |
+| purchase_rate | numeric(4,1) | check 0~100, null 허용 | null = 매입율 미정(매입율 없이 입고, 로트 도입 전 재고) |
+| qty | integer | **음수 허용** | 그 매입율의 보유. books.on_hand_qty = 도서의 로트 qty 합계 |
+| created_at, updated_at | timestamptz | | |
+
+- UQ(store_id, book_id, purchase_rate) **nulls not distinct**. RLS select: `can_read_store(store_id)`. 쓰기는 재고 함수로만(규칙 2).
+- 판매·조정에서 로트를 고르지 않으면: 수량이 0이 아닌 로트가 1개면 그 로트, 0개면 가장 최근 로트(없으면 미정 로트), **2개 이상이면 오류 `LOT_REQUIRED`**(사용자가 고른다).
+- 고른 로트는 음수가 될 수 있고(BR-13), 같은 매입율 입고가 먼저 메운다. 판매 반품의 재입고는 그 주문에서 가장 많이 판 로트로 돌아간다.
 
 #### stock_movements — 재고 변동 전체 이력 (수정·삭제 불가)
+
+> 보유를 바꾼 이력(입고·조정·판매·반품 재입고)은 `lot_id`(FK (store_id, lot_id) stock_lots)로 어느 매입율 로트였는지 남긴다. 예약·해제는 도서 단위라 null.
+
 | 열 | 타입 | 제약 | 설명 |
 | --- | --- | --- | --- |
 | id | uuid | PK, UQ(store_id, id) | |
@@ -479,7 +494,7 @@ erDiagram
 | --- | --- | --- |
 | stores | `can_read_store(id)` 또는 슈퍼유저 | 대표: 설정 열만 `update_store_settings` 함수. 슈퍼유저: 상태·요금제 함수 |
 | memberships, invitations, ownership_transfers | 같은 서점 멤버(직원은 자기 행·멤버 목록), 슈퍼유저 | 함수만 |
-| books, suppliers, receipts, receipt_items, stock_movements, supplier_returns(대표), supplier_return_items(대표), restock_watches | `can_read_store(store_id)` (반품 2종은 owner 또는 지원 읽기) | 함수만 (books의 메모·태그·판매가 등 비수량 열은 `update_book` 함수) |
+| books, stock_lots, suppliers, receipts, receipt_items, stock_movements, supplier_returns(대표), supplier_return_items(대표), restock_watches | `can_read_store(store_id)` (반품 2종은 owner 또는 지원 읽기) | 함수만 (books의 메모·태그·판매가 등 비수량 열은 `update_book` 함수) |
 | customers, orders, order_items, order_events, sales, returns | `can_read_store(store_id)` | 함수만 |
 | contents | `can_read_store(store_id)` | 멤버 insert/update 정책 허용(수량·상태 없음), 삭제는 작성자 또는 대표. 작성·수정·삭제 모두 `store_is_writable`일 때만(read_only 서점은 읽기만) |
 | audit_logs | 대표: 자기 서점, 슈퍼유저: 플랫폼 기록(슈퍼유저 조치, `store_id` 없는 기록, 정합성 알림)만, 서점 감사 기록은 지원 접근 허용 중에만 | 함수·트리거만 |
@@ -565,13 +580,13 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | `save_supplier(store, data, supplier?)` | 멤버 | 매입처 등록·수정. 서점 안 같은 이름은 거절(UQ) | F-BOOK-04 |
 | `set_supplier_active(supplier, active)` | 대표 | 매입처 비활성화·다시 사용 | F-BOOK-04 |
 | `is_low_stock(books)` | 호출자 권한(security invoker) | 계산 필드: 가용 ≤ 안전 재고. K-01 "재고 부족" 필터(PostgREST는 두 열을 비교하지 못함) | F-BOOK-02 |
-| `receive_stock(store, supplier, items, …)` | 멤버 | 도서 행 FOR UPDATE(book_id 순), 보유 증가, avg_cost = (max(보유,0)×avg + qty×cost)/(max(보유,0)+qty), last_cost, 기다리는 주문 후보 반환 | F-BOOK-05 |
+| `receive_stock(store, supplier, items[{book, qty, unit_cost?, purchase_rate?}], …)` | 멤버 | 도서 행 FOR UPDATE(book_id 순), 그 매입율 로트와 보유 증가(단가를 비우면 정가 × 매입율), receipt_items에 정가·매입율 저장, avg_cost = (max(보유,0)×avg + qty×cost)/(max(보유,0)+qty), last_cost, 기다리는 주문 후보 반환 | F-BOOK-05 |
 | `reserve_for_order(order, items)` | 멤버 | 가용 > 0인 만큼만, 전량이면 confirmed | F-ORD-04 |
-| `adjust_stock(book, delta, reason, supplier, memo)` | 대표 | 사유 필수, supplier_return은 감소·매입처 필수, 음수 결과면 경고 반환 | F-BOOK-06 |
+| `adjust_stock(book, delta, reason, supplier, memo, lot)` | 대표 | 사유 필수, supplier_return은 감소·매입처 필수, 음수 결과면 경고 반환. lot을 비우면 stock_lots 규칙(2개 이상이면 `LOT_REQUIRED`) | F-BOOK-06 |
 | `create_supplier_return(store, supplier, items[{movement, unit_cost}], …)` | 대표 | 조정이 같은 매입처·supplier_return·미연결인지, 수량 = −qty_delta | F-BOOK-07 |
 | `create_order(store, customer, items, channel, idem_key, …)` | 멤버 | 같은 키면 기존 주문 반환, 서점 행 잠금으로 order_no 발급, 도서 행 잠금 예약 | F-ORD-01 |
 | `set_order_status(order, to, note)` | 멤버 | 주문 행 잠금, 허용 전이표 검사 | F-ORD-03 |
-| `complete_order(order, method, paid, allow_negative)` | 멤버 (read_only 서점도 ready 주문은 허용) | `sales.order_id` UQ. 도서별로 **보유 − 다른 주문의 예약**이 주문 수량보다 적으면 부족. allow_negative 없이는 오류 코드 `NEEDS_PRESALE_CONFIRM`(상세: 도서별 보유, 판매 후 보유, 다른 주문 예약 수). 확인 후 판매해도 다른 주문의 예약은 유지(가용이 음수가 될 수 있음). `sales.presale`은 보유가 음수가 되는 판매만 true | F-ORD-05, 06 |
+| `complete_order(order, method, paid, allow_negative, lots[{book, lot, qty}])` | 멤버 (read_only 서점도 ready 주문은 허용) | `sales.order_id` UQ. 고른 도서는 로트 수량 합 = 주문 수량(아니면 `LOT_QTY_MISMATCH`), 고르지 않은 도서는 stock_lots 규칙. 도서별로 **보유 − 다른 주문의 예약**이 주문 수량보다 적으면 부족. allow_negative 없이는 오류 코드 `NEEDS_PRESALE_CONFIRM`(상세: 도서별 보유, 판매 후 보유, 다른 주문 예약 수). 확인 후 판매해도 다른 주문의 예약은 유지(가용이 음수가 될 수 있음). `sales.presale`은 보유가 음수가 되는 판매만 true | F-ORD-05, 06 |
 | `cancel_order(order, reason)` | 멤버 | 예약 해제 | F-ORD-07 |
 | `return_sale(sale, items, refund, reason, idem_key)` | 대표 | 같은 키면 다시 처리하지 않음. 반품 수량 ≤ 판매 수량 − 기존 반품, 환불액 ≤ 판매 금액 − 기존 환불. 재입고 수량만 보유 증가, 전량 반품이면 returned. 고객 누적에서 환불액을 빼고 전량 반품이면 주문 수도 뺀다 | F-ORD-08 |
 | `merge_customers(from, into)` | 대표 | 주문·입고 안내 이전, 누적 합산, from.merged_into 설정 | F-CUST-03 |

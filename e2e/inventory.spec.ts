@@ -45,6 +45,7 @@ test("대표: 같은 ISBN 등록 → 입고(M-01) → 반품 조정 → 반품 �
   await page.getByRole("button", { name: "도서 등록", exact: true }).click();
   await expect(page.getByText("같은 ISBN 도서와 구분할 이름을 넣어 주세요")).toBeVisible();
   await page.getByLabel(/^구분명/).fill("사인본");
+  await page.getByLabel("정가(원)").fill("10000");
   const second = await submitBook(page);
 
   // 제목·저자 수정
@@ -77,8 +78,10 @@ test("대표: 같은 ISBN 등록 → 입고(M-01) → 반품 조정 → 반품 �
   await scan.press("Enter");
   await expect(items.getByLabel("수량")).toHaveValue("2"); // 연속 바코드
   await items.getByLabel("수량").fill("3");
-  await items.getByLabel("매입가(원)").fill("7000");
-  await expect(page.getByText("합계 3권 · 21,000원")).toBeVisible();
+  await expect(items).toContainText("10,000원"); // 정가
+  await items.getByLabel("매입율(%)").fill("70");
+  await expect(items.getByRole("status", { name: "단가" })).toHaveText("7,000원");
+  await expect(page.getByText("합계 3권 · 매입금액 21,000원")).toBeVisible();
   await noOverflow(page);
   await page.getByRole("button", { name: "입고 저장" }).click();
   await expect(page.getByText("입고를 저장했어요. 총 3권")).toBeVisible();

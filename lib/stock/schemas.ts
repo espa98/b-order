@@ -59,6 +59,8 @@ export const receiptSchema = z.object({
       bookId: z.uuid(),
       qty: z.number().int().min(1, "수량은 1 이상이에요.").max(MAX_QTY),
       unitCost: z.number().int().min(0).max(MAX_MONEY).nullable(),
+      purchaseRate: z.number().min(0, "매입율은 0~100이에요.").max(100, "매입율은 0~100이에요.")
+        .refine((v) => Number.isInteger(v * 10), "매입율은 소수 첫째 자리까지예요.").nullable(),
     }))
     .min(1, "입고할 도서를 담아 주세요.")
     .max(200, "한 전표에는 200건까지예요."),
@@ -71,6 +73,7 @@ export const adjustSchema = z
     reason: z.enum(["stock_count", "damage_loss", "supplier_return", "receipt_error", "other"]),
     supplierId: optionalId,
     memo: text(500),
+    lotId: optionalId,
     idemKey: z.uuid(),
   })
   .refine((v) => v.reason !== "other" || v.memo, { message: "기타 사유는 메모를 적어 주세요.", path: ["memo"] })

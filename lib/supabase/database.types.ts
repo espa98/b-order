@@ -521,14 +521,14 @@ isOneToOne: false
                   ]
                 },"receipt_items": {
                   Row: {
-                    "book_id": string,"id": string,"qty": number,"receipt_id": string,"store_id": string,"unit_cost": number | null
+                    "book_id": string,"id": string,"list_price": number | null,"purchase_rate": number | null,"qty": number,"receipt_id": string,"store_id": string,"unit_cost": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "book_id": string,"id"?: string,"qty": number,"receipt_id": string,"store_id": string,"unit_cost"?: number | null
+                    "book_id": string,"id"?: string,"list_price"?: number | null,"purchase_rate"?: number | null,"qty": number,"receipt_id": string,"store_id": string,"unit_cost"?: number | null
                   }
                   Update: {
-                    "book_id"?: string,"id"?: string,"qty"?: number,"receipt_id"?: string,"store_id"?: string,"unit_cost"?: number | null
+                    "book_id"?: string,"id"?: string,"list_price"?: number | null,"purchase_rate"?: number | null,"qty"?: number,"receipt_id"?: string,"store_id"?: string,"unit_cost"?: number | null
                   }
                   Relationships: [
                     {
@@ -667,16 +667,42 @@ isOneToOne: false
       referencedColumns: ["store_id","id"]
     }
                   ]
-                },"stock_movements": {
+                },"stock_lots": {
                   Row: {
-                    "actor_id": string,"adjust_reason": Database["public"]['Enums']["adjust_reason"] | null,"affects": string,"book_id": string,"created_at": string,"id": string,"idempotency_key": string | null,"memo": string | null,"on_hand_after": number,"order_id": string | null,"qty_delta": number,"receipt_id": string | null,"return_id": string | null,"store_id": string,"supplier_id": string | null,"type": Database["public"]['Enums']["movement_type"]
+                    "book_id": string,"created_at": string,"id": string,"purchase_rate": number | null,"qty": number,"store_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id": string,"adjust_reason"?: Database["public"]['Enums']["adjust_reason"] | null,"affects": string,"book_id": string,"created_at"?: string,"id"?: string,"idempotency_key"?: string | null,"memo"?: string | null,"on_hand_after": number,"order_id"?: string | null,"qty_delta": number,"receipt_id"?: string | null,"return_id"?: string | null,"store_id": string,"supplier_id"?: string | null,"type": Database["public"]['Enums']["movement_type"]
+                    "book_id": string,"created_at"?: string,"id"?: string,"purchase_rate"?: number | null,"qty"?: number,"store_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "actor_id"?: string,"adjust_reason"?: Database["public"]['Enums']["adjust_reason"] | null,"affects"?: string,"book_id"?: string,"created_at"?: string,"id"?: string,"idempotency_key"?: string | null,"memo"?: string | null,"on_hand_after"?: number,"order_id"?: string | null,"qty_delta"?: number,"receipt_id"?: string | null,"return_id"?: string | null,"store_id"?: string,"supplier_id"?: string | null,"type"?: Database["public"]['Enums']["movement_type"]
+                    "book_id"?: string,"created_at"?: string,"id"?: string,"purchase_rate"?: number | null,"qty"?: number,"store_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_lots_store_id_book_id_fkey"
+      columns: ["store_id","book_id"]
+isOneToOne: false
+      referencedRelation: "books"
+      referencedColumns: ["store_id","id"]
+    },{
+      foreignKeyName: "stock_lots_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"stock_movements": {
+                  Row: {
+                    "actor_id": string,"adjust_reason": Database["public"]['Enums']["adjust_reason"] | null,"affects": string,"book_id": string,"created_at": string,"id": string,"idempotency_key": string | null,"lot_id": string | null,"memo": string | null,"on_hand_after": number,"order_id": string | null,"qty_delta": number,"receipt_id": string | null,"return_id": string | null,"store_id": string,"supplier_id": string | null,"type": Database["public"]['Enums']["movement_type"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"adjust_reason"?: Database["public"]['Enums']["adjust_reason"] | null,"affects": string,"book_id": string,"created_at"?: string,"id"?: string,"idempotency_key"?: string | null,"lot_id"?: string | null,"memo"?: string | null,"on_hand_after": number,"order_id"?: string | null,"qty_delta": number,"receipt_id"?: string | null,"return_id"?: string | null,"store_id": string,"supplier_id"?: string | null,"type": Database["public"]['Enums']["movement_type"]
+                  }
+                  Update: {
+                    "actor_id"?: string,"adjust_reason"?: Database["public"]['Enums']["adjust_reason"] | null,"affects"?: string,"book_id"?: string,"created_at"?: string,"id"?: string,"idempotency_key"?: string | null,"lot_id"?: string | null,"memo"?: string | null,"on_hand_after"?: number,"order_id"?: string | null,"qty_delta"?: number,"receipt_id"?: string | null,"return_id"?: string | null,"store_id"?: string,"supplier_id"?: string | null,"type"?: Database["public"]['Enums']["movement_type"]
                   }
                   Relationships: [
                     {
@@ -690,6 +716,12 @@ isOneToOne: false
       columns: ["store_id","book_id"]
 isOneToOne: false
       referencedRelation: "books"
+      referencedColumns: ["store_id","id"]
+    },{
+      foreignKeyName: "stock_movements_store_id_lot_id_fkey"
+      columns: ["store_id","lot_id"]
+isOneToOne: false
+      referencedRelation: "stock_lots"
       referencedColumns: ["store_id","id"]
     },{
       foreignKeyName: "stock_movements_store_id_order_id_fkey"
@@ -976,7 +1008,7 @@ isOneToOne: false
 { Args: { "p_book": string,"p_customer": string }; Returns: string
                            },
 "adjust_stock":
-{ Args: { "p_book": string,"p_delta": number,"p_idem_key": string,"p_memo"?: string,"p_reason": Database["public"]['Enums']["adjust_reason"],"p_supplier"?: string }; Returns: Json
+{ Args: { "p_book": string,"p_delta": number,"p_idem_key": string,"p_lot"?: string,"p_memo"?: string,"p_reason": Database["public"]['Enums']["adjust_reason"],"p_supplier"?: string }; Returns: Json
                            },
 "admin_billing_overview":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1104,7 +1136,7 @@ isOneToOne: false
 { Args: { "p_slug": string }; Returns: Json
                            },
 "complete_order":
-{ Args: { "p_allow_negative"?: boolean,"p_order": string,"p_paid_amount"?: number,"p_payment_method": Database["public"]['Enums']["payment_method"] }; Returns: Json
+{ Args: { "p_allow_negative"?: boolean,"p_lots"?: Json,"p_order": string,"p_paid_amount"?: number,"p_payment_method": Database["public"]['Enums']["payment_method"] }; Returns: Json
                            },
 "create_book":
 { Args: { "p_book": Json,"p_store": string }; Returns: {

@@ -12,7 +12,8 @@ import { StockBadge } from "@/components/stock-badge";
 import { Button } from "@/components/ui/button";
 import { formatWon, maskPhone } from "@/lib/format";
 import { ADJUST_REASONS, MOVEMENT_LABELS } from "@/lib/stock/messages";
-import { listSuppliers, unwrap } from "@/lib/stock/queries";
+import { formatRate } from "@/lib/stock/lots";
+import { listSuppliers, lotsByBook, unwrap } from "@/lib/stock/queries";
 import { requireStoreContext } from "@/lib/store/context";
 import { memberNames } from "@/lib/store/member-names";
 import { createClient } from "@/lib/supabase/server";
@@ -47,6 +48,8 @@ export default async function BookDetailPage({ params, searchParams }: {
       .in("orders.status", ["received", "confirmed", "awaiting_stock", "ready"]),
   );
   const openCount = new Set(openOrders.map((o) => o.order_id)).size;
+  const lots = (await lotsByBook(store.id, [book.id])).get(book.id) ?? [];
+  const shownLots = lots.filter((l) => l.qty !== 0);
   const available = book.available_qty ?? 0;
   const owner = role === "owner";
   const tabProps = { supabase, storeId: store.id, bookId: book.id, base };
@@ -70,6 +73,16 @@ export default async function BookDetailPage({ params, searchParams }: {
             <div key={label} className="flex gap-1"><dt className="text-muted-foreground">{label}</dt><dd>{value}</dd></div>
           ))}
         </dl>
+        {shownLots.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <span className="text-muted-foreground">매입율별 재고</span>
+            <ul aria-label="매입율별 재고" className="flex flex-wrap gap-x-4 gap-y-1">
+              {shownLots.map((l) => (
+                <li key={l.id} className={l.qty < 0 ? "text-destructive" : undefined}>{formatRate(l.rate)} {l.qty}권</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {book.tags.length > 0 && <p className="flex flex-wrap gap-1">{book.tags.map((t) => <Chip key={t} className="bg-muted">#{t}</Chip>)}</p>}
         {book.memo && <p className="text-sm whitespace-pre-wrap"><span className="text-muted-foreground">내부 메모 </span>{book.memo}</p>}
         {siblings.length > 0 && (
@@ -91,6 +104,7 @@ export default async function BookDetailPage({ params, searchParams }: {
               slug={store.slug}
               book={{ id: book.id, label: `${book.book_code} ${book.title}`, onHand: book.on_hand_qty, defaultSupplierId: book.default_supplier_id }}
               suppliers={await listSuppliers(store.id)}
+              lots={lots}
             />
           )}
           {writable && book.is_active && (
@@ -134,7 +148,7 @@ export default async function BookDetailPage({ params, searchParams }: {
 async function Movements({ supabase, storeId, bookId, base, limit, code }: TabProps & { limit: number; code: string }) {
   const rows = unwrap(
     await supabase.from("stock_movements")
-      .select("id, type, affects, qty_delta, on_hand_after, adjust_reason, memo, created_at, actor_id, orders(id, order_no), receipts(invoice_no, received_at)")
+      .select("id, type, affects, qty_delta, on_hand_after, adjust_reason, memo, created_at, actor_id, orders(id, order_no), receipts(invoice_no, received_at), stock_lots(purchase_rate)")
       .eq("store_id", storeId).eq("book_id", bookId)
       .order("created_at", { ascending: false }).order("id").limit(limit + 1),
   );
@@ -150,6 +164,7 @@ async function Movements({ supabase, storeId, bookId, base, limit, code }: TabPr
             <td>
               {MOVEMENT_LABELS[m.type]}
               {m.adjust_reason && ` (${ADJUST_REASONS[m.adjust_reason]})`}
+              {m.stock_lots && <span className="text-muted-foreground"> · {formatRate(m.stock_lots.purchase_rate)}</span>}
             </td>
             <td className="text-right">{m.qty_delta > 0 ? `+${m.qty_delta}` : m.qty_delta}</td>
             <td className={m.on_hand_after < 0 ? "text-right text-destructive" : "text-right"}>{m.on_hand_after}</td>
@@ -172,7 +187,7 @@ async function Movements({ supabase, storeId, bookId, base, limit, code }: TabPr
 async function SupplierHistory({ supabase, storeId, bookId, avgCost }: TabProps & { avgCost: number | null }) {
   const rows = unwrap(
     await supabase.from("receipt_items")
-      .select("id, qty, unit_cost, receipts!inner(received_at, created_at, suppliers(name))")
+      .select("id, qty, unit_cost, list_price, purchase_rate, receipts!inner(received_at, created_at, suppliers(name))")
       .eq("store_id", storeId).eq("book_id", bookId).limit(500),
   );
   const order = (r: (typeof rows)[number]) => `${r.receipts.received_at} ${r.receipts.created_at}`;
@@ -194,13 +209,16 @@ async function SupplierHistory({ supabase, storeId, bookId, avgCost }: TabProps 
       {sorted.length === 0 ? (
         <EmptyState message="아직 입고한 적이 없어요" />
       ) : (
-        <Table label="매입처별 입고" head={["매입처", "입고일", "수량", "매입가"]}>
+        <Table label="매입처별 입고" head={["매입처", "입고일", "정가", "매입율", "단가", "수량", "매입금액"]}>
           {sorted.map((r) => (
             <tr key={r.id}>
               <td>{r.receipts.suppliers?.name ?? "-"}</td>
               <td>{r.receipts.received_at}</td>
-              <td className="text-right">{r.qty}</td>
+              <td className="text-right">{r.list_price === null ? "-" : formatWon(r.list_price)}</td>
+              <td className="text-right">{r.purchase_rate === null ? "-" : `${r.purchase_rate}%`}</td>
               <td className="text-right">{r.unit_cost === null ? "-" : formatWon(r.unit_cost)}</td>
+              <td className="text-right">{r.qty}</td>
+              <td className="text-right">{r.unit_cost === null ? "-" : formatWon(r.unit_cost * r.qty)}</td>
             </tr>
           ))}
         </Table>

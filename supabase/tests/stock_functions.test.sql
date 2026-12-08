@@ -23,7 +23,7 @@ create function pg_temp.receive(p_key text, p_qty int, p_cost int, p_idem uuid d
 
 select ok(not has_function_privilege('anon', 'create_book(uuid,jsonb)', 'execute')
           and not has_function_privilege('anon', 'receive_stock(uuid,uuid,jsonb,uuid,date,text,text)', 'execute')
-          and not has_function_privilege('anon', 'adjust_stock(uuid,integer,adjust_reason,uuid,uuid,text)', 'execute'),
+          and not has_function_privilege('anon', 'adjust_stock(uuid,integer,adjust_reason,uuid,uuid,text,uuid)', 'execute'),
   'anon은 재고 함수를 실행할 수 없다');
 
 -- ---------------------------------------------------------------- 도서 등록

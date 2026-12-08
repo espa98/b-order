@@ -68,10 +68,11 @@ export async function completeOrder(
   await requireStoreContext(slug);
   const parsed = completeSchema.safeParse(values);
   if (!parsed.success) return fail(firstError(parsed.error));
-  const { orderId, paymentMethod, paidAmount, allowNegative } = parsed.data;
+  const { orderId, paymentMethod, paidAmount, allowNegative, lots } = parsed.data;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("complete_order", {
     p_order: orderId, p_payment_method: paymentMethod, p_paid_amount: paidAmount, p_allow_negative: allowNegative,
+    p_lots: lots.length ? lots.map((l) => ({ book_id: l.bookId, lot_id: l.lotId, qty: l.qty })) : undefined,
   });
   if (error) {
     const shortages = presaleShortages(error);

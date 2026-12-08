@@ -3,6 +3,7 @@ import "server-only";
 // 로그인 사용자의 세션으로 읽는다(RLS). 쓰기는 app/actions/stock.ts의 DB 함수 호출뿐.
 import { classifyQuery } from "@/lib/books/query";
 import { createClient } from "@/lib/supabase/server";
+import type { LastCost, StockLot } from "./lots";
 import type { PickerBook } from "./picker";
 
 export function unwrap<T>(result: { data: T | null; error: { message: string } | null }): T {
@@ -20,11 +21,11 @@ export function unwrapOptional<T>(result: { data: T | null; error: { message: st
 export const likeValue = (text: string) => `"%${text.replace(/["\\%]/g, "")}%"`;
 
 const PICKER_COLUMNS =
-  "id, book_code, variant_label, isbn13, title, price, on_hand_qty, available_qty, safety_stock, last_cost";
+  "id, book_code, variant_label, isbn13, title, price, list_price, on_hand_qty, available_qty, safety_stock, last_cost";
 
 type PickerRow = {
   id: string; book_code: string; variant_label: string | null; isbn13: string | null; title: string;
-  price: number; on_hand_qty: number; available_qty: number | null; safety_stock: number; last_cost: number | null;
+  price: number; list_price: number | null; on_hand_qty: number; available_qty: number | null; safety_stock: number; last_cost: number | null;
 };
 
 /** 바코드·ISBN·도서 코드·제목으로 활성 서점 도서를 찾는다 */
@@ -57,6 +58,7 @@ async function toPickerBooks(storeId: string, rows: PickerRow[]): Promise<Picker
     isbn13: r.isbn13,
     title: r.title,
     price: r.price,
+    listPrice: r.list_price,
     onHand: r.on_hand_qty,
     available: r.available_qty ?? 0,
     safetyStock: r.safety_stock,
@@ -65,20 +67,38 @@ async function toPickerBooks(storeId: string, rows: PickerRow[]): Promise<Picker
   }));
 }
 
-/** 그 매입처에서 가장 최근에 산 단가 (도서별) */
+/** 그 매입처에서 가장 최근에 산 단가·매입율 (도서별) */
 export async function lastCostsBySupplier(storeId: string, supplierId: string, bookIds: string[]) {
-  if (bookIds.length === 0) return {} as Record<string, number>;
+  if (bookIds.length === 0) return {} as Record<string, LastCost>;
   const supabase = await createClient();
   const rows = unwrap(
     await supabase.from("receipt_items")
-      .select("book_id, unit_cost, receipts!inner(supplier_id, received_at, created_at)")
+      .select("book_id, unit_cost, purchase_rate, receipts!inner(supplier_id, received_at, created_at)")
       .eq("store_id", storeId).eq("receipts.supplier_id", supplierId)
-      .in("book_id", bookIds).not("unit_cost", "is", null),
+      .in("book_id", bookIds).or("unit_cost.not.is.null,purchase_rate.not.is.null"),
   );
   const order = (r: (typeof rows)[number]) => `${r.receipts.received_at} ${r.receipts.created_at}`;
-  const costs: Record<string, number> = {};
-  for (const row of [...rows].sort((a, b) => order(a).localeCompare(order(b)))) costs[row.book_id] = row.unit_cost!;
+  const costs: Record<string, LastCost> = {};
+  for (const row of [...rows].sort((a, b) => order(a).localeCompare(order(b)))) {
+    costs[row.book_id] = { cost: row.unit_cost, rate: row.purchase_rate };
+  }
   return costs;
+}
+
+/** 도서별 매입율별 재고. 매입율 낮은 순, 미정은 맨 앞 */
+export async function lotsByBook(storeId: string, bookIds: string[]) {
+  const lots = new Map<string, StockLot[]>();
+  if (bookIds.length === 0) return lots;
+  const supabase = await createClient();
+  const rows = unwrap(
+    await supabase.from("stock_lots").select("id, book_id, purchase_rate, qty")
+      .eq("store_id", storeId).in("book_id", bookIds)
+      .order("purchase_rate", { ascending: true, nullsFirst: true }),
+  );
+  for (const row of rows) {
+    lots.set(row.book_id, [...(lots.get(row.book_id) ?? []), { id: row.id, rate: row.purchase_rate, qty: row.qty }]);
+  }
+  return lots;
 }
 
 export async function listSuppliers(storeId: string, { activeOnly = true } = {}) {

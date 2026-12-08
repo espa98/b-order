@@ -8,6 +8,7 @@ import { Modal } from "@/components/modal";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { formatRate, needsLotChoice, type StockLot } from "@/lib/stock/lots";
 import { ADJUST_REASONS, wNeg } from "@/lib/stock/messages";
 import { Field, selectClass } from "./ui";
 import { useIdemKey } from "./use-idem-key";
@@ -18,6 +19,8 @@ export function AdjustButton(props: {
   slug: string;
   book: { id: string; label: string; onHand: number; defaultSupplierId: string | null };
   suppliers: { id: string; name: string }[];
+  /** 매입율별 재고. 수량이 0이 아닌 것이 2개 이상이면 조정할 매입율을 골라야 한다 */
+  lots: StockLot[];
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -28,13 +31,16 @@ export function AdjustButton(props: {
   );
 }
 
-function AdjustDialog({ slug, book, suppliers, onClose }: Parameters<typeof AdjustButton>[0] & { onClose: () => void }) {
+function AdjustDialog({ slug, book, suppliers, lots, onClose }: Parameters<typeof AdjustButton>[0] & { onClose: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const [delta, setDelta] = useState("");
   const [reason, setReason] = useState<Reason>("stock_count");
   const [supplierId, setSupplierId] = useState(book.defaultSupplierId ?? "");
   const [memo, setMemo] = useState("");
+  const mustChoose = needsLotChoice(lots);
+  const [lotId, setLotId] = useState(() => (mustChoose ? "" : (lots.find((l) => l.qty !== 0) ?? lots[0])?.id ?? ""));
+  const lot = lots.find((l) => l.id === lotId);
   const [returnMovement, setReturnMovement] = useState("");
   const [pending, start] = useTransition();
   const idemKey = useIdemKey();
@@ -44,14 +50,14 @@ function AdjustDialog({ slug, book, suppliers, onClose }: Parameters<typeof Adju
   const amount = /^[+-]?\d+$/.test(delta) ? Number(delta) : 0;
   const after = book.onHand + amount;
   const isReturn = reason === "supplier_return";
-  const invalid = amount === 0 || (isReturn && (amount > 0 || !supplierId)) || (reason === "other" && !memo.trim());
+  const invalid = amount === 0 || (mustChoose && !lotId) || (isReturn && (amount > 0 || !supplierId)) || (reason === "other" && !memo.trim());
 
   const step = (by: number) => setDelta(String(amount + by));
 
   function save(event: React.FormEvent) {
     event.preventDefault();
     start(async () => {
-      const values = { bookId: book.id, delta: amount, reason, supplierId: isReturn ? supplierId : "", memo };
+      const values = { bookId: book.id, delta: amount, reason, supplierId: isReturn ? supplierId : "", memo, lotId };
       const result = await adjustStock(slug, { ...values, idemKey: idemKey(values) });
       if (!result.ok) return toast("error", result.error);
       toast("success", `재고를 조정했어요. 보유 ${result.onHand}`);
@@ -82,6 +88,14 @@ function AdjustDialog({ slug, book, suppliers, onClose }: Parameters<typeof Adju
   return (
     <Modal title="재고 조정" description={`${book.label} · 현재 보유 ${book.onHand}`} onClose={onClose}>
       <form method="post" onSubmit={save} className="flex flex-col gap-3">
+        {lots.length > 1 && (
+          <Field label="매입율" htmlFor="adjust-lot">
+            <select id="adjust-lot" className={selectClass} value={lotId} onChange={(e) => setLotId(e.target.value)}>
+              {mustChoose && <option value="">선택</option>}
+              {lots.map((l) => <option key={l.id} value={l.id}>{formatRate(l.rate)} · 보유 {l.qty}</option>)}
+            </select>
+          </Field>
+        )}
         <Field label="증감 수량 (+/−)" htmlFor="adjust-delta">
           <div className="flex gap-2">
             <Button type="button" variant="outline" className="size-11" aria-label="1 줄이기" onClick={() => step(-1)}>−</Button>
@@ -106,7 +120,10 @@ function AdjustDialog({ slug, book, suppliers, onClose }: Parameters<typeof Adju
         <Field label={reason === "other" ? "메모 (필수)" : "메모"} htmlFor="adjust-memo">
           <Input id="adjust-memo" value={memo} maxLength={500} onChange={(e) => setMemo(e.target.value)} />
         </Field>
-        <p role="status" className="text-sm">보유 {book.onHand} → {after}</p>
+        <p role="status" className="text-sm">
+          보유 {book.onHand} → {after}
+          {lot && lots.length > 1 && ` (${formatRate(lot.rate)} ${lot.qty} → ${lot.qty + amount})`}
+        </p>
         {amount !== 0 && after < 0 && <p role="alert" className="text-sm text-destructive">{wNeg(after)}</p>}
         <Button type="submit" className="min-h-11" disabled={pending || invalid}>조정 저장</Button>
       </form>

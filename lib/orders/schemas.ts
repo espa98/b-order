@@ -25,6 +25,8 @@ export const completeSchema = z.object({
   paymentMethod: payment,
   paidAmount: money,
   allowNegative: z.boolean(),
+  /** 매입율이 다른 재고가 있는 도서만: 판매할 로트와 수량 */
+  lots: z.array(z.object({ bookId: z.uuid(), lotId: z.uuid(), qty: z.number().int().min(1).max(99) })).max(200).default([]),
 });
 
 export const cancelSchema = z.object({
