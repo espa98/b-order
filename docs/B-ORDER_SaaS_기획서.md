@@ -293,7 +293,7 @@ B-ORDER(비오더)는 독립서점이 가입만 하면 바로 쓸 수 있는 **�
 | `/s/[slug]/dashboard` | 대시보드 | 그 서점 멤버 |
 | `/s/[slug]/orders`, `/orders/new`, `/orders/[id]` | 주문 목록·등록·상세 | 그 서점 멤버 |
 | `/s/[slug]/books`, `/books/[id]` | 도서·재고(`[id]`는 도서 코드) | 그 서점 멤버 |
-| `/s/[slug]/suppliers`, `/receipts`, `/receipts/new` | 매입처, 입고 전표 목록·등록 | 그 서점 멤버 |
+| `/s/[slug]/suppliers`, `/receipts`, `/receipts/new`, `/receipts/[id]` | 매입처, 입고 전표 목록·등록·상세(취소는 대표) | 그 서점 멤버 |
 | `/s/[slug]/supplier-returns` | 매입처 반품(반품 처리 대기, 반품 전표) | 대표 |
 | `/s/[slug]/customers`, `/customers/[id]` | 고객 기록 | 그 서점 멤버 |
 | `/s/[slug]/sales` | 판매 통계 | 그 서점 멤버 |
@@ -414,6 +414,7 @@ grant execute on function public_store_profile to anon;
 | `complete_order(order, allow_negative, lots)` | 판매 생성, 보유·예약 차감(매입율이 다른 재고가 있으면 사용자가 고른 매입율별 수량만큼 그 로트에서 차감, 보유 − 다른 주문의 예약이 모자라면 `allow_negative` 확인 후 진행, 보유는 음수 가능, 다른 주문의 예약은 유지), 완료 | `sales.order_id` unique로 두 번 실행돼도 1회. 도서 행 잠금 |
 | `cancel_order(order, reason)` | 예약 해제, 취소 | 완료 후에는 불가(반품으로) |
 | `return_sale(sale, items, restock, refund)` | 반품 기록, 재판매 가능분만 재입고 | 대표만 |
+| `cancel_receipt(receipt, reason)` | 입고 전표 취소: 전표로 늘어난 매입율별 재고·보유를 되돌리고(음수 허용) 전표에 취소 표시. 다시 등록은 같은 내용을 채운 새 전표로 | 대표만, 사유 필수, 한 번만 |
 | `adjust_stock(book, delta, reason, lot)` | 재고 조정(음수 결과 허용, 경고 반환). 매입율이 다른 재고가 있으면 조정할 매입율(로트)을 고른다 | 대표만, 사유 필수 |
 | `create_supplier_return(supplier, items[{adjust_movement, qty, unit_cost}], …)` | 매입처 반품 전표 생성, "매입처 반품" 사유의 재고 조정에 연결 | 대표만. 조정 1건은 한 번만 연결(unique), 수량은 조정 수량과 같아야 함 |
 | `invite_member` / `accept_invitation(token)` | 직원 초대 생성 / 수락해 membership 생성 | 토큰 1회용, 만료 검사, 요금제 계정 수 한도(초대 생성 때 대기 중 초대까지 합산), 이미 다른 서점 소속이면 거절(unique 제약) |

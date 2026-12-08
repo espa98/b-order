@@ -225,7 +225,7 @@ id PK, store_id NN, name NN, kind text(총판·출판사·기타), contact, phon
 #### receipts / receipt_items — 입고 전표
 | 테이블 | 열 | 제약 |
 | --- | --- | --- |
-| receipts | id, store_id, supplier_id, received_at date, invoice_no, memo, actor_id, created_at, idempotency_key uuid | FK (store_id, supplier_id). UQ(store_id, idempotency_key) where not null (C-04: 같은 요청은 한 번만 입고) |
+| receipts | id, store_id, supplier_id, received_at date, invoice_no, memo, actor_id, created_at, idempotency_key uuid, **canceled_at, canceled_by, cancel_reason** | FK (store_id, supplier_id). UQ(store_id, idempotency_key) where not null (C-04: 같은 요청은 한 번만 입고). check (canceled_at is null) = (cancel_reason is null). 취소한 전표는 매입처별 집계(sales_by_supplier)·최근 매입가에서 뺀다 |
 | receipt_items | id, store_id, receipt_id, book_id, qty integer check > 0, unit_cost integer, **list_price** integer(입고 시점 정가), **purchase_rate** numeric(4,1) check 0~100 | FK (store_id, receipt_id), (store_id, book_id). 단가 = 정가 × 매입율(원 단위 반올림), 매입금액 = 단가 × 수량 |
 
 #### stock_lots — 매입율별 재고
@@ -583,6 +583,7 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | `receive_stock(store, supplier, items[{book, qty, unit_cost?, purchase_rate?}], …)` | 멤버 | 도서 행 FOR UPDATE(book_id 순), 그 매입율 로트와 보유 증가(단가를 비우면 정가 × 매입율), receipt_items에 정가·매입율 저장, avg_cost = (max(보유,0)×avg + qty×cost)/(max(보유,0)+qty), last_cost, 기다리는 주문 후보 반환 | F-BOOK-05 |
 | `reserve_for_order(order, items)` | 멤버 | 가용 > 0인 만큼만, 전량이면 confirmed | F-ORD-04 |
 | `adjust_stock(book, delta, reason, supplier, memo, lot)` | 대표 | 사유 필수, supplier_return은 감소·매입처 필수, 음수 결과면 경고 반환. lot을 비우면 stock_lots 규칙(2개 이상이면 `LOT_REQUIRED`) | F-BOOK-06 |
+| `cancel_receipt(receipt, reason)` | 대표 | 사유 필수(200자). 전표 행 잠금, 이미 취소면 `RECEIPT_CANCELED`. 도서 행 잠금(book_id 순) 후 그 전표의 입고 이력마다 같은 로트에서 빼고(로트 없으면 미정 로트, 음수 허용) adjust(receipt_error)·receipt_id 이력. last_cost를 취소되지 않은 마지막 입고로 다시 정함, avg_cost는 그대로. canceled_at·canceled_by·cancel_reason 기록, 감사 기록 | F-BOOK-05 |
 | `create_supplier_return(store, supplier, items[{movement, unit_cost}], …)` | 대표 | 조정이 같은 매입처·supplier_return·미연결인지, 수량 = −qty_delta | F-BOOK-07 |
 | `create_order(store, customer, items, channel, idem_key, …)` | 멤버 | 같은 키면 기존 주문 반환, 서점 행 잠금으로 order_no 발급, 도서 행 잠금 예약 | F-ORD-01 |
 | `set_order_status(order, to, note)` | 멤버 | 주문 행 잠금, 허용 전이표 검사 | F-ORD-03 |

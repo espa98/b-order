@@ -1,8 +1,9 @@
-// K-04 입고 전표 목록
+// K-04 입고 전표 목록 (입고일을 누르면 K-10 상세: 취소·다시 등록)
 import Link from "next/link";
 import { PageTitle } from "@/components/backoffice/pages";
+import { Chip } from "@/components/chip";
 import { EmptyState } from "@/components/empty-state";
-import { Field, selectClass, Table } from "@/components/inventory/ui";
+import { Field, linkClass, selectClass, Table } from "@/components/inventory/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatWon } from "@/lib/format";
@@ -24,7 +25,7 @@ export default async function ReceiptsPage({ params, searchParams }: {
   const supabase = await createClient();
 
   let request = supabase.from("receipts")
-    .select("id, received_at, invoice_no, suppliers(name), actor_id, receipt_items(qty, unit_cost)")
+    .select("id, received_at, invoice_no, canceled_at, suppliers(name), actor_id, receipt_items(qty, unit_cost)")
     .eq("store_id", store.id);
   if (suppliers.some((s) => s.id === supplier)) request = request.eq("supplier_id", supplier);
   if (isDay(from)) request = request.gte("received_at", from);
@@ -56,16 +57,17 @@ export default async function ReceiptsPage({ params, searchParams }: {
       {receipts.length === 0 ? (
         <EmptyState message="입고 전표가 없어요" action={newButton} />
       ) : (
-        <Table label="입고 전표" head={["입고일", "매입처", "명세서 번호", "품목 수", "수량 합계", "금액 합계", "처리자"]}>
+        <Table label="입고 전표" head={["입고일", "매입처", "명세서 번호", "품목 수", "수량 합계", "금액 합계", "처리자", "상태"]}>
           {receipts.map((r) => (
-            <tr key={r.id}>
-              <td>{r.received_at}</td>
+            <tr key={r.id} className={r.canceled_at ? "text-muted-foreground" : undefined}>
+              <td><Link href={`${base}/receipts/${r.id}`} className={linkClass}>{r.received_at}</Link></td>
               <td>{r.suppliers?.name ?? "-"}</td>
               <td>{r.invoice_no ?? "-"}</td>
               <td className="text-right">{r.receipt_items.length}</td>
               <td className="text-right">{r.receipt_items.reduce((sum, i) => sum + i.qty, 0)}</td>
               <td className="text-right">{formatWon(r.receipt_items.reduce((sum, i) => sum + i.qty * (i.unit_cost ?? 0), 0))}</td>
               <td>{names.get(r.actor_id) ?? "-"}</td>
+              <td>{r.canceled_at ? <Chip className="border">취소</Chip> : "입고"}</td>
             </tr>
           ))}
         </Table>

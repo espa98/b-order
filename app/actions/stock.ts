@@ -8,7 +8,7 @@ import { E_EXT } from "@/lib/messages";
 import { pendingWatches, type Watch } from "@/lib/orders/queries";
 import { findPickerBooks, lastCostsBySupplier } from "@/lib/stock/queries";
 import {
-  adjustSchema, bookCreateSchema, bookEditSchema, firstError, receiptSchema, supplierReturnSchema, supplierSchema,
+  adjustSchema, bookCreateSchema, cancelReceiptSchema, bookEditSchema, firstError, receiptSchema, supplierReturnSchema, supplierSchema,
 } from "@/lib/stock/schemas";
 import { requireStoreContext } from "@/lib/store/context";
 import { createClient } from "@/lib/supabase/server";
@@ -147,6 +147,18 @@ export async function receiveStock(
     return [];
   });
   return { ok: true, candidates: (data as { candidates: ReceiveCandidate[] }).candidates, watches };
+}
+
+/** 입고 전표 취소 (대표). 재고를 되돌리고 전표에 취소 표시. 다시 등록은 /receipts/new?from= */
+export async function cancelReceipt(slug: string, values: unknown): Promise<ActionResult> {
+  await requireStoreContext(slug);
+  const parsed = cancelReceiptSchema.safeParse(values);
+  if (!parsed.success) return fail(firstError(parsed.error));
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cancel_receipt", { p_receipt: parsed.data.receiptId, p_reason: parsed.data.reason });
+  if (error) return failRpc(error);
+  refresh();
+  return { ok: true };
 }
 
 export async function adjustStock(

@@ -39,12 +39,19 @@ export async function findPickerBooks(storeId: string, text: string): Promise<Pi
   return toPickerBooks(storeId, unwrap(await request.order("book_code").limit(20)));
 }
 
+/** 도서 id로 (비활성 포함) — 취소한 입고 전표를 다시 등록할 때 */
+export async function pickerBooksByIds(storeId: string, ids: string[]): Promise<PickerBook[]> {
+  if (ids.length === 0) return [];
+  const supabase = await createClient();
+  return toPickerBooks(storeId, unwrap(await supabase.from("books").select(PICKER_COLUMNS).eq("store_id", storeId).in("id", ids)));
+}
+
 async function toPickerBooks(storeId: string, rows: PickerRow[]): Promise<PickerBook[]> {
   if (rows.length === 0) return [];
   const supabase = await createClient();
   const received = unwrap(
     await supabase.from("receipt_items").select("book_id, receipts!inner(received_at)")
-      .eq("store_id", storeId).in("book_id", rows.map((r) => r.id)),
+      .eq("store_id", storeId).in("book_id", rows.map((r) => r.id)).is("receipts.canceled_at", null),
   );
   const last = new Map<string, string>();
   for (const item of received) {
@@ -74,7 +81,7 @@ export async function lastCostsBySupplier(storeId: string, supplierId: string, b
   const rows = unwrap(
     await supabase.from("receipt_items")
       .select("book_id, unit_cost, purchase_rate, receipts!inner(supplier_id, received_at, created_at)")
-      .eq("store_id", storeId).eq("receipts.supplier_id", supplierId)
+      .eq("store_id", storeId).eq("receipts.supplier_id", supplierId).is("receipts.canceled_at", null)
       .in("book_id", bookIds).or("unit_cost.not.is.null,purchase_rate.not.is.null"),
   );
   const order = (r: (typeof rows)[number]) => `${r.receipts.received_at} ${r.receipts.created_at}`;

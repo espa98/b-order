@@ -25,6 +25,7 @@ const MESSAGES: Record<string, string> = {
   SUPPLIER_MISMATCH: "다른 매입처의 조정 건이에요.",
   QTY_MISMATCH: "반품 수량이 조정 수량과 달라요. 새로고침한 뒤 다시 시도해 주세요.",
   DUPLICATE_NAME: "이미 같은 이름의 매입처가 있어요.",
+  RECEIPT_CANCELED: "이미 취소한 전표예요. 새로고침해 주세요.",
   LOT_REQUIRED: "매입율이 다른 재고가 있어요. 매입율을 골라 주세요.",
   LOT_QTY_MISMATCH: "매입율별 수량의 합이 주문 수량과 같아야 해요.",
   // 주문·판매

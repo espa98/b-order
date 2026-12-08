@@ -28,13 +28,14 @@ export default async function SuppliersPage({ params }: { params: Promise<{ slug
       .select("id, name, kind, contact, phone, memo, is_active, receipts(received_at), supplier_returns(returned_at)")
       .eq("store_id", store.id)
       .order("name")
+      .is("receipts.canceled_at", null)
       .order("received_at", { referencedTable: "receipts", ascending: false })
       .limit(1, { referencedTable: "receipts" })
       .order("returned_at", { referencedTable: "supplier_returns", ascending: false })
       .limit(1, { referencedTable: "supplier_returns" })
       .then(unwrap),
     supabase.from("receipts").select("supplier_id, receipt_items(qty, unit_cost)")
-      .eq("store_id", store.id).gte("received_at", monthStart).then(unwrap),
+      .eq("store_id", store.id).is("canceled_at", null).gte("received_at", monthStart).then(unwrap),
     // 반품 전표는 대표만 읽는다(RLS). 직원에게는 열을 아예 그리지 않는다.
     supabase.from("supplier_returns").select("supplier_id, supplier_return_items(qty, unit_cost)")
       .eq("store_id", store.id).gte("returned_at", monthStart).then(unwrap),
