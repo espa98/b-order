@@ -20,4 +20,17 @@ export type LoanRanking = {
   books: LoanBook[];
 };
 
+/** 한 권의 도서관 대출 정보(도서별 이용분석). 방문자·멤버 공통, 서점 데이터와 무관하다. */
+export type BookLoanInfo = {
+  /** 누적 대출 건수 */
+  totalLoans: number;
+  /** 최근 12개월, 오래된 달부터 */
+  months: { label: string; count: number; rank: number | null }[];
+  /** 연령대별 대출 건수(남녀 합산), 많은 순 */
+  ages: { label: string; count: number }[];
+  genders: { label: string; count: number }[];
+  /** 함께 대출된 도서 */
+  coLoaned: { isbn13: string; title: string; author: string; publisher: string; publishYear: string | null }[];
+};
+
 export const DATA4LIBRARY_URL = "https://www.data4library.kr";

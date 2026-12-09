@@ -186,7 +186,7 @@ Dec 3, 2026 · @Gangdon Cho · v1.1
 | platform_settings | id boolean PK = true check(id), yes24_data_to_ai boolean = false, reserved_slugs text[], default_plan_id text FK plans = 'basic'(셀프 가입 체험의 한도), updated_at |
 | notices | id PK, title, body, starts_at, ends_at, created_by, created_at — A-06 공지, 모든 서점 백오피스 배너 |
 | external_errors | id bigint identity, service(yes24/library/ai/payment), detail(오류 코드 200자 이하), created_at — A-08. 서점·질문·개인정보는 남기지 않음 |
-| ranking_cache | id PK, kind text(bestseller/steady/new/library), period text(daily/weekly/monthly), category text, payload jsonb, fetched_at, expires_at — UQ(kind, period, category). 예스24 순위 공용 캐시 6시간 |
+| ranking_cache | id PK, kind text(bestseller/steady/new/library/library_book), period text(daily/weekly/monthly), category text, payload jsonb, fetched_at, expires_at — UQ(kind, period, category). 예스24 순위 공용 캐시 6시간 |
 
 ### 4.2 도서·재고·매입처
 

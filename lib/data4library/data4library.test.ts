@@ -155,3 +155,45 @@ describe("인기대출 조건", () => {
     expect(held.get()!.payload.books).toHaveLength(2);
   });
 });
+
+// 실제 응답(2026-12, 일부) 모양
+const analysis = {
+  response: {
+    book: { bookname: "소년이 온다 :한강 장편소설", loanCnt: 271063 },
+    loanHistory: [
+      { loan: { month: "2026년 10월", loanCnt: 3411, ranking: 2 } },
+      { loan: { month: "2026년 11월", loanCnt: 3102, ranking: 1 } },
+    ],
+    loanGrps: [
+      { loanGrp: { age: "40대", gender: "여성", loanCnt: 648 } },
+      { loanGrp: { age: "40대", gender: "남성", loanCnt: 191 } },
+      { loanGrp: { age: "60대이상", gender: "여성", loanCnt: 136 } },
+      { loanGrp: { age: "", gender: "여성", loanCnt: 132 } },
+    ],
+    coLoanBooks: [
+      { book: { bookname: "작별하지 않는다 :한강 장편소설 ", authors: "지은이: 한강", publisher: "문학동네", publication_year: "2021", isbn13: "9788954682152" } },
+      { book: { bookname: "ISBN 없는 책", authors: "x", publisher: "y", publication_year: "2020", isbn13: "" } },
+    ],
+  },
+};
+
+describe("도서별 대출 정보", () => {
+  it("누적·월별·연령·성별·함께 대출된 도서로 정리한다", async () => {
+    const fetchImpl = ok(analysis);
+    const info = await createData4LibraryClient({ apiKey: "k", fetchImpl }).bookLoanInfo("9788936434120");
+    expect(new URL(vi.mocked(fetchImpl).mock.calls[0][0] as string).pathname).toBe("/api/usageAnalysisList");
+    expect(info).toMatchObject({
+      totalLoans: 271063,
+      months: [{ label: "2026.10", count: 3411, rank: 2 }, { label: "2026.11", count: 3102, rank: 1 }],
+      ages: [{ label: "40대", count: 839 }, { label: "60대 이상", count: 136 }, { label: "연령 미상", count: 132 }],
+      genders: [{ label: "여성", count: 916 }, { label: "남성", count: 191 }],
+      coLoaned: [{ isbn13: "9788954682152", title: "작별하지 않는다", author: "한강" }],
+    });
+    expect(info?.coLoaned).toHaveLength(1);
+  });
+
+  it("대출 기록이 없으면 null이다", async () => {
+    const empty = { response: { book: { loanCnt: 0 }, loanHistory: [], loanGrps: [], coLoanBooks: [] } };
+    expect(await createData4LibraryClient({ apiKey: "k", fetchImpl: ok(empty) }).bookLoanInfo("9780000000002")).toBeNull();
+  });
+});
