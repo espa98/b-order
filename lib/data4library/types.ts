@@ -33,4 +33,21 @@ export type BookLoanInfo = {
   coLoaned: { isbn13: string; title: string; author: string; publisher: string; publishYear: string | null }[];
 };
 
+/** 책을 소장한 도서관 한 곳 */
+export type Library = {
+  code: string;
+  name: string;
+  address: string;
+  tel: string | null;
+  homepage: string | null;
+  /** 휴관일 */
+  closed: string | null;
+  operatingTime: string | null;
+};
+export type LibraryPage = { total: number; libraries: Library[] };
+/** 도서관 한 곳의 소장·대출 가능 여부 */
+export type LoanAvailability = { hasBook: boolean; loanAvailable: boolean };
+
+export const LIBRARY_PAGE_SIZE = 10;
+
 export const DATA4LIBRARY_URL = "https://www.data4library.kr";

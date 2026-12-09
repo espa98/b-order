@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { BookCode } from "@/components/book-code";
 import { BookLoanInfoSection } from "@/components/storefront/book-loan-info";
+import { LibraryFinder } from "@/components/storefront/library-finder";
 import { Chip } from "@/components/chip";
 import { EmptyState } from "@/components/empty-state";
 import { ExternalErrorBanner } from "@/components/external-error-banner";
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { detailForMember, detailForVisitor, type Yes24Source as Source } from "@/lib/books/search";
 import { storeBookRepo } from "@/lib/books/store-repo";
 import type { StoreBook, VisitorBook } from "@/lib/books/types";
+import { parseLoanFilter } from "@/lib/data4library/filters";
 import { E_NOTFOUND } from "@/lib/messages";
 import { loadStorefront } from "@/lib/store/storefront";
 import { yes24Detail, yes24Search } from "@/lib/yes24/server";
@@ -24,14 +26,16 @@ export default async function BookDetailPage({
   searchParams,
 }: {
   params: Promise<{ slug: string; isbn: string }>;
-  searchParams: Promise<{ q?: string; code?: string }>;
+  searchParams: Promise<{ q?: string; code?: string; region?: string; lpage?: string }>;
 }) {
   const { slug: rawSlug, isbn } = await params;
   const front = await loadStorefront(rawSlug);
   if (!front.store.is_open) return <ClosedStore {...front} />;
   if (!/^\d{13}$/.test(isbn)) notFound();
   const { slug, base, member } = front;
-  const { q, code } = await searchParams;
+  const { q, code, region: rawRegion, lpage } = await searchParams;
+  const { region } = parseLoanFilter(rawRegion, "");
+  const libraryPage = Math.min(Math.max(Math.trunc(Number(lpage)) || 1, 1), 50);
 
   const source: Source = {
     search: (query, page) => yes24Search(slug, query, page),
@@ -75,6 +79,18 @@ export default async function BookDetailPage({
         {book && (
           <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">도서관 대출 정보를 불러오는 중…</p>}>
             <BookLoanInfoSection slug={slug} base={base} isbn13={isbn} />
+          </Suspense>
+        )}
+        {book && (
+          <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">소장 도서관을 불러오는 중…</p>}>
+            <LibraryFinder
+              slug={slug}
+              base={base}
+              isbn13={isbn}
+              region={region}
+              page={libraryPage}
+              keep={{ ...(q ? { q } : {}), ...(code ? { code } : {}) }}
+            />
           </Suspense>
         )}
         {book?.yes24Url && <Yes24Source />}

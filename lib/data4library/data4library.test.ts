@@ -197,3 +197,39 @@ describe("도서별 대출 정보", () => {
     expect(await createData4LibraryClient({ apiKey: "k", fetchImpl: ok(empty) }).bookLoanInfo("9780000000002")).toBeNull();
   });
 });
+
+describe("소장 도서관", () => {
+  const libs = {
+    response: {
+      numFound: 321,
+      libs: [
+        { lib: { libCode: "711618", libName: "나무 작은도서관", address: "서울특별시 노원구 동일로 1405", tel: "070-4158-9660", fax: "-", homepage: "https://www.nowonlib.kr/", closed: "매주 토요일, 일요일", operatingTime: "평일 09:00 ~ 18:00" } },
+        { lib: { libCode: "111456", libName: "가락몰도서관", address: "서울특별시 송파구", tel: "-", homepage: "javascript:alert(1)", closed: "-", operatingTime: "" } },
+      ],
+    },
+  };
+
+  it("지역·쪽을 보내고 도서관 정보를 정리한다", async () => {
+    const fetchImpl = ok(libs);
+    const page = await createData4LibraryClient({ apiKey: "k", fetchImpl }).librariesByBook("9788936434120", "11", 2, 10);
+    const url = new URL(vi.mocked(fetchImpl).mock.calls[0][0] as string);
+    expect(url.pathname).toBe("/api/libSrchByBook");
+    expect(Object.fromEntries(["isbn", "region", "pageNo", "pageSize"].map((k) => [k, url.searchParams.get(k)]))).toEqual({ isbn: "9788936434120", region: "11", pageNo: "2", pageSize: "10" });
+    expect(page.total).toBe(321);
+    expect(page.libraries[0]).toEqual({
+      code: "711618", name: "나무 작은도서관", address: "서울특별시 노원구 동일로 1405", tel: "070-4158-9660",
+      homepage: "https://www.nowonlib.kr/", closed: "매주 토요일, 일요일", operatingTime: "평일 09:00 ~ 18:00",
+    });
+  });
+
+  it("값이 없는 칸은 null로 두고, http(s)가 아닌 홈페이지는 버린다", async () => {
+    const page = await createData4LibraryClient({ apiKey: "k", fetchImpl: ok(libs) }).librariesByBook("9788936434120", "11", 1, 10);
+    expect(page.libraries[1]).toMatchObject({ tel: null, homepage: null, closed: null, operatingTime: null });
+  });
+
+  it("대출 가능 여부를 읽는다", async () => {
+    const fetchImpl = ok({ response: { result: { hasBook: "Y", loanAvailable: "N" } } });
+    expect(await createData4LibraryClient({ apiKey: "k", fetchImpl }).loanAvailability("711618", "9788936434120")).toEqual({ hasBook: true, loanAvailable: false });
+    expect(new URL(vi.mocked(fetchImpl).mock.calls[0][0] as string).searchParams.get("libCode")).toBe("711618");
+  });
+});
