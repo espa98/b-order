@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const PASSWORD = "seed-only-Pass!2026";
 // 서점 A 판매가, 도서 코드, 재고 표시, 예스24 판매가
-const MEMBER_ONLY = ["13,500", "13500", "18,000", "18000", "OB-B000001", "가용", "12345", "12,345"];
+const MEMBER_ONLY = ["13,500", "13500", "18,000", "18000", "OB-B000001", "재고 ", "12345", "12,345"];
 
 test.beforeEach(async ({ page }) => {
   // 표지는 실제 예스24로 나가지 않게 막는다

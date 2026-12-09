@@ -16,7 +16,7 @@ export function stockState(onHand: number, available: number, safetyStock: numbe
   if (onHand < 0) return { tone: "none", label: `미입고 판매 ${-onHand}권` };
   if (available <= 0) return { tone: "none", label: "없음" };
   if (available <= safetyStock) return { tone: "low", label: `부족 ${available}` };
-  return { tone: "ok", label: `가용 ${available}` };
+  return { tone: "ok", label: `재고 ${available}` };
 }
 
 /** 남은 시간 hh:mm (지원 접근). 지났으면 00:00, 분은 올림 */

@@ -35,7 +35,7 @@ describe("표시 규칙", () => {
     expect(stockState(-2, -2, 0)).toEqual({ tone: "none", label: "미입고 판매 2권" });
     expect(stockState(1, 0, 0)).toEqual({ tone: "none", label: "없음" });
     expect(stockState(2, 2, 2)).toEqual({ tone: "low", label: "부족 2" });
-    expect(stockState(3, 3, 2)).toEqual({ tone: "ok", label: "가용 3" });
+    expect(stockState(3, 3, 2)).toEqual({ tone: "ok", label: "재고 3" });
   });
 });
 

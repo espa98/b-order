@@ -80,7 +80,7 @@ export function BookRow(props: Row) {
               </p>
             ) : null}
             <p className="text-sm font-bold">
-              {props.viewer === "visitor" || storeBooks.length > 1 ? (
+              {props.viewer === "visitor" || storeBooks.length !== 1 ? (
                 <>정가 <Price viewer="visitor" listPrice={book.listPrice} /></>
               ) : (
                 <Price viewer="member" listPrice={book.listPrice} price={single?.price ?? null} />
@@ -98,7 +98,11 @@ export function BookRow(props: Row) {
           <div className="flex flex-wrap items-center gap-2 md:justify-end md:self-center">
             {props.viewer === "member" && (
               <>
-                {single && <Stock book={single} />}
+                {single ? (
+                  <Stock book={single} />
+                ) : (
+                  storeBooks.length === 0 && <Chip className="bg-neutral text-neutral-foreground">미등록</Chip>
+                )}
                 <MemberActions target={props.target} bookCodes={storeBooks.map((b) => b.bookCode)} isbn13={book.isbn13} />
               </>
             )}
