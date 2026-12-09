@@ -3,7 +3,7 @@
 // 콘솔의 입력 폼. 검사는 서버 액션이 Zod로 한다.
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { createNotice, createPilotStore, deleteNotice, inviteOwner, recordRefund, runStoreAction, setBillingEnabled, savePlanLimits, saveSettings, type PlatformResult } from "@/app/actions/admin";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -11,6 +11,7 @@ import { FormField, FormMessage } from "@/components/form-field";
 import { Field, selectClass } from "@/components/inventory/ui";
 import { Modal } from "@/components/modal";
 import { useToast } from "@/components/toast";
+import { ERROR_VISIBLE_MS } from "@/lib/ui-timing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { pilotStoreSchema, type PilotStoreValues, type StoreAction } from "@/lib/admin/schemas";
@@ -30,6 +31,11 @@ function usePlatformAction() {
       toast("success", next.message);
       onDone?.(next);
     });
+  useEffect(() => {
+    if (!result || result.ok) return;
+    const id = setTimeout(() => setResult(undefined), ERROR_VISIBLE_MS);
+    return () => clearTimeout(id);
+  }, [result]);
   const feedback = result && (
     <>
       {!result.ok && <FormMessage error={result.error} />}

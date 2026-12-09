@@ -2,11 +2,12 @@
 
 // E-04·E-05의 입력. 검사와 쓰기는 서버 액션과 DB 함수가 한다.
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { cancelSubscription, changePlan, payNow, registerMethod, resumeSubscription, saveBusinessInfo, type BillingResult } from "@/app/actions/billing";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormField, FormMessage } from "@/components/form-field";
 import { useToast } from "@/components/toast";
+import { ERROR_VISIBLE_MS } from "@/lib/ui-timing";
 import { Button } from "@/components/ui/button";
 
 function useBillingAction() {
@@ -22,6 +23,11 @@ function useBillingAction() {
       toast("success", next.message);
       router.refresh();
     });
+  useEffect(() => {
+    if (!result || result.ok) return;
+    const id = setTimeout(() => setResult(undefined), ERROR_VISIBLE_MS);
+    return () => clearTimeout(id);
+  }, [result]);
   const feedback = result && (
     <>
       {!result.ok && <FormMessage error={result.error} />}

@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { ERROR_VISIBLE_MS } from "@/lib/ui-timing";
 import { cn } from "@/lib/utils";
 
 type Toast = { id: number; kind: "success" | "error"; text: string };
@@ -10,7 +11,7 @@ type ShowToast = (kind: Toast["kind"], text: string) => void;
 const ToastContext = createContext<ShowToast>(() => {});
 export const useToast = () => useContext(ToastContext);
 
-/** 성공은 3초 뒤 사라지고, 실패는 닫을 때까지 남는다 (화면구조 4장). */
+/** 성공은 3초, 실패는 10초 뒤 사라진다. 닫기를 누르거나 다음 작업이 성공해도 사라진다 (화면구조 4장). */
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(0);
@@ -18,8 +19,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const show = useCallback<ShowToast>(
     (kind, text) => {
       const id = ++nextId.current;
-      setToasts((list) => [...list, { id, kind, text }]);
-      if (kind === "success") setTimeout(() => dismiss(id), 3000);
+      // 정상 작업이 끝나면 앞의 오류 알림은 치운다
+      setToasts((list) => [...(kind === "success" ? list.filter((t) => t.kind !== "error") : list), { id, kind, text }]);
+      setTimeout(() => dismiss(id), kind === "success" ? 3000 : ERROR_VISIBLE_MS);
     },
     [dismiss],
   );
