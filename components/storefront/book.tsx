@@ -81,7 +81,7 @@ export function BookRow(props: Row) {
             ) : null}
             <p className="text-sm font-bold">
               정가{" "}
-              {single && book.listPrice !== null && single.price !== book.listPrice ? (
+              {single && book.listPrice !== null ? (
                 <s className="font-normal text-muted-foreground"><Price viewer="visitor" listPrice={book.listPrice} /></s>
               ) : (
                 <Price viewer="visitor" listPrice={book.listPrice} />
