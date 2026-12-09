@@ -1,7 +1,7 @@
 -- CSV 도서 일괄 등록(import_books): 등록·건너뛰기·멱등·권한·격리. 재고는 바뀌지 않는다.
 begin;
 set local search_path = public, extensions;
-select plan(11);
+select plan(10);
 
 create temporary table ids (key text primary key, id uuid);
 grant all on ids to authenticated;
@@ -35,6 +35,7 @@ select is((select (import_books(pg_temp.v('store'), pg_temp.v('batch2'), '[{"isb
   '9790000009001', '이미 있는 ISBN은 건너뛴다');
 select throws_ok($$ select import_books(pg_temp.v('store'), gen_random_uuid(), '[]') $$, '22023', 'INVALID_INPUT', '빈 목록은 거절한다');
 
+select tests.logout();
 select tests.login_as('staff-b@b-order.test');
 select throws_ok($$ select import_books(pg_temp.v('store'), gen_random_uuid(), '[{"isbn13":"9790000009009","title":"x","list_price":1}]') $$,
   '42501', 'NOT_FOUND', '다른 서점에는 등록할 수 없다');
