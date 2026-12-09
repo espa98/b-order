@@ -9,6 +9,8 @@ export function toVisitorBook(book: Yes24Book): VisitorBook {
     title: book.title,
     subtitle: book.subtitle ?? null,
     rating: book.rating ?? null,
+    introduction: book.introduction ?? null,
+    toc: book.toc ?? null,
     author: book.author,
     publisher: book.publisher,
     publishDate: book.publishDate,

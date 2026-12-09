@@ -39,6 +39,9 @@ export default async function BookDetailPage({
   // 방문자 분기는 서점 도서를 읽지 않는다
   const memberData = member ? await detailForMember(source, await storeBookRepo(member.store.id), isbn) : null;
   const { book, externalError } = memberData ?? (await detailForVisitor(source, isbn));
+  // 판매가는 멤버에게만 넘긴다. 서점 도서가 여럿이면 선택한 도서 코드, 없으면 한 건일 때만.
+  const storeBooks = memberData?.book?.storeBooks ?? [];
+  const salePrice = (storeBooks.find((b) => b.bookCode === code) ?? (storeBooks.length === 1 ? storeBooks[0] : null))?.price ?? null;
 
   return (
     <>
@@ -52,7 +55,7 @@ export default async function BookDetailPage({
           ← {q ? "검색 결과" : "랜딩"}
         </Link>
         {externalError && <ExternalErrorBanner />}
-        {book ? <BookInfo book={book} /> : !externalError && <EmptyState message={E_NOTFOUND} />}
+        {book ? <BookInfo book={book} salePrice={salePrice} /> : !externalError && <EmptyState message={E_NOTFOUND} />}
         {memberData?.book && (
           <MemberSection
             storeBooks={memberData.book.storeBooks}
@@ -65,19 +68,27 @@ export default async function BookDetailPage({
             isbn13={isbn}
           />
         )}
+        {book && (book.introduction || book.toc) && <BookContent introduction={book.introduction} toc={book.toc} />}
         {book?.yes24Url && <Yes24Source />}
       </main>
     </>
   );
 }
 
-function BookInfo({ book }: { book: VisitorBook }) {
-  const facts = [["저자", book.author], ["출판사", book.publisher], ["출간일", book.publishDate]];
+function BookInfo({ book, salePrice }: { book: VisitorBook; salePrice: number | null }) {
+  // 제목, 부제목, 저자, 출판사, 출간일, 리뷰평점, 정가/판매가 순서
+  const facts = [
+    ["저자", book.author],
+    ["출판사", book.publisher],
+    ["출간일", book.publishDate],
+    ["리뷰평점", book.rating ? `★ ${book.rating}` : null],
+  ];
   return (
     <article className="flex flex-col gap-4 sm:flex-row">
       <Cover src={book.coverUrl} className="h-60 w-40 self-center sm:self-start" />
       <div className="flex min-w-0 flex-col gap-2">
         <h2 className="text-xl font-bold break-keep">{book.title}</h2>
+        {book.subtitle && <p className="break-keep text-muted-foreground">{book.subtitle}</p>}
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           {facts.map(
             ([label, value]) =>
@@ -88,8 +99,18 @@ function BookInfo({ book }: { book: VisitorBook }) {
                 </div>
               ),
           )}
-          <dt className="text-muted-foreground">정가</dt>
-          <dd><Price viewer="visitor" listPrice={book.listPrice} /></dd>
+          <dt className="text-muted-foreground">{salePrice === null ? "정가" : "정가/판매가"}</dt>
+          <dd className="font-bold">
+            {salePrice === null ? (
+              <Price viewer="visitor" listPrice={book.listPrice} />
+            ) : (
+              <>
+                <s className="font-normal text-muted-foreground"><Price viewer="visitor" listPrice={book.listPrice} /></s>
+                {" / "}
+                <Price viewer="visitor" listPrice={salePrice} />
+              </>
+            )}
+          </dd>
         </dl>
         {book.yes24Url && (
           <Button asChild variant="outline" className="min-h-11 w-fit">
@@ -98,6 +119,26 @@ function BookInfo({ book }: { book: VisitorBook }) {
         )}
       </div>
     </article>
+  );
+}
+
+/** 예스24 책 소개·목차 (화면 표시용, 저장하지 않는다) */
+function BookContent({ introduction, toc }: { introduction?: string | null; toc?: string | null }) {
+  return (
+    <section aria-label="책 소개와 목차" className="flex flex-col gap-4">
+      {introduction && (
+        <div className="flex flex-col gap-1">
+          <h3 className="font-bold">책소개</h3>
+          <p className="text-sm leading-relaxed break-keep whitespace-pre-line">{introduction}</p>
+        </div>
+      )}
+      {toc && (
+        <div className="flex flex-col gap-1">
+          <h3 className="font-bold">목차</h3>
+          <p className="text-sm leading-relaxed whitespace-pre-line">{toc}</p>
+        </div>
+      )}
+    </section>
   );
 }
 

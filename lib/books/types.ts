@@ -8,6 +8,8 @@ export type VisitorBook = {
   title: string;
   subtitle?: string | null;
   rating?: number | null;
+  introduction?: string | null;
+  toc?: string | null;
   author: string;
   publisher: string;
   publishDate: string | null;
