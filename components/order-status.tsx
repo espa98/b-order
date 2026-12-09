@@ -13,6 +13,6 @@ const statuses: Record<Status, { label: string; className: string }> = {
   returned: { label: "반품", className: "bg-notice text-notice-foreground" },
 };
 
-export function OrderStatus({ status }: { status: Status }) {
-  return <Chip className={statuses[status].className}>{statuses[status].label}</Chip>;
+export function OrderStatus({ status, label }: { status: Status; label?: string }) {
+  return <Chip className={statuses[status].className}>{label ?? statuses[status].label}</Chip>;
 }

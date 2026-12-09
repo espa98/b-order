@@ -6,10 +6,10 @@ import { toVisitorBook, withStoreBooks } from "@/lib/books/view";
 import type { Storefront } from "@/lib/store/storefront";
 import { cn } from "@/lib/utils";
 import { getRanking, yes24Categories } from "@/lib/yes24/server";
-import { YES24_WEEKLY_URL, type RankingKind, type Yes24Book } from "@/lib/yes24/types";
+import { type RankingKind, type Yes24Book } from "@/lib/yes24/types";
 import { BookRow, Yes24Source } from "./book";
 
-const TABS: [RankingKind, string][] = [["daily", "일별"], ["monthly", "월별"], ["steady", "스테디셀러"], ["new", "신간"]];
+const TABS: [RankingKind, string][] = [["realtime", "실시간"], ["daily", "일별"], ["monthly", "월별"], ["steady", "스테디셀러"], ["new", "신간"]];
 
 export const parseTab = (value: unknown): RankingKind => TABS.find(([kind]) => kind === value)?.[0] ?? "daily";
 
@@ -30,9 +30,7 @@ export function RankingTabs({ base, active }: { base: string; active: RankingKin
   );
   return (
     <nav aria-label="순위 종류" className="flex flex-wrap gap-2">
-      {TABS.slice(0, 2).map(tab)}
-      <a href={YES24_WEEKLY_URL} target="_blank" rel="noreferrer" className={tabClass}>주별 ↗</a>
-      {TABS.slice(2).map(tab)}
+      {TABS.map(tab)}
     </nav>
   );
 }

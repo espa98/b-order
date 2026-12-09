@@ -1,11 +1,11 @@
 // 검색·상세 조립. 방문자 함수는 서점 도서 저장소를 아예 받지 않는다.
-import { PAGE_SIZE, type Yes24Book, type Yes24SearchResult } from "@/lib/yes24/types";
+import { PAGE_SIZE, type SearchSort, type Yes24Book, type Yes24SearchResult } from "@/lib/yes24/types";
 import type { SearchQuery } from "./query";
 import type { MemberBook, StoreBookRecord, VisitorBook } from "./types";
 import { fromStoreBooks, toVisitorBook, withStoreBooks } from "./view";
 
 export type Yes24Source = {
-  search(query: string, page: number): Promise<Yes24SearchResult>;
+  search(query: string, page: number, sort?: SearchSort): Promise<Yes24SearchResult>;
   detail(isbn13: string): Promise<Yes24Book | null>;
 };
 
@@ -22,9 +22,9 @@ export type StoreBookRepo = {
 type Page<T> = { books: T[]; total: number; externalError: boolean };
 
 /** 실패하면 null */
-async function fetchYes24(source: Yes24Source, query: SearchQuery, page: number): Promise<Yes24SearchResult | null> {
+async function fetchYes24(source: Yes24Source, query: SearchQuery, page: number, sort: SearchSort): Promise<Yes24SearchResult | null> {
   try {
-    if (query.kind === "keyword") return await source.search(query.text, page);
+    if (query.kind === "keyword") return await source.search(query.text, page, sort);
     const book = query.kind === "isbn" && page === 1 ? await source.detail(query.isbn13) : null;
     return { books: book ? [book] : [], total: book ? 1 : 0 };
   } catch (error) {
@@ -33,8 +33,8 @@ async function fetchYes24(source: Yes24Source, query: SearchQuery, page: number)
   }
 }
 
-export async function searchForVisitor(source: Yes24Source, query: SearchQuery, page: number): Promise<Page<VisitorBook>> {
-  const result = await fetchYes24(source, query, page);
+export async function searchForVisitor(source: Yes24Source, query: SearchQuery, page: number, sort: SearchSort = "default"): Promise<Page<VisitorBook>> {
+  const result = await fetchYes24(source, query, page, sort);
   return { books: result?.books.map(toVisitorBook) ?? [], total: result?.total ?? 0, externalError: !result };
 }
 
@@ -56,6 +56,7 @@ export async function searchForMember(
   query: SearchQuery,
   page: number,
   storeOnly: boolean,
+  sort: SearchSort = "default",
 ): Promise<Page<MemberBook>> {
   const matched = await matchStoreBooks(repo, query);
   const fromStore = (externalError: boolean): Page<MemberBook> => {
@@ -69,7 +70,7 @@ export async function searchForMember(
     return { ...result, books: result.books.map((b) => ({ ...b, storeOnly: false })) };
   }
 
-  const external = await fetchYes24(source, query, page);
+  const external = await fetchYes24(source, query, page, sort);
   if (!external) return fromStore(true);
 
   const isbns = isbnsOf(external.books);

@@ -11,7 +11,7 @@ export function navItems(slug: string, role: Database["public"]["Enums"]["member
   const base = `/s/${slug}`;
   const owner = role === "owner";
   return [
-    { label: "랜딩", href: base, icon: "home" },
+    { label: "홈", href: base, icon: "home" },
     { label: "대시보드", href: `${base}/dashboard`, icon: "dashboard" },
     { label: "주문", href: `${base}/orders`, icon: "orders" },
     { label: "도서", href: `${base}/books`, icon: "books" },

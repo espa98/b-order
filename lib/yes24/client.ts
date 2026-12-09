@@ -1,7 +1,7 @@
 // 예스24 Open API (https://developers.yes24.com/docs). 서버에서만 쓴다: 키를 넣는 쪽은 server.ts.
 import { z } from "zod";
 import { E_EXT } from "@/lib/messages";
-import { PAGE_SIZE, type RankingKind, type Yes24Book, type Yes24Category, type Yes24SearchResult } from "./types";
+import { PAGE_SIZE, SEARCH_SORTS, type RankingKind, type SearchSort, type Yes24Book, type Yes24Category, type Yes24SearchResult } from "./types";
 
 export const YES24_TIMEOUT_MS = 5000;
 /** 국내도서 */
@@ -91,8 +91,9 @@ export function createYes24Client({
 
   return {
     /** 제목·저자·출판사 키워드 검색 (API에 항목별 검색은 없다) */
-    async search(query: string, page = 1): Promise<Yes24SearchResult> {
-      const data = await get("/goods/itemList", listParams({ query, category: "BOOK", page: String(page) }), listSchema);
+    async search(query: string, page = 1, sort: SearchSort = "default"): Promise<Yes24SearchResult> {
+      const sortParam: Record<string, string> = sort === "default" ? {} : { sort: SEARCH_SORTS.find((s) => s.value === sort)!.param };
+      const data = await get("/goods/itemList", listParams({ query, category: "BOOK", page: String(page), ...sortParam }), listSchema);
       const books = data?.items.map(toBook) ?? [];
       return { books, total: data?.totalCount ?? books.length };
     },
@@ -105,6 +106,7 @@ export function createYes24Client({
     /** 배열 순서가 곧 순위다. date(yyyy-MM-dd)는 일별·월별에만 쓴다. */
     async ranking(kind: RankingKind, categoryId = YES24_ROOT_CATEGORY, date?: string): Promise<Yes24Book[]> {
       const path = {
+        realtime: "/category/bestsellerRealtime",
         daily: "/category/bestsellerDaily",
         monthly: "/category/bestsellerMonthly",
         steady: "/category/bestsellerSteady",

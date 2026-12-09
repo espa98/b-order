@@ -9,7 +9,7 @@ export function StoreHeader({ base, store, member }: Storefront) {
   const links =
     member &&
     [
-      ["랜딩", ""], ["대시보드", "/dashboard"], ["주문", "/orders"], ["도서", "/books"], ["고객", "/customers"],
+      ["홈", ""], ["대시보드", "/dashboard"], ["주문", "/orders"], ["도서", "/books"], ["고객", "/customers"],
       ["판매", "/sales"], ["콘텐츠", "/contents"], ["설정", member.role === "owner" ? "/settings/store" : "/settings/account"],
     ].map(([label, path]) => (
       <Link key={label} href={`${base}${path}`} className="inline-flex min-h-11 min-w-11 items-center px-2 text-sm">

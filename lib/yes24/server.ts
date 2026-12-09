@@ -9,7 +9,7 @@ import type { Json } from "@/lib/supabase/database.types";
 import { createYes24Client, YES24_ROOT_CATEGORY } from "./client";
 import { createMemo } from "./memo";
 import { createRankingLoader, type RankingCache, type RankingPayload } from "./ranking";
-import type { RankingKind, Yes24Book, Yes24Category, Yes24SearchResult } from "./types";
+import type { RankingKind, SearchSort, Yes24Book, Yes24Category, Yes24SearchResult } from "./types";
 
 function client(slug: string) {
   return createYes24Client({
@@ -43,8 +43,8 @@ const searchMemo = createMemo<Yes24SearchResult>(TEN_MINUTES);
 const detailMemo = createMemo<Yes24Book | null>(TEN_MINUTES);
 const categoryMemo = createMemo<Yes24Category[]>(6 * 60 * 60 * 1000);
 
-export const yes24Search = (slug: string, query: string, page: number) =>
-  searchMemo(`${page}|${query}`, () => track(client(slug).search(query, page)));
+export const yes24Search = (slug: string, query: string, page: number, sort: SearchSort = "default") =>
+  searchMemo(`${sort}|${page}|${query}`, () => track(client(slug).search(query, page, sort)));
 
 export const yes24Detail = (slug: string, isbn13: string) => detailMemo(isbn13, () => track(client(slug).detail(isbn13)));
 
