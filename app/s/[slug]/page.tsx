@@ -5,8 +5,10 @@ import { ClosedStore } from "@/components/storefront/closed-store";
 import { StoreHeader } from "@/components/storefront/header";
 import { OrderSummary } from "@/components/storefront/order-summary";
 import { parseTab, RankingList, RankingSkeleton, RankingTabs } from "@/components/storefront/ranking";
+import { LoanFilterForm } from "@/components/storefront/loan-filter";
 import { SearchForm } from "@/components/storefront/search-form";
 import { TransferBanner } from "@/components/transfer-banner";
+import { loanFilterKey, parseLoanFilter } from "@/lib/data4library/filters";
 import { loadStorefront } from "@/lib/store/storefront";
 
 // L-01 랜딩
@@ -15,13 +17,14 @@ export default async function StoreLandingPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ tab?: string; category?: string }>;
+  searchParams: Promise<{ tab?: string; category?: string; region?: string; age?: string }>;
 }) {
   const front = await loadStorefront((await params).slug);
   if (!front.store.is_open) return <ClosedStore {...front} />;
 
-  const { tab, category = "all" } = await searchParams;
+  const { tab, category = "all", region, age } = await searchParams;
   const kind = parseTab(tab);
+  const loan = parseLoanFilter(region, age);
 
   return (
     <>
@@ -38,8 +41,9 @@ export default async function StoreLandingPage({
             <h2 id="ranking-title" className="text-lg font-bold">베스트셀러</h2>
             <RankingTabs base={front.base} active={kind} />
           </div>
-          <Suspense key={`${kind}-${category}`} fallback={<RankingSkeleton />}>
-            <RankingList front={front} kind={kind} category={String(category)} />
+          {kind === "library" && <LoanFilterForm action={front.base} filter={loan} />}
+          <Suspense key={`${kind}-${category}-${loanFilterKey(loan)}`} fallback={<RankingSkeleton />}>
+            <RankingList front={front} kind={kind} category={String(category)} loan={loan} />
           </Suspense>
         </section>
       </main>

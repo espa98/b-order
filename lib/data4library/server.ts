@@ -7,6 +7,7 @@ import { errorCode } from "@/lib/external-errors";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
 import { createData4LibraryClient } from "./client";
+import { LOAN_AGES, LOAN_REGIONS, loanFilterKey, loanFilterLabel, type LoanFilter } from "./filters";
 import { createLoanLoader, type LoanCache } from "./loader";
 import type { LoanRanking } from "./types";
 
@@ -35,20 +36,20 @@ async function track<T>(call: Promise<T>): Promise<T> {
   }
 }
 
-// 모든 서점이 같은 순위를 본다: (kind, period, category) 한 행. 조건별 순위는 category에 키를 담는다.
-const KEY = { kind: "library", period: "none", category: "all" } as const;
+// 모든 서점이 같은 순위를 본다: (kind, period, category) 한 행. 조건별 순위는 category에 조건 키(filters.ts)를 담는다.
+const keyOf = (category: string) => ({ kind: "library", period: "none", category }) as const;
 
 const loanCache: LoanCache = {
-  async read() {
-    const { data, error } = await createAdminClient().from("ranking_cache").select("payload, fetched_at, expires_at").match(KEY).maybeSingle();
+  async read(category) {
+    const { data, error } = await createAdminClient().from("ranking_cache").select("payload, fetched_at, expires_at").match(keyOf(category)).maybeSingle();
     if (error) throw new Error(error.message);
     return data && { payload: data.payload as unknown as LoanRanking, fetchedAt: data.fetched_at, expiresAt: data.expires_at };
   },
-  async write(value) {
+  async write(category, value) {
     const { error } = await createAdminClient()
       .from("ranking_cache")
       .upsert(
-        { ...KEY, payload: value.payload as unknown as NonNullable<Json>, fetched_at: value.fetchedAt, expires_at: value.expiresAt },
+        { ...keyOf(category), payload: value.payload as unknown as NonNullable<Json>, fetched_at: value.fetchedAt, expires_at: value.expiresAt },
         { onConflict: "kind,period,category" },
       );
     if (error) throw new Error(error.message);
@@ -57,5 +58,33 @@ const loanCache: LoanCache = {
 
 const loadLoanRanking = createLoanLoader({ cache: loanCache });
 
-export const getLoanRanking = (slug: string) =>
-  loadLoanRanking((start, end) => track(client(slug).loanRanking(start, end)));
+/** filter는 parseLoanFilter를 거친 값이어야 한다(임의 값으로 호출·캐시가 늘지 않게) */
+export const getLoanRanking = (slug: string, filter: LoanFilter) =>
+  loadLoanRanking(loanFilterKey(filter), loanFilterLabel(filter), (start, end) => track(client(slug).loanRanking(start, end, filter)));
+
+/**
+ * 크론이 하루 한 번 부른다: 전국·지역별·연령별 순위를 미리 받아 둔다(조건 조회가 느려서, 첫 방문자가 기다리지 않게).
+ * 서점 없이 도는 호출이라 서점별 호출 수(record_library_call)는 세지 않는다. 실패는 external_errors에 남는다.
+ * 지역×연령 조합은 데우지 않는다(처음 고르는 사람이 한 번 기다린다).
+ */
+export async function warmLoanRankings() {
+  const filters: LoanFilter[] = [
+    { region: "", age: "" },
+    ...LOAN_REGIONS.map(([region]) => ({ region, age: "" })),
+    ...LOAN_AGES.map(([age]) => ({ region: "", age })),
+  ];
+  const plain = createData4LibraryClient({ apiKey: process.env.DATA4LIBRARY_API_KEY });
+  let ok = 0;
+  let failed = 0;
+  // 정보나루에 한꺼번에 몰리지 않게 3건씩
+  for (let i = 0; i < filters.length; i += 3) {
+    await Promise.all(
+      filters.slice(i, i + 3).map(async (filter) => {
+        const result = await loadLoanRanking(loanFilterKey(filter), loanFilterLabel(filter), (start, end) => track(plain.loanRanking(start, end, filter)), true);
+        if (result && !result.stale) ok++;
+        else failed++;
+      }),
+    );
+  }
+  return { ok, failed };
+}
