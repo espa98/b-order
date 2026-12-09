@@ -9,8 +9,9 @@ import type { Json } from "@/lib/supabase/database.types";
 import { createData4LibraryClient } from "./client";
 import { LOAN_AGES, LOAN_REGIONS, loanFilterKey, loanFilterLabel, type LoanFilter } from "./filters";
 import { createCachedLoader, type CacheStore } from "./cached-loader";
+import { createMemo } from "@/lib/yes24/memo";
 import { createLoanLoader, type LoanCache } from "./loader";
-import type { BookLoanInfo, LoanRanking } from "./types";
+import { LIBRARY_PAGE_SIZE, type BookLoanInfo, type LibraryPage, type LoanAvailability, type LoanRanking } from "./types";
 
 function client(slug: string) {
   return createData4LibraryClient({
@@ -121,3 +122,15 @@ export async function getBookLoanInfo(slug: string, isbn13: string): Promise<Boo
   const result = await loadBookLoan(isbn13, async () => ({ info: await track(client(slug).bookLoanInfo(isbn13)) }));
   return result?.info ?? null;
 }
+
+// 소장 도서관: 조합(ISBN·지역·쪽)이 많아 DB에는 두지 않고 서버 메모리에 짧게 둔다. 대출 가능 여부는 더 짧게.
+// 호출하는 쪽이 IP별 요청 제한(rate.ts)을 건다. 정보나루 공용 키 한도는 1일 30,000건이다.
+const librariesMemo = createMemo<LibraryPage>(60 * 60 * 1000);
+const availabilityMemo = createMemo<LoanAvailability>(5 * 60 * 1000);
+
+/** isbn13·region·page는 호출하는 쪽이 검사한다(13자리 숫자, filters.ts의 지역 코드, 1 이상). 실패하면 던진다. */
+export const findLibraries = (slug: string, isbn13: string, region: string, page: number) =>
+  librariesMemo(`${isbn13}|${region}|${page}`, () => track(client(slug).librariesByBook(isbn13, region, page, LIBRARY_PAGE_SIZE)));
+
+export const checkLoanAvailability = (slug: string, libCode: string, isbn13: string) =>
+  availabilityMemo(`${libCode}|${isbn13}`, () => track(client(slug).loanAvailability(libCode, isbn13)));

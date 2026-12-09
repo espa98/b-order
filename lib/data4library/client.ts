@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { PAGE_SIZE } from "@/lib/yes24/types";
 import { isFiltered, type LoanFilter } from "./filters";
-import type { BookLoanInfo, LoanBook } from "./types";
+import type { BookLoanInfo, Library, LibraryPage, LoanAvailability, LoanBook } from "./types";
 
 export const DATA4LIBRARY_TIMEOUT_MS = 5000;
 /** 지역·연령 조건 조회는 정보나루가 느리다(실측 2~17초). 조건마다 하루 한 번만 부르므로 오래 기다린다. */
@@ -50,6 +50,39 @@ const analysisSchema = z.object({
       .nullish(),
   }),
 });
+
+const librariesSchema = z.object({
+  response: z.object({
+    numFound: z.coerce.number().nullish(),
+    libs: z
+      .array(z.object({ lib: z.object({
+        libCode: z.coerce.string(), libName: z.string(), address: z.string().nullish(), tel: z.string().nullish(),
+        homepage: z.string().nullish(), closed: z.string().nullish(), operatingTime: z.string().nullish(),
+      }) }))
+      .nullish(),
+  }),
+});
+const existSchema = z.object({ response: z.object({ result: z.object({ hasBook: z.string(), loanAvailable: z.string() }).nullish() }) });
+
+/** 정보나루는 값이 없으면 "-"나 빈 칸을 준다 */
+const blank = (value: string | null | undefined) => {
+  const text = value?.trim();
+  return text && text !== "-" ? text : null;
+};
+
+function toLibrary({ lib }: z.infer<typeof librariesSchema>["response"]["libs"] extends (infer L)[] | null | undefined ? L : never): Library {
+  const homepage = blank(lib.homepage);
+  return {
+    code: lib.libCode,
+    name: lib.libName.trim(),
+    address: blank(lib.address) ?? "",
+    tel: blank(lib.tel),
+    // 화면에서 링크로 쓰므로 http(s)만 받는다
+    homepage: homepage && /^https?:\/\//i.test(homepage) ? homepage : null,
+    closed: blank(lib.closed),
+    operatingTime: blank(lib.operatingTime),
+  };
+}
 
 /** 연령 표기를 사람이 읽는 말로. 정보나루는 연령을 모르는 대출을 빈 값으로 준다. */
 const AGE_LABEL = (age: string | null | undefined) => (age?.trim() ? age.replace("60대이상", "60대 이상") : "연령 미상");
@@ -146,6 +179,24 @@ export function createData4LibraryClient({
   }
 
   return {
+    /** 책을 소장한 도서관. region은 filters.ts의 지역 코드, page는 1부터. */
+    async librariesByBook(isbn13: string, region: string, page: number, pageSize: number): Promise<LibraryPage> {
+      const data = await get(
+        "/libSrchByBook",
+        { isbn: isbn13, region, pageNo: String(page), pageSize: String(pageSize) },
+        librariesSchema,
+      );
+      const libs = data.response.libs ?? [];
+      return { total: data.response.numFound ?? libs.length, libraries: libs.map(toLibrary) };
+    },
+
+    /** 도서관 한 곳의 소장·대출 가능 여부(실시간에 가까운 값이라 짧게만 캐시한다) */
+    async loanAvailability(libCode: string, isbn13: string): Promise<LoanAvailability> {
+      const data = await get("/bookExist", { libCode, isbn13 }, existSchema);
+      const result = data.response.result;
+      return { hasBook: result?.hasBook === "Y", loanAvailable: result?.loanAvailable === "Y" };
+    },
+
     /** 도서별 이용분석: 누적·월별 대출, 연령·성별, 함께 대출된 도서. 대출 기록이 없으면 null. */
     async bookLoanInfo(isbn13: string): Promise<BookLoanInfo | null> {
       const data = await get("/usageAnalysisList", { isbn13 }, analysisSchema);
