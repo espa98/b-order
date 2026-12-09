@@ -23,7 +23,8 @@ export default async function StoreLandingPage({
   if (!front.store.is_open) return <ClosedStore {...front} />;
 
   const { tab, category = "all", region, age } = await searchParams;
-  const kind = parseTab(tab);
+  // 방문자는 실시간 순위를 바로 보여 주고, 멤버(대표·직원)의 홈은 업무 화면이라 탭을 눌렀을 때만 순위를 불러온다
+  const kind = tab ? parseTab(tab) : front.member ? null : "realtime";
   const loan = parseLoanFilter(region, age);
 
   return (
@@ -42,9 +43,13 @@ export default async function StoreLandingPage({
             <RankingTabs base={front.base} active={kind} />
           </div>
           {kind === "library" && <LoanFilterForm action={front.base} filter={loan} />}
-          <Suspense key={`${kind}-${category}-${loanFilterKey(loan)}`} fallback={<RankingSkeleton />}>
-            <RankingList front={front} kind={kind} category={String(category)} loan={loan} />
-          </Suspense>
+          {kind === null ? (
+            <p className="text-sm text-muted-foreground">위 탭을 누르면 베스트셀러를 불러와요.</p>
+          ) : (
+            <Suspense key={`${kind}-${category}-${loanFilterKey(loan)}`} fallback={<RankingSkeleton />}>
+              <RankingList front={front} kind={kind} category={String(category)} loan={loan} />
+            </Suspense>
+          )}
         </section>
       </main>
     </>
