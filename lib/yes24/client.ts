@@ -1,5 +1,6 @@
 // 예스24 Open API (https://developers.yes24.com/docs). 서버에서만 쓴다: 키를 넣는 쪽은 server.ts.
 import { z } from "zod";
+import { plainText } from "./text";
 import { E_EXT } from "@/lib/messages";
 import { PAGE_SIZE, SEARCH_SORTS, type RankingKind, type SearchSort, type Yes24Book, type Yes24Category, type Yes24SearchResult } from "./types";
 
@@ -28,13 +29,15 @@ const itemSchema = z.object({
   isbn13: z.string().nullish(),
   publishDate: z.string().nullish(),
   shopPrice: z.coerce.number().nullish(),
+  contentDetail: z.object({ bookIntroduction: z.string().nullish(), tableOfContents: z.string().nullish() }).nullish(),
 });
 const listSchema = z.object({ items: z.array(itemSchema), totalCount: z.coerce.number().nullish() });
 const categorySchema = z.array(
   z.object({ categoryId: z.string(), categoryName: z.string(), categoryFullPath: z.string() }),
 );
 
-function toBook(item: z.infer<typeof itemSchema>): Yes24Book {
+/** 책 소개·목차는 상세 조회에서만 담는다(목록·순위 캐시가 커지지 않게) */
+function toBook(item: z.infer<typeof itemSchema>, withContent = false): Yes24Book {
   const isbn13 = item.isbn13?.trim() ?? "";
   return {
     goodsNo: item.itemId,
@@ -48,6 +51,9 @@ function toBook(item: z.infer<typeof itemSchema>): Yes24Book {
     // 실제 응답은 yyyyMMdd다
     publishDate: item.publishDate?.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3") || null,
     listPrice: item.shopPrice ? Math.round(item.shopPrice) : null,
+    ...(withContent
+      ? { introduction: plainText(item.contentDetail?.bookIntroduction), toc: plainText(item.contentDetail?.tableOfContents) }
+      : {}),
   };
 }
 
@@ -100,13 +106,13 @@ export function createYes24Client({
     async search(query: string, page = 1, sort: SearchSort = "default"): Promise<Yes24SearchResult> {
       const sortParam: Record<string, string> = sort === "default" ? {} : { sort: SEARCH_SORTS.find((s) => s.value === sort)!.param };
       const data = await get("/goods/itemList", listParams({ query, category: "BOOK", page: String(page), ...sortParam }), listSchema);
-      const books = data?.items.map(toBook) ?? [];
+      const books = data?.items.map((item) => toBook(item)) ?? [];
       return { books, total: data?.totalCount ?? books.length };
     },
 
     async detail(isbn13: string): Promise<Yes24Book | null> {
       const data = await get("/goods/itemDetail", { searchType: "ISBN13", query: isbn13, detail: "Y" }, listSchema);
-      return data?.items[0] ? toBook(data.items[0]) : null;
+      return data?.items[0] ? toBook(data.items[0], true) : null;
     },
 
     /** 배열 순서가 곧 순위다. date(yyyy-MM-dd)는 일별·월별에만 쓴다. */
@@ -120,7 +126,7 @@ export function createYes24Client({
       }[kind];
       const dated = date && (kind === "daily" || kind === "monthly");
       const data = await get(path, listParams({ categoryId, page: "1", ...(dated ? { date } : {}) }), listSchema);
-      return data?.items.map(toBook) ?? [];
+      return data?.items.map((item) => toBook(item)) ?? [];
     },
 
     /** 국내도서 바로 아래 분야. ID 자릿수가 일정하지 않아 경로("국내도서>소설")로 판별한다. */

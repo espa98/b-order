@@ -7,6 +7,9 @@ export type Yes24Book = {
   subtitle?: string | null;
   /** 리뷰 평점(0~10). 평점이 없으면 null */
   rating?: number | null;
+  /** 책 소개·목차: 상세 조회에서만 채운다. 저장하지 않고 화면 표시용 캐시로만 쓴다(C-09). */
+  introduction?: string | null;
+  toc?: string | null;
   author: string;
   publisher: string;
   publishDate: string | null;
