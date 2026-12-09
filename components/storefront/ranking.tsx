@@ -20,7 +20,8 @@ export const parseTab = (value: unknown): TabKind => TABS.find(([kind]) => kind 
 
 const tabClass = "inline-flex min-h-11 items-center rounded-full border px-4 text-sm whitespace-nowrap";
 
-export function RankingTabs({ base, active }: { base: string; active: TabKind }) {
+/** active가 null이면 아직 아무 탭도 고르지 않은 상태(멤버의 첫 화면) */
+export function RankingTabs({ base, active }: { base: string; active: TabKind | null }) {
   const tab = ([kind, label]: [TabKind, string]) => (
     <Link
       key={kind}
