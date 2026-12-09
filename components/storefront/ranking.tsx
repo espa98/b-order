@@ -7,7 +7,8 @@ import type { Storefront } from "@/lib/store/storefront";
 import { cn } from "@/lib/utils";
 import { getRanking, yes24Categories } from "@/lib/yes24/server";
 import { type RankingKind, type Yes24Book } from "@/lib/yes24/types";
-import { BookRow, Yes24Source } from "./book";
+import { BookList, BookRow, Yes24Source } from "./book";
+import type { View } from "./view-mode";
 import type { LoanFilter } from "@/lib/data4library/filters";
 import { LoanRankingList } from "./library-ranking";
 
@@ -21,11 +22,11 @@ export const parseTab = (value: unknown): TabKind => TABS.find(([kind]) => kind 
 const tabClass = "inline-flex min-h-11 items-center rounded-full border px-4 text-sm whitespace-nowrap";
 
 /** active가 null이면 아직 아무 탭도 고르지 않은 상태(멤버의 첫 화면) */
-export function RankingTabs({ base, active }: { base: string; active: TabKind | null }) {
+export function RankingTabs({ base, active, viewParam }: { base: string; active: TabKind | null; viewParam?: View }) {
   const tab = ([kind, label]: [TabKind, string]) => (
     <Link
       key={kind}
-      href={`${base}?tab=${kind}`}
+      href={`${base}?tab=${kind}${viewParam ? `&view=${viewParam}` : ""}`}
       scroll={false}
       prefetch={false}
       aria-current={kind === active ? "page" : undefined}
@@ -47,29 +48,29 @@ const formatTime = (iso: string) =>
   }).format(new Date(iso));
 
 /** 판매가·재고는 멤버일 때만 읽는다 */
-async function rankingRows({ base, member }: Storefront, books: Yes24Book[]) {
+async function rankingRows({ base, member }: Storefront, books: Yes24Book[], view: View) {
   const href = (isbn13: string | null) => (isbn13 ? `${base}/book/${isbn13}` : null);
   if (!member) {
     return books.map(toVisitorBook).map((book, i) => (
-      <BookRow key={book.key} viewer="visitor" book={book} rank={i + 1} href={href(book.isbn13)} />
+      <BookRow key={book.key} view={view} viewer="visitor" book={book} rank={i + 1} href={href(book.isbn13)} />
     ));
   }
   const repo = await storeBookRepo(member.store.id);
   const isbns = books.flatMap((b) => b.isbn13 ?? []);
   const records = isbns.length ? await repo.byIsbns(isbns) : [];
   return withStoreBooks(books, records).map((book, i) => (
-    <BookRow key={book.key} viewer="member" book={book} rank={i + 1} href={href(book.isbn13)} target={{ slug: member.store.slug, writable: member.writable }} />
+    <BookRow key={book.key} view={view} viewer="member" book={book} rank={i + 1} href={href(book.isbn13)} target={{ slug: member.store.slug, writable: member.writable }} />
   ));
 }
 
-export async function RankingList({ front, kind, category, loan }: { front: Storefront; kind: TabKind; category: string; loan: LoanFilter }) {
-  if (kind === "library") return <LoanRankingList front={front} filter={loan} />;
+export async function RankingList({ front, kind, category, loan, view }: { front: Storefront; kind: TabKind; category: string; loan: LoanFilter; view: View }) {
+  if (kind === "library") return <LoanRankingList front={front} filter={loan} view={view} />;
   const { slug, base } = front;
   // 분야 필터는 스테디셀러·신간에만 (FR-L10)
   const categories = kind === "steady" || kind === "new" ? await yes24Categories(slug) : [];
   const selected = categories.some((c) => c.id === category) ? category : "all";
   const ranking = await getRanking(slug, kind, selected);
-  const rows = ranking && (await rankingRows(front, ranking.books));
+  const rows = ranking && (await rankingRows(front, ranking.books, view));
 
   return (
     <div className="flex flex-col gap-2">
@@ -95,7 +96,7 @@ export async function RankingList({ front, kind, category, loan }: { front: Stor
               새 순위를 불러오지 못해 {formatTime(ranking.fetchedAt)}에 갱신한 순위를 보여 드려요.
             </p>
           )}
-          {ranking.books.length === 0 ? <EmptyState message="표시할 순위가 없어요" /> : <ol className="divide-y">{rows}</ol>}
+          {ranking.books.length === 0 ? <EmptyState message="표시할 순위가 없어요" /> : <BookList view={view} ordered>{rows}</BookList>}
           <Yes24Source>
             {" "}· 집계 기준 {ranking.basis} · 갱신 {formatTime(ranking.fetchedAt)}
           </Yes24Source>

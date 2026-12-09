@@ -5,7 +5,9 @@ import Link from "next/link";
 import Script from "next/script";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Chip } from "@/components/chip";
-import { BookRow, Yes24Source } from "@/components/storefront/book";
+import { BookList, BookRow, Yes24Source } from "@/components/storefront/book";
+import { ViewToggle } from "@/components/storefront/view-toggle";
+import type { View } from "@/components/storefront/view-mode";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { AiFailure } from "@/lib/ai/quota";
@@ -21,14 +23,17 @@ declare global {
 
 const MIN_CANDIDATES = 3;
 
-export function AiSearch({ slug, base, initialQuestion, siteKey }: {
+export function AiSearch({ slug, base, initialQuestion, siteKey, initialView = "list" }: {
   slug: string;
+  /** 처음 열 보기(쿠키에 저장해 둔 값) */
+  initialView?: View;
   base: string;
   initialQuestion: string;
   /** 방문자이고 Turnstile 키가 있을 때만 */
   siteKey?: string;
 }) {
   const [question, setQuestion] = useState(initialQuestion);
+  const [view, setView] = useState<View>(initialView);
   const [asked, setAsked] = useState(initialQuestion);
   const [result, setResult] = useState<AiSearchResponse | AiFailure>();
   const [loading, setLoading] = useState(false);
@@ -127,16 +132,17 @@ export function AiSearch({ slug, base, initialQuestion, siteKey }: {
           )}
           {result.books.length > 0 && (
             <>
-              <ul aria-label="AI 추천 도서" className="divide-y">
+              <div className="flex justify-end"><ViewToggle view={view} onSelect={setView} /></div>
+              <BookList view={view} label="AI 추천 도서">
                 {result.books.map((book, i) => {
                   const href = book.isbn13 ? `${base}/book/${book.isbn13}` : null;
                   return result.viewer === "member" ? (
-                    <BookRow key={book.key} viewer="member" book={result.books[i]} href={href} target={result.target} reason={result.reasons[i]} />
+                    <BookRow key={book.key} view={view} viewer="member" book={result.books[i]} href={href} target={result.target} reason={result.reasons[i]} />
                   ) : (
-                    <BookRow key={book.key} viewer="visitor" book={book} href={href} reason={result.reasons[i]} />
+                    <BookRow key={book.key} view={view} viewer="visitor" book={book} href={href} reason={result.reasons[i]} />
                   );
                 })}
-              </ul>
+              </BookList>
               <Yes24Source />
             </>
           )}

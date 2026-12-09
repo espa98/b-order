@@ -3,11 +3,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/empty-state";
 import { ExternalErrorBanner } from "@/components/external-error-banner";
-import { BookRow, Yes24Source } from "@/components/storefront/book";
+import { BookList, BookRow, Yes24Source } from "@/components/storefront/book";
 import { ClosedStore } from "@/components/storefront/closed-store";
 import { StoreHeader } from "@/components/storefront/header";
 import { SearchForm } from "@/components/storefront/search-form";
 import { SortSelect } from "@/components/storefront/sort-select";
+import { parseView, type View } from "@/components/storefront/view-mode";
+import { currentView } from "@/components/storefront/view-mode-server";
+import { ViewToggle } from "@/components/storefront/view-toggle";
 import { Button } from "@/components/ui/button";
 import { classifyQuery, MAX_QUERY_LENGTH, type SearchQuery } from "@/lib/books/query";
 import { searchForMember, searchForVisitor, type Yes24Source as Source } from "@/lib/books/search";
@@ -27,7 +30,7 @@ const MAX_PAGE = 50;
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
-async function search({ slug, base, member }: Storefront, query: SearchQuery, q: string, page: number, storeOnly: boolean, sort: SearchSort) {
+async function search({ slug, base, member }: Storefront, query: SearchQuery, q: string, page: number, storeOnly: boolean, sort: SearchSort, view: View) {
   const source: Source = {
     search: (text, p, s) => yes24Search(slug, text, p, s),
     detail: (isbn13) => yes24Detail(slug, isbn13),
@@ -36,11 +39,11 @@ async function search({ slug, base, member }: Storefront, query: SearchQuery, q:
 
   if (member) {
     const result = await searchForMember(source, await storeBookRepo(member.store.id), query, page, storeOnly, sort);
-    const rows = result.books.map((book) => <BookRow key={book.key} viewer="member" book={book} href={href(book.isbn13)} target={{ slug, writable: member.writable }} />);
+    const rows = result.books.map((book) => <BookRow key={book.key} view={view} viewer="member" book={book} href={href(book.isbn13)} target={{ slug, writable: member.writable }} />);
     return { ...result, rows };
   }
   const result = await searchForVisitor(source, query, page, sort);
-  const rows = result.books.map((book) => <BookRow key={book.key} viewer="visitor" book={book} href={href(book.isbn13)} />);
+  const rows = result.books.map((book) => <BookRow key={book.key} view={view} viewer="visitor" book={book} href={href(book.isbn13)} />);
   return { ...result, rows };
 }
 
@@ -50,7 +53,7 @@ export default async function SearchPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ q?: string | string[]; page?: string; store?: string; sort?: string }>;
+  searchParams: Promise<{ q?: string | string[]; page?: string; store?: string; sort?: string; view?: string }>;
 }) {
   const front = await loadStorefront((await params).slug);
   if (!front.store.is_open) return <ClosedStore {...front} />;
@@ -62,6 +65,9 @@ export default async function SearchPage({
   const page = Math.min(Math.max(Math.trunc(Number(raw.page)) || 1, 1), MAX_PAGE);
   const storeOnly = !!member && raw.store === "1";
   const sort = parseSort(first(raw.sort));
+  const view = await currentView(raw.view);
+  // 주소에 view가 있으면 쪽·정렬 링크에도 이어 붙인다(공유한 링크가 같은 보기로 열리게)
+  const viewParam = parseView(raw.view);
   const query = classifyQuery(q, member ? "member" : "visitor");
   // 정렬은 예스24 키워드 검색에만 있다 (ISBN·도서 코드·매장 도서만 보기는 정렬할 결과가 아니다)
   const sortable = query.kind === "keyword" && !storeOnly;
@@ -73,7 +79,7 @@ export default async function SearchPage({
   }
   const result = retryAfter
     ? null
-    : await search(front, query, q, page, storeOnly, sort);
+    : await search(front, query, q, page, storeOnly, sort, view);
 
   const hrefFor = (p: number, s: SearchSort) =>
     `${base}/search?${new URLSearchParams({
@@ -81,7 +87,10 @@ export default async function SearchPage({
       page: String(p),
       ...(storeOnly ? { store: "1" } : {}),
       ...(s !== "default" ? { sort: s } : {}),
+      ...(viewParam ? { view: viewParam } : {}),
     })}`;
+  const viewHref = (v: View) =>
+    `${base}/search?${new URLSearchParams({ q, ...(storeOnly ? { store: "1" } : {}), ...(sort !== "default" ? { sort } : {}), view: v })}`;
   const pageHref = (p: number) => hrefFor(p, sort);
   const lastPage = result ? Math.min(Math.ceil(result.total / PAGE_SIZE), MAX_PAGE) : 0;
   const pageLink = "inline-flex min-h-11 items-center px-2 text-sm";
@@ -136,11 +145,12 @@ export default async function SearchPage({
                     </nav>
                   </>
                 )}
+                <ViewToggle view={view} hrefs={{ list: viewHref("list"), card: viewHref("card") }} />
               </div>
             )}
             {result.rows.length > 0 ? (
               <>
-                <ul className="divide-y">{result.rows}</ul>
+                <BookList view={view}>{result.rows}</BookList>
                 <Yes24Source />
               </>
             ) : (
