@@ -2,6 +2,7 @@
 import { ClosedStore } from "@/components/storefront/closed-store";
 import { AiSearch } from "@/components/storefront/ai-search";
 import { StoreHeader } from "@/components/storefront/header";
+import { currentView } from "@/components/storefront/view-mode-server";
 import { loadStorefront } from "@/lib/store/storefront";
 
 export const metadata = { robots: { index: false } };
@@ -24,6 +25,7 @@ export default async function AiSearchPage({ params, searchParams }: {
           slug={front.slug}
           base={front.base}
           initialQuestion={question}
+          initialView={await currentView(undefined)}
           siteKey={front.member ? undefined : process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || undefined}
         />
       </main>

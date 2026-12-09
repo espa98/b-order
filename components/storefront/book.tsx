@@ -6,6 +6,7 @@ import { Price } from "@/components/price";
 import { StockBadge } from "@/components/stock-badge";
 import { Button } from "@/components/ui/button";
 import type { MemberBook, StoreBook, VisitorBook } from "@/lib/books/types";
+import type { View } from "./view-mode";
 
 export function Cover({ src, className }: { src: string | null; className: string }) {
   if (!src) return <div aria-hidden className={`${className} shrink-0 rounded bg-muted`} />;
@@ -45,17 +46,104 @@ export function Stock({ book }: { book: StoreBook }) {
   return <StockBadge onHand={book.onHand} available={book.available} safetyStock={book.safetyStock} />;
 }
 
-type Row = { rank?: number; href: string | null; reason?: string } & (
+type Row = { rank?: number; href: string | null; reason?: string; view?: View } & (
   | { viewer: "visitor"; book: VisitorBook }
   | { viewer: "member"; book: MemberBook; target: OrderTarget }
 );
 
-/** 검색 결과·순위 공통 한 줄 (L-01, L-02) */
-export function BookRow(props: Row) {
-  const { rank, href, book, reason } = props;
-  const storeBooks = props.viewer === "member" ? props.book.storeBooks : [];
-  const single = storeBooks.length === 1 ? storeBooks[0] : null;
+const storeBooksOf = (props: Row) => (props.viewer === "member" ? props.book.storeBooks : []);
 
+/** 제목부터 정가까지 (목록·카드 공통) */
+function BookInfo(props: Row) {
+  const { href, book, reason } = props;
+  const storeBooks = storeBooksOf(props);
+  const single = storeBooks.length === 1 ? storeBooks[0] : null;
+  return (
+    <div className="min-w-0">
+      {href ? (
+        <Link href={href} prefetch={false} className="relative block font-medium break-keep after:absolute after:inset-x-0 after:-inset-y-3">
+          {book.title}
+        </Link>
+      ) : (
+        <p className="font-medium break-keep">{book.title}</p>
+      )}
+      {book.subtitle && <p className="text-sm break-keep text-muted-foreground">{book.subtitle}</p>}
+      {book.author && <p className="text-sm text-muted-foreground">{book.author}</p>}
+      <p className="text-sm text-muted-foreground">{[book.publisher, book.publishDate].filter(Boolean).join(" · ")}</p>
+      {book.rating ? (
+        <p className="text-sm text-muted-foreground">
+          <span aria-hidden>★</span> {book.rating}
+          <span className="sr-only">리뷰 평점 {book.rating}점</span>
+        </p>
+      ) : null}
+      <p className="text-sm font-bold">
+        정가{" "}
+        {single && book.listPrice !== null ? (
+          <s className="font-normal text-muted-foreground"><Price viewer="visitor" listPrice={book.listPrice} /></s>
+        ) : (
+          <Price viewer="visitor" listPrice={book.listPrice} />
+        )}
+        {single && (
+          <>
+            <span className="font-normal text-muted-foreground"> · </span>판매가 <Price viewer="visitor" listPrice={single.price} />
+          </>
+        )}
+      </p>
+      {reason && <p className="text-sm break-keep">{reason}</p>}
+      {props.viewer === "member" && (
+        <p className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+          {props.book.storeOnly && <Chip className="border border-border">매장 등록 도서</Chip>}
+          {storeBooks.length > 1 && `같은 ISBN 서점 도서 ${storeBooks.length}건`}
+          {single && <BookCode code={single.bookCode} variantLabel={single.variantLabel} />}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** 재고·미등록 배지와 주문·콘텐츠 버튼 (멤버만) */
+function BookActions({ props, className }: { props: Row; className: string }) {
+  if (props.viewer !== "member") return <div className={className} />;
+  const storeBooks = props.book.storeBooks;
+  const single = storeBooks.length === 1 ? storeBooks[0] : null;
+  return (
+    <div className={className}>
+      {single ? <Stock book={single} /> : storeBooks.length === 0 && <Chip className="bg-neutral text-neutral-foreground">미등록</Chip>}
+      <MemberActions target={props.target} bookCodes={storeBooks.map((b) => b.bookCode)} isbn13={props.book.isbn13} />
+    </div>
+  );
+}
+
+/** 같은 ISBN의 서점 도서가 여러 건일 때 건별 판매가·재고 */
+function StoreVariants({ props, className }: { props: Row; className: string }) {
+  const storeBooks = storeBooksOf(props);
+  if (storeBooks.length <= 1) return null;
+  const { book } = props;
+  return (
+    <ul aria-label={`${book.title} 서점 도서`} className={className}>
+      {storeBooks.map((storeBook) => (
+        <li key={storeBook.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
+          <BookCode code={storeBook.bookCode} variantLabel={storeBook.variantLabel} />
+          <span className="flex items-center gap-2">
+            <Price viewer="member" listPrice={book.listPrice} price={storeBook.price} />
+            <Stock book={storeBook} />
+            {props.viewer === "member" && props.target.writable && (
+              <OrderButton slug={props.target.slug} bookCodes={[storeBook.bookCode]} isbn13={book.isbn13} />
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** 목록(view 없음·"list") 또는 카드("card") 한 건. 검색 결과·순위·AI 검색 공통 (L-01, L-02, L-03) */
+export function BookRow(props: Row) {
+  return props.view === "card" ? <BookCard {...props} /> : <BookListItem {...props} />;
+}
+
+function BookListItem(props: Row) {
+  const { rank, href, book } = props;
   return (
     <li className="flex flex-col gap-2 py-3">
       <div className="flex gap-3">
@@ -69,77 +157,41 @@ export function BookRow(props: Row) {
           <Cover src={book.coverUrl} className="h-[6.9rem] w-[4.6rem]" />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-start md:justify-between md:gap-4">
-          <div className="min-w-0">
-            {href ? (
-              <Link href={href} prefetch={false} className="relative block font-medium break-keep after:absolute after:inset-x-0 after:-inset-y-3">
-                {book.title}
-              </Link>
-            ) : (
-              <p className="font-medium break-keep">{book.title}</p>
-            )}
-            {book.subtitle && <p className="text-sm break-keep text-muted-foreground">{book.subtitle}</p>}
-            {book.author && <p className="text-sm text-muted-foreground">{book.author}</p>}
-            <p className="text-sm text-muted-foreground">{[book.publisher, book.publishDate].filter(Boolean).join(" · ")}</p>
-            {book.rating ? (
-              <p className="text-sm text-muted-foreground">
-                <span aria-hidden>★</span> {book.rating}
-                <span className="sr-only">리뷰 평점 {book.rating}점</span>
-              </p>
-            ) : null}
-            <p className="text-sm font-bold">
-              정가{" "}
-              {single && book.listPrice !== null ? (
-                <s className="font-normal text-muted-foreground"><Price viewer="visitor" listPrice={book.listPrice} /></s>
-              ) : (
-                <Price viewer="visitor" listPrice={book.listPrice} />
-              )}
-              {single && (
-                <>
-                  <span className="font-normal text-muted-foreground"> · </span>판매가 <Price viewer="visitor" listPrice={single.price} />
-                </>
-              )}
-            </p>
-            {reason && <p className="text-sm break-keep">{reason}</p>}
-            {props.viewer === "member" && (
-              <p className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-                {props.book.storeOnly && <Chip className="border border-border">매장 등록 도서</Chip>}
-                {storeBooks.length > 1 && `같은 ISBN 서점 도서 ${storeBooks.length}건`}
-                {single && <BookCode code={single.bookCode} variantLabel={single.variantLabel} />}
-              </p>
-            )}
-          </div>
-          <div className="order-first flex flex-wrap items-center gap-2 md:order-none md:justify-end md:self-start md:shrink-0">
-            {props.viewer === "member" && (
-              <>
-                {single ? (
-                  <Stock book={single} />
-                ) : (
-                  storeBooks.length === 0 && <Chip className="bg-neutral text-neutral-foreground">미등록</Chip>
-                )}
-                <MemberActions target={props.target} bookCodes={storeBooks.map((b) => b.bookCode)} isbn13={book.isbn13} />
-              </>
-            )}
-          </div>
+          <BookInfo {...props} />
+          <BookActions props={props} className="order-first flex flex-wrap items-center gap-2 md:order-none md:justify-end md:self-start md:shrink-0" />
         </div>
       </div>
-      {storeBooks.length > 1 && (
-        <ul aria-label={`${book.title} 서점 도서`} className="ml-8 flex flex-col gap-1">
-          {storeBooks.map((storeBook) => (
-            <li key={storeBook.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
-              <BookCode code={storeBook.bookCode} variantLabel={storeBook.variantLabel} />
-              <span className="flex items-center gap-2">
-                <Price viewer="member" listPrice={book.listPrice} price={storeBook.price} />
-                <Stock book={storeBook} />
-                {props.viewer === "member" && props.target.writable && (
-                  <OrderButton slug={props.target.slug} bookCodes={[storeBook.bookCode]} isbn13={book.isbn13} />
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <StoreVariants props={props} className="ml-8 flex flex-col gap-1" />
     </li>
   );
+}
+
+function BookCard(props: Row) {
+  const { rank, href, book } = props;
+  const cover = <Cover src={book.coverUrl} className="aspect-[2/3] w-full" />;
+  return (
+    <li className="card flex min-w-0 flex-col gap-2 p-3">
+      <div className="relative">
+        {href ? (
+          <Link href={href} prefetch={false} tabIndex={-1} aria-hidden className="block">{cover}</Link>
+        ) : (
+          cover
+        )}
+        {rank !== undefined && (
+          <span className="absolute top-1 left-1 min-w-7 rounded bg-primary px-2 text-center text-sm font-bold text-primary-foreground">{rank}</span>
+        )}
+      </div>
+      <BookInfo {...props} />
+      <BookActions props={props} className="mt-auto flex flex-wrap items-center gap-2" />
+      <StoreVariants props={props} className="flex flex-col gap-1" />
+    </li>
+  );
+}
+
+/** 목록은 구분선, 카드는 격자. ordered면 순위 번호가 의미 있는 <ol> */
+export function BookList({ view, label, ordered, children }: { view: View; label?: string; ordered?: boolean; children: React.ReactNode }) {
+  const className = view === "card" ? "grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4" : "divide-y";
+  return ordered ? <ol aria-label={label} className={className}>{children}</ol> : <ul aria-label={label} className={className}>{children}</ul>;
 }
 
 export function Yes24Source({ children }: { children?: React.ReactNode }) {
