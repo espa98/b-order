@@ -22,6 +22,7 @@ const itemSchema = z.object({
   itemId: z.coerce.string().min(1),
   title: z.string(),
   subTitle: z.string().nullish(),
+  starScore: z.coerce.number().nullish(),
   author: z.string().nullish(),
   publisher: z.string().nullish(),
   isbn13: z.string().nullish(),
@@ -40,6 +41,8 @@ function toBook(item: z.infer<typeof itemSchema>): Yes24Book {
     isbn13: /^\d{13}$/.test(isbn13) ? isbn13 : null,
     title: item.title,
     subtitle: item.subTitle?.trim() || null,
+    // 0은 평점 없음
+    rating: item.starScore ? item.starScore : null,
     author: item.author ?? "",
     publisher: item.publisher ?? "",
     // 실제 응답은 yyyyMMdd다

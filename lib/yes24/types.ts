@@ -5,6 +5,8 @@ export type Yes24Book = {
   title: string;
   /** 부제목 */
   subtitle?: string | null;
+  /** 리뷰 평점(0~10). 평점이 없으면 null */
+  rating?: number | null;
   author: string;
   publisher: string;
   publishDate: string | null;
