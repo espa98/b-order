@@ -89,7 +89,8 @@ export function createYes24Client({
     }
   }
 
-  const listParams = (extra: Record<string, string>) => ({ pageSize: String(PAGE_SIZE), detail: "N", ...extra });
+  // 부제목(subTitle)은 detail=Y일 때만 내려온다
+  const listParams = (extra: Record<string, string>) => ({ pageSize: String(PAGE_SIZE), detail: "Y", ...extra });
 
   return {
     /** 제목·저자·출판사 키워드 검색 (API에 항목별 검색은 없다) */
