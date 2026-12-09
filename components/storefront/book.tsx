@@ -60,7 +60,14 @@ export function BookRow(props: Row) {
     <li className="flex flex-col gap-2 py-3">
       <div className="flex gap-3">
         {rank !== undefined && <span className="w-6 shrink-0 pt-1 text-center font-bold">{rank}</span>}
-        <Cover src={book.coverUrl} className="h-[6.9rem] w-[4.6rem]" />
+        {href ? (
+          // 제목 링크와 같은 곳으로 가므로 키보드·스크린리더에는 중복으로 잡히지 않게 한다
+          <Link href={href} prefetch={false} tabIndex={-1} aria-hidden className="shrink-0 self-start">
+            <Cover src={book.coverUrl} className="h-[6.9rem] w-[4.6rem]" />
+          </Link>
+        ) : (
+          <Cover src={book.coverUrl} className="h-[6.9rem] w-[4.6rem]" />
+        )}
         <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-start md:justify-between md:gap-4">
           <div className="min-w-0">
             {href ? (
