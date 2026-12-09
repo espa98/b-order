@@ -60,11 +60,11 @@ export function BookRow(props: Row) {
     <li className="flex flex-col gap-2 py-3">
       <div className="flex gap-3">
         {rank !== undefined && <span className="w-6 shrink-0 pt-1 text-center font-bold">{rank}</span>}
-        <Cover src={book.coverUrl} className="h-24 w-16" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-center md:justify-between md:gap-4">
+        <Cover src={book.coverUrl} className="h-[6.9rem] w-[4.6rem]" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-start md:justify-between md:gap-4">
           <div className="min-w-0">
             {href ? (
-              <Link href={href} prefetch={false} className="flex min-h-11 items-center font-medium break-keep">
+              <Link href={href} prefetch={false} className="relative block font-medium break-keep after:absolute after:inset-x-0 after:-inset-y-3">
                 {book.title}
               </Link>
             ) : (
@@ -89,7 +89,7 @@ export function BookRow(props: Row) {
               </p>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-2 md:justify-end">
+          <div className="flex flex-wrap items-center gap-2 md:justify-end md:self-center">
             {props.viewer === "member" && (
               <>
                 {single && <Stock book={single} />}
