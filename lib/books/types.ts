@@ -6,6 +6,7 @@ export type VisitorBook = {
   key: string;
   isbn13: string | null;
   title: string;
+  subtitle?: string | null;
   author: string;
   publisher: string;
   publishDate: string | null;

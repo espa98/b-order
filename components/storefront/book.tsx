@@ -70,9 +70,16 @@ export function BookRow(props: Row) {
             ) : (
               <p className="font-medium break-keep">{book.title}</p>
             )}
-            <p className="text-sm text-muted-foreground">
-              {[book.author, book.publisher, book.publishDate].filter(Boolean).join(" · ")}
+            {book.subtitle && <p className="text-sm break-keep text-muted-foreground">{book.subtitle}</p>}
+            <p className="text-sm">
+              {props.viewer === "visitor" || storeBooks.length > 1 ? (
+                <>정가 <Price viewer="visitor" listPrice={book.listPrice} /></>
+              ) : (
+                <Price viewer="member" listPrice={book.listPrice} price={single?.price ?? null} />
+              )}
             </p>
+            {book.author && <p className="text-sm text-muted-foreground">{book.author}</p>}
+            <p className="text-sm text-muted-foreground">{[book.publisher, book.publishDate].filter(Boolean).join(" · ")}</p>
             {reason && <p className="text-sm break-keep">{reason}</p>}
             {props.viewer === "member" && (
               <p className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
@@ -83,15 +90,8 @@ export function BookRow(props: Row) {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2 md:justify-end">
-            {props.viewer === "visitor" ? (
-              <span>정가 <Price viewer="visitor" listPrice={book.listPrice} /></span>
-            ) : (
+            {props.viewer === "member" && (
               <>
-                {storeBooks.length > 1 ? (
-                  <span className="text-sm">정가 <Price viewer="visitor" listPrice={book.listPrice} /></span>
-                ) : (
-                  <Price viewer="member" listPrice={book.listPrice} price={single?.price ?? null} />
-                )}
                 {single && <Stock book={single} />}
                 <MemberActions target={props.target} bookCodes={storeBooks.map((b) => b.bookCode)} isbn13={book.isbn13} />
               </>

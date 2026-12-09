@@ -21,6 +21,7 @@ const EMPTY_CODES = new Set(["SEARCH_001", "GOODS_001", "GOODS_002", "BEST_001",
 const itemSchema = z.object({
   itemId: z.coerce.string().min(1),
   title: z.string(),
+  subTitle: z.string().nullish(),
   author: z.string().nullish(),
   publisher: z.string().nullish(),
   isbn13: z.string().nullish(),
@@ -38,6 +39,7 @@ function toBook(item: z.infer<typeof itemSchema>): Yes24Book {
     goodsNo: item.itemId,
     isbn13: /^\d{13}$/.test(isbn13) ? isbn13 : null,
     title: item.title,
+    subtitle: item.subTitle?.trim() || null,
     author: item.author ?? "",
     publisher: item.publisher ?? "",
     // 실제 응답은 yyyyMMdd다

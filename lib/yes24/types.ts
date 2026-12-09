@@ -3,6 +3,8 @@ export type Yes24Book = {
   goodsNo: string;
   isbn13: string | null;
   title: string;
+  /** 부제목 */
+  subtitle?: string | null;
   author: string;
   publisher: string;
   publishDate: string | null;
