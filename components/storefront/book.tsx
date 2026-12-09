@@ -101,7 +101,7 @@ export function BookRow(props: Row) {
               </p>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-2 md:justify-end md:self-start md:shrink-0">
+          <div className="order-first flex flex-wrap items-center gap-2 md:order-none md:justify-end md:self-start md:shrink-0">
             {props.viewer === "member" && (
               <>
                 {single ? (
