@@ -7,12 +7,14 @@ import { BookRow, Yes24Source } from "@/components/storefront/book";
 import { ClosedStore } from "@/components/storefront/closed-store";
 import { StoreHeader } from "@/components/storefront/header";
 import { SearchForm } from "@/components/storefront/search-form";
+import { SortSelect } from "@/components/storefront/sort-select";
 import { Button } from "@/components/ui/button";
 import { classifyQuery, MAX_QUERY_LENGTH, type SearchQuery } from "@/lib/books/query";
 import { searchForMember, searchForVisitor, type Yes24Source as Source } from "@/lib/books/search";
 import { storeBookRepo } from "@/lib/books/store-repo";
 import { eRate } from "@/lib/messages";
 import { loadStorefront, type Storefront } from "@/lib/store/storefront";
+import { cn } from "@/lib/utils";
 import { createRateLimiter } from "@/lib/yes24/rate-limit";
 import { yes24Detail, yes24Search } from "@/lib/yes24/server";
 import { PAGE_SIZE, parseSort, SEARCH_SORTS, type SearchSort } from "@/lib/yes24/types";
@@ -106,17 +108,27 @@ export default async function SearchPage({
               <div className="flex flex-wrap items-center justify-between gap-x-4">
                 <p className="text-sm text-muted-foreground">‘{q}’ 검색 결과 {result.total.toLocaleString("ko-KR")}권</p>
                 {sortable && (
-                  <form action={`${base}/search`} className="flex items-center gap-2">
-                    <input type="hidden" name="q" value={q} />
-                    {storeOnly && <input type="hidden" name="store" value="1" />}
-                    <label htmlFor="search-sort" className="sr-only">정렬</label>
-                    <select key={sort} id="search-sort" name="sort" defaultValue={sort} className="min-h-11 min-w-0 rounded-lg border bg-card px-2 text-base">
+                  <>
+                    <div className="sm:hidden">
+                      <SortSelect action={`${base}/search`} q={q} storeOnly={storeOnly} sort={sort} />
+                    </div>
+                    <nav aria-label="정렬" className="hidden items-center gap-2 sm:flex">
                       {SEARCH_SORTS.map((s) => (
-                        <option key={s.value} value={s.value}>{s.label}</option>
+                        <Link
+                          key={s.value}
+                          href={hrefFor(1, s.value)}
+                          prefetch={false}
+                          aria-current={s.value === sort ? "true" : undefined}
+                          className={cn(
+                            "inline-flex min-h-11 items-center rounded-full border px-4 text-sm whitespace-nowrap",
+                            s.value === sort && "bg-primary text-primary-foreground",
+                          )}
+                        >
+                          {s.label}
+                        </Link>
                       ))}
-                    </select>
-                    <Button type="submit" variant="outline" className="min-h-11">적용</Button>
-                  </form>
+                    </nav>
+                  </>
                 )}
               </div>
             )}

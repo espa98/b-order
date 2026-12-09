@@ -11,7 +11,7 @@ import { BookRow, Yes24Source } from "./book";
 
 const TABS: [RankingKind, string][] = [["realtime", "실시간"], ["daily", "일별"], ["monthly", "월별"], ["steady", "스테디셀러"], ["new", "신간"]];
 
-export const parseTab = (value: unknown): RankingKind => TABS.find(([kind]) => kind === value)?.[0] ?? "daily";
+export const parseTab = (value: unknown): RankingKind => TABS.find(([kind]) => kind === value)?.[0] ?? "realtime";
 
 const tabClass = "inline-flex min-h-11 items-center rounded-full border px-4 text-sm whitespace-nowrap";
 
