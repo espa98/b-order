@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { BookCode } from "@/components/book-code";
+import { BookLoanInfoSection } from "@/components/storefront/book-loan-info";
 import { Chip } from "@/components/chip";
 import { EmptyState } from "@/components/empty-state";
 import { ExternalErrorBanner } from "@/components/external-error-banner";
@@ -69,6 +71,12 @@ export default async function BookDetailPage({
           />
         )}
         {book && (book.introduction || book.toc) && <BookContent introduction={book.introduction} toc={book.toc} />}
+        {/* 정보나루 응답이 느려도 도서 정보는 먼저 보이게 따로 스트리밍한다 */}
+        {book && (
+          <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">도서관 대출 정보를 불러오는 중…</p>}>
+            <BookLoanInfoSection slug={slug} base={base} isbn13={isbn} />
+          </Suspense>
+        )}
         {book?.yes24Url && <Yes24Source />}
       </main>
     </>

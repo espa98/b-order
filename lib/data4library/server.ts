@@ -8,8 +8,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
 import { createData4LibraryClient } from "./client";
 import { LOAN_AGES, LOAN_REGIONS, loanFilterKey, loanFilterLabel, type LoanFilter } from "./filters";
+import { createCachedLoader, type CacheStore } from "./cached-loader";
 import { createLoanLoader, type LoanCache } from "./loader";
-import type { LoanRanking } from "./types";
+import type { BookLoanInfo, LoanRanking } from "./types";
 
 function client(slug: string) {
   return createData4LibraryClient({
@@ -87,4 +88,36 @@ export async function warmLoanRankings() {
     );
   }
   return { ok, failed };
+}
+
+// 도서 상세의 대출 정보: ISBN마다 한 행(kind 'library_book'), 24시간. 정보가 없는 책도 빈 값으로 저장해 같은 ISBN을 매번 부르지 않는다.
+type BookLoanPayload = { info: BookLoanInfo | null };
+
+const bookLoanCache: CacheStore<BookLoanPayload> = {
+  async read(isbn13) {
+    const { data, error } = await createAdminClient()
+      .from("ranking_cache")
+      .select("payload, fetched_at, expires_at")
+      .match({ kind: "library_book", period: "none", category: isbn13 })
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return data && { payload: data.payload as unknown as BookLoanPayload, fetchedAt: data.fetched_at, expiresAt: data.expires_at };
+  },
+  async write(isbn13, value) {
+    const { error } = await createAdminClient()
+      .from("ranking_cache")
+      .upsert(
+        { kind: "library_book", period: "none", category: isbn13, payload: value.payload as unknown as NonNullable<Json>, fetched_at: value.fetchedAt, expires_at: value.expiresAt },
+        { onConflict: "kind,period,category" },
+      );
+    if (error) throw new Error(error.message);
+  },
+};
+
+const loadBookLoan = createCachedLoader<BookLoanPayload>({ cache: bookLoanCache, label: "도서 대출 정보" });
+
+/** isbn13은 13자리 숫자여야 한다(호출하는 쪽이 검사). 정보가 없거나 못 가져오면 null. */
+export async function getBookLoanInfo(slug: string, isbn13: string): Promise<BookLoanInfo | null> {
+  const result = await loadBookLoan(isbn13, async () => ({ info: await track(client(slug).bookLoanInfo(isbn13)) }));
+  return result?.info ?? null;
 }
