@@ -8,15 +8,19 @@ import { cn } from "@/lib/utils";
 import { getRanking, yes24Categories } from "@/lib/yes24/server";
 import { type RankingKind, type Yes24Book } from "@/lib/yes24/types";
 import { BookRow, Yes24Source } from "./book";
+import { LoanRankingList } from "./library-ranking";
 
-const TABS: [RankingKind, string][] = [["realtime", "실시간"], ["daily", "일별"], ["monthly", "월별"], ["steady", "스테디셀러"], ["new", "신간"]];
+/** 예스24 순위 종류에 도서관 정보나루 인기대출("library")을 더한 탭 */
+export type TabKind = RankingKind | "library";
 
-export const parseTab = (value: unknown): RankingKind => TABS.find(([kind]) => kind === value)?.[0] ?? "realtime";
+const TABS: [TabKind, string][] = [["realtime", "실시간"], ["daily", "일별"], ["monthly", "월별"], ["steady", "스테디셀러"], ["new", "신간"], ["library", "도서관 인기대출"]];
+
+export const parseTab = (value: unknown): TabKind => TABS.find(([kind]) => kind === value)?.[0] ?? "realtime";
 
 const tabClass = "inline-flex min-h-11 items-center rounded-full border px-4 text-sm whitespace-nowrap";
 
-export function RankingTabs({ base, active }: { base: string; active: RankingKind }) {
-  const tab = ([kind, label]: [RankingKind, string]) => (
+export function RankingTabs({ base, active }: { base: string; active: TabKind }) {
+  const tab = ([kind, label]: [TabKind, string]) => (
     <Link
       key={kind}
       href={`${base}?tab=${kind}`}
@@ -56,7 +60,8 @@ async function rankingRows({ base, member }: Storefront, books: Yes24Book[]) {
   ));
 }
 
-export async function RankingList({ front, kind, category }: { front: Storefront; kind: RankingKind; category: string }) {
+export async function RankingList({ front, kind, category }: { front: Storefront; kind: TabKind; category: string }) {
+  if (kind === "library") return <LoanRankingList front={front} />;
   const { slug, base } = front;
   // 분야 필터는 스테디셀러·신간에만 (FR-L10)
   const categories = kind === "steady" || kind === "new" ? await yes24Categories(slug) : [];

@@ -174,6 +174,7 @@ Dec 3, 2026 · @Gangdon Cho · v1.1
 | month | text | check `^\d{4}-\d{2}$` | |
 | order_count | integer | NN = 0 | |
 | yes24_count | integer | NN = 0 | |
+| library_count | integer | NN = 0 | 정보나루 호출 수 |
 | ai_public_count | integer | NN = 0 | 방문자 AI (월 한도의 70%까지) |
 | ai_member_count | integer | NN = 0 | 대표·직원 AI |
 
@@ -184,8 +185,8 @@ Dec 3, 2026 · @Gangdon Cho · v1.1
 | --- | --- |
 | platform_settings | id boolean PK = true check(id), yes24_data_to_ai boolean = false, reserved_slugs text[], default_plan_id text FK plans = 'basic'(셀프 가입 체험의 한도), updated_at |
 | notices | id PK, title, body, starts_at, ends_at, created_by, created_at — A-06 공지, 모든 서점 백오피스 배너 |
-| external_errors | id bigint identity, service(yes24/ai/payment), detail(오류 코드 200자 이하), created_at — A-08. 서점·질문·개인정보는 남기지 않음 |
-| ranking_cache | id PK, kind text(bestseller/steady/new), period text(daily/weekly/monthly), category text, payload jsonb, fetched_at, expires_at — UQ(kind, period, category). 예스24 순위 공용 캐시 6시간 |
+| external_errors | id bigint identity, service(yes24/library/ai/payment), detail(오류 코드 200자 이하), created_at — A-08. 서점·질문·개인정보는 남기지 않음 |
+| ranking_cache | id PK, kind text(bestseller/steady/new/library), period text(daily/weekly/monthly), category text, payload jsonb, fetched_at, expires_at — UQ(kind, period, category). 예스24 순위 공용 캐시 6시간 |
 
 ### 4.2 도서·재고·매입처
 
@@ -500,7 +501,7 @@ erDiagram
 | customers, orders, order_items, order_events, sales, returns | `can_read_store(store_id)` | 함수만 |
 | contents | `can_read_store(store_id)` | 멤버 insert/update 정책 허용(수량·상태 없음), 삭제는 작성자 또는 대표. 작성·수정·삭제 모두 `store_is_writable`일 때만(read_only 서점은 읽기만) |
 | audit_logs | 대표: 자기 서점, 슈퍼유저: 플랫폼 기록(슈퍼유저 조치, `store_id` 없는 기록, 정합성 알림)만, 서점 감사 기록은 지원 접근 허용 중에만 | 함수·트리거만 |
-| external_errors | 슈퍼유저 | service_role(예스24·AI 서버 모듈)만 |
+| external_errors | 슈퍼유저 | service_role(예스24·정보나루·AI 서버 모듈)만 |
 | subscriptions, invoices | 대표 또는 슈퍼유저 | service_role(웹훅)만 |
 | usage_counters | 멤버 또는 슈퍼유저 | 함수·service_role |
 | ai_usage | 슈퍼유저만 | service_role(서버 라우트)만 |
@@ -579,6 +580,7 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | `sales_summary(store, from, to)` / `sales_by_period(…, unit)` / `sales_by_book` / `sales_by_channel` / `sales_by_supplier` | 호출자 권한(security invoker) | 서울 날짜 양끝 포함, jsonb 반환(1,000행 제한 회피). 순매출 = 판매(판매일) − 환불(환불일). 도서별 매출·마진은 환불 전(환불액이 도서별로 나뉘어 저장되지 않음). 매입처 반품은 RLS상 대표만 집계 | F-SALE-01, F-STORE-01 |
 | `set_support_access(store, on)` | 대표 | now()+72h 또는 null. 읽기 전용 서점도 가능, 감사 기록 | F-STORE-06 |
 | `create_book(store, …)` / `update_book(book, patch)` | 멤버 | create: 서점 행 잠금으로 book_seq 발급, 같은 ISBN(비활성 포함)이면 variant_label 필수, 도서 수 한도(활성 도서 기준). update: 제목·저자·판매가·구분명·안전 재고·기본 매입처·태그·메모·활성 여부만(수량 열 불가), 다시 활성화할 때 한도 검사 | F-BOOK-01, 02 |
+| `record_library_call(slug)` | service_role | 정보나루 호출 수를 서점·월별로 1 늘림(`usage_counters.library_count`) | F-LAND-04 |
 | `import_books(store, batch, books)` | 멤버 | CSV 일괄 등록: 최대 200건, 이미 있는 ISBN은 건너뜀, 판매가 = 정가, 재고 0, `create_book` 규칙(도서 코드·한도) 그대로, 같은 batch를 다시 보내면 새로 만들지 않음(멱등). 한 건이라도 어긋나면 전체 취소 | F-BOOK-09 |
 | `save_supplier(store, data, supplier?)` | 멤버 | 매입처 등록·수정. 서점 안 같은 이름은 거절(UQ) | F-BOOK-04 |
 | `set_supplier_active(supplier, active)` | 대표 | 매입처 비활성화·다시 사용 | F-BOOK-04 |

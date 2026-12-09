@@ -10,7 +10,7 @@ import { unwrap } from "@/lib/stock/queries";
 import { createClient } from "@/lib/supabase/server";
 
 const PAGE_SIZE = 50;
-const SERVICES = ["yes24", "ai", "payment"] as const;
+const SERVICES = ["yes24", "library", "ai", "payment"] as const;
 
 export default async function AdminAuditPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   await requireAdmin();

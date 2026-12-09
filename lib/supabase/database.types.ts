@@ -919,14 +919,14 @@ isOneToOne: false
                   ]
                 },"usage_counters": {
                   Row: {
-                    "ai_member_count": number,"ai_public_count": number,"month": string,"order_count": number,"store_id": string,"yes24_count": number
+                    "ai_member_count": number,"ai_public_count": number,"library_count": number,"month": string,"order_count": number,"store_id": string,"yes24_count": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_member_count"?: number,"ai_public_count"?: number,"month": string,"order_count"?: number,"store_id": string,"yes24_count"?: number
+                    "ai_member_count"?: number,"ai_public_count"?: number,"library_count"?: number,"month": string,"order_count"?: number,"store_id": string,"yes24_count"?: number
                   }
                   Update: {
-                    "ai_member_count"?: number,"ai_public_count"?: number,"month"?: string,"order_count"?: number,"store_id"?: string,"yes24_count"?: number
+                    "ai_member_count"?: number,"ai_public_count"?: number,"library_count"?: number,"month"?: string,"order_count"?: number,"store_id"?: string,"yes24_count"?: number
                   }
                   Relationships: [
                     {
@@ -1217,6 +1217,9 @@ isOneToOne: false
                            },
 "record_ai_usage":
 { Args: { "p_cache_hit"?: boolean,"p_ip_hash"?: string,"p_kind": Database["public"]['Enums']["ai_kind"],"p_query"?: string,"p_session_key"?: string,"p_slug": string,"p_user"?: string }; Returns: Json
+                           },
+"record_library_call":
+{ Args: { "p_slug": string }; Returns: undefined
                            },
 "record_yes24_call":
 { Args: { "p_slug": string }; Returns: undefined
