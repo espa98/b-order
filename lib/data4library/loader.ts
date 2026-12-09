@@ -7,9 +7,10 @@ const RETRY_AFTER_FAILURE_MS = 60_000;
 export const LOAN_WINDOW_DAYS = 30;
 
 export type CachedLoan = { payload: LoanRanking; fetchedAt: string; expiresAt: string };
+/** key는 조건별 캐시 키(filters.ts의 loanFilterKey) */
 export type LoanCache = {
-  read(): Promise<CachedLoan | null>;
-  write(value: CachedLoan): Promise<void>;
+  read(key: string): Promise<CachedLoan | null>;
+  write(key: string, value: CachedLoan): Promise<void>;
 };
 export type LoanResult = LoanRanking & { fetchedAt: string; stale: boolean };
 
@@ -25,45 +26,51 @@ export function loanWindow(now: Date) {
   return { start, end };
 }
 
-export const loanBasis = (start: string, end: string) => `${start} ~ ${end} 전국 공공도서관 대출 건수`;
+export const loanBasis = (start: string, end: string, label: string) => `${start} ~ ${end} ${label} 공공도서관 대출 건수`;
 
 export function createLoanLoader({ cache, now = () => new Date() }: { cache: LoanCache; now?: () => Date }) {
-  let inFlight: Promise<LoanResult | null> | undefined;
-  let failedAt = -Infinity;
+  // 조건(key)마다 따로 센다
+  const inFlight = new Map<string, Promise<LoanResult | null>>();
+  const failedAt = new Map<string, number>();
 
-  async function load(fetchBooks: (start: string, end: string) => Promise<LoanBook[]>): Promise<LoanResult | null> {
-    const cached = await cache.read().catch((error) => {
+  async function load(key: string, label: string, fetchBooks: (start: string, end: string) => Promise<LoanBook[]>, force: boolean): Promise<LoanResult | null> {
+    const cached = await cache.read(key).catch((error) => {
       console.error("인기대출 캐시 읽기 실패", error);
       return null;
     });
     const at = now();
-    if (cached && Date.parse(cached.expiresAt) > at.getTime()) return { ...cached.payload, fetchedAt: cached.fetchedAt, stale: false };
+    if (!force && cached && Date.parse(cached.expiresAt) > at.getTime()) return { ...cached.payload, fetchedAt: cached.fetchedAt, stale: false };
     const previous = cached ? { ...cached.payload, fetchedAt: cached.fetchedAt, stale: true } : null;
     // 실패 직후에는 화면마다 다시 부르지 않는다
-    if (at.getTime() - failedAt < RETRY_AFTER_FAILURE_MS) return previous;
+    if (!force && at.getTime() - (failedAt.get(key) ?? -Infinity) < RETRY_AFTER_FAILURE_MS) return previous;
 
     try {
       const { start, end } = loanWindow(at);
       const books = await fetchBooks(start, end);
       // 빈 응답으로 이전 순위를 덮지 않는다
       if (books.length === 0 && previous?.books.length) throw new Error("순위 응답이 비어 있습니다.");
-      const payload = { basis: loanBasis(start, end), books };
+      const payload = { basis: loanBasis(start, end, label), books };
       const fetchedAt = at.toISOString();
       await cache
-        .write({ payload, fetchedAt, expiresAt: new Date(at.getTime() + LOAN_TTL_MS).toISOString() })
+        .write(key, { payload, fetchedAt, expiresAt: new Date(at.getTime() + LOAN_TTL_MS).toISOString() })
         .catch((error) => console.error("인기대출 캐시 저장 실패", error));
-      failedAt = -Infinity;
+      failedAt.delete(key);
       return { ...payload, fetchedAt, stale: false };
     } catch (error) {
       console.error("인기대출 갱신 실패", error);
-      failedAt = at.getTime();
+      failedAt.set(key, at.getTime());
       return previous;
     }
   }
 
   // 동시에 들어온 요청은 한 번만 갱신한다
-  return (fetchBooks: (start: string, end: string) => Promise<LoanBook[]>) => {
-    inFlight ??= load(fetchBooks).finally(() => { inFlight = undefined; });
-    return inFlight;
+  /** force: 캐시가 신선해도 새로 받는다(크론이 미리 데워 둘 때). 실패하면 이전 순위가 남는다. */
+  return (key: string, label: string, fetchBooks: (start: string, end: string) => Promise<LoanBook[]>, force = false) => {
+    let pending = inFlight.get(key);
+    if (!pending) {
+      pending = load(key, label, fetchBooks, force).finally(() => inFlight.delete(key));
+      inFlight.set(key, pending);
+    }
+    return pending;
   };
 }

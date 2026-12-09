@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { cleanAuthors, createData4LibraryClient, Data4LibraryError, splitTitle } from "./client";
+import { isFiltered, loanFilterKey, loanFilterLabel, parseLoanFilter } from "./filters";
 import { createLoanLoader, loanWindow, LOAN_TTL_MS, type CachedLoan, type LoanCache } from "./loader";
 import type { LoanBook } from "./types";
 
@@ -66,10 +67,10 @@ describe("집계 기간", () => {
 
 const book: LoanBook = { rank: 1, isbn13: "9788936434120", title: "t", subtitle: null, author: "", publisher: "", publishYear: null, coverUrl: null, loanCount: 1, category: null };
 
-function memoryCache(initial: CachedLoan | null = null) {
-  let value = initial;
-  const cache: LoanCache = { read: async () => value, write: async (v) => { value = v; } };
-  return { cache, get: () => value };
+function memoryCache(initial: CachedLoan | null = null, key = "all") {
+  const values = new Map<string, CachedLoan>(initial ? [[key, initial]] : []);
+  const cache: LoanCache = { read: async (k) => values.get(k) ?? null, write: async (k, v) => { values.set(k, v); } };
+  return { cache, get: (k = key) => values.get(k) ?? null };
 }
 
 describe("인기대출 로더", () => {
@@ -78,11 +79,11 @@ describe("인기대출 로더", () => {
   it("캐시가 신선하면 부르지 않고, 만료되면 갱신해 저장한다", async () => {
     const fresh: CachedLoan = { payload: { basis: "x", books: [book] }, fetchedAt: now.toISOString(), expiresAt: new Date(now.getTime() + 1000).toISOString() };
     const fetchBooks = vi.fn(async () => [book, { ...book, rank: 2 }]);
-    expect(await createLoanLoader({ cache: memoryCache(fresh).cache, now: () => now })(fetchBooks)).toMatchObject({ stale: false, books: [book] });
+    expect(await createLoanLoader({ cache: memoryCache(fresh).cache, now: () => now })("all", "전국", fetchBooks)).toMatchObject({ stale: false, books: [book] });
     expect(fetchBooks).not.toHaveBeenCalled();
 
     const empty = memoryCache();
-    const result = await createLoanLoader({ cache: empty.cache, now: () => now })(fetchBooks);
+    const result = await createLoanLoader({ cache: empty.cache, now: () => now })("all", "전국", fetchBooks);
     expect(result?.books).toHaveLength(2);
     expect(Date.parse(empty.get()!.expiresAt) - now.getTime()).toBe(LOAN_TTL_MS);
   });
@@ -91,15 +92,66 @@ describe("인기대출 로더", () => {
     const old: CachedLoan = { payload: { basis: "이전", books: [book] }, fetchedAt: "2026-12-01T00:00:00Z", expiresAt: "2026-12-02T00:00:00Z" };
     const boom = vi.fn(async () => { throw new Error("down"); });
     const load = createLoanLoader({ cache: memoryCache(old).cache, now: () => now });
-    expect(await load(boom)).toMatchObject({ stale: true, basis: "이전" });
-    await load(boom);
+    expect(await load("all", "전국", boom)).toMatchObject({ stale: true, basis: "이전" });
+    await load("all", "전국", boom);
     expect(boom).toHaveBeenCalledTimes(1);
   });
 
   it("빈 응답으로 이전 순위를 덮지 않는다", async () => {
     const old: CachedLoan = { payload: { basis: "이전", books: [book] }, fetchedAt: "2026-12-01T00:00:00Z", expiresAt: "2026-12-02T00:00:00Z" };
     const held = memoryCache(old);
-    expect(await createLoanLoader({ cache: held.cache, now: () => now })(async () => [])).toMatchObject({ stale: true });
+    expect(await createLoanLoader({ cache: held.cache, now: () => now })("all", "전국", async () => [])).toMatchObject({ stale: true });
     expect(held.get()!.payload.basis).toBe("이전");
+  });
+});
+
+describe("인기대출 조건", () => {
+  it("목록에 없는 값은 조건 없음으로 본다", () => {
+    expect(parseLoanFilter("11", "20")).toEqual({ region: "11", age: "20" });
+    expect(parseLoanFilter("99", "x")).toEqual({ region: "", age: "" });
+    expect(parseLoanFilter(["26"], undefined)).toEqual({ region: "26", age: "" });
+    expect(isFiltered(parseLoanFilter("", ""))).toBe(false);
+  });
+  it("조건마다 캐시 키와 문구가 정해진다", () => {
+    expect(loanFilterKey({ region: "", age: "" })).toBe("all");
+    expect(loanFilterKey({ region: "11", age: "" })).toBe("r11");
+    expect(loanFilterKey({ region: "11", age: "20" })).toBe("r11-a20");
+    expect(loanFilterLabel({ region: "", age: "" })).toBe("전국");
+    expect(loanFilterLabel({ region: "11", age: "20" })).toBe("서울 · 20대");
+    expect(loanFilterLabel({ region: "", age: "8" })).toBe("전국 · 초등(8~13세)");
+  });
+  it("조건 조회는 지역·연령 값을 보내고 오래 기다린다", async () => {
+    const fetchImpl = ok(sample);
+    await createData4LibraryClient({ apiKey: "k", fetchImpl }).loanRanking("2026-11-10", "2026-12-09", { region: "11", age: "20" });
+    const url = new URL(vi.mocked(fetchImpl).mock.calls[0][0] as string);
+    expect(url.searchParams.get("region")).toBe("11");
+    expect(url.searchParams.get("age")).toBe("20");
+    const plain = ok(sample);
+    await createData4LibraryClient({ apiKey: "k", fetchImpl: plain }).loanRanking("2026-11-10", "2026-12-09");
+    expect(new URL(vi.mocked(plain).mock.calls[0][0] as string).searchParams.has("region")).toBe(false);
+  });
+  it("조건마다 따로 캐시한다", async () => {
+    const held = memoryCache();
+    const load = createLoanLoader({ cache: held.cache, now: () => new Date("2026-12-10T05:00:00Z") });
+    const fetchBooks = vi.fn(async () => [book]);
+    await load("all", "전국", fetchBooks);
+    await load("r11-a20", "서울 · 20대", fetchBooks);
+    expect(fetchBooks).toHaveBeenCalledTimes(2);
+    expect(held.get("r11-a20")?.payload.basis).toContain("서울 · 20대");
+    await load("r11-a20", "서울 · 20대", fetchBooks);
+    expect(fetchBooks).toHaveBeenCalledTimes(2);
+  });
+  it("force면 캐시가 신선해도 새로 받고, 실패하면 이전 순위를 남긴다", async () => {
+    const now = new Date("2026-12-10T05:00:00Z");
+    const fresh: CachedLoan = { payload: { basis: "이전", books: [book] }, fetchedAt: now.toISOString(), expiresAt: new Date(now.getTime() + 3600_000).toISOString() };
+    const held = memoryCache(fresh);
+    const load = createLoanLoader({ cache: held.cache, now: () => now });
+    const next = vi.fn(async () => [book, { ...book, rank: 2 }]);
+    expect((await load("all", "전국", next, true))?.books).toHaveLength(2);
+    expect(next).toHaveBeenCalledTimes(1);
+
+    const boom = vi.fn(async () => { throw new Error("down"); });
+    expect(await load("all", "전국", boom, true)).toMatchObject({ stale: true });
+    expect(held.get()!.payload.books).toHaveLength(2);
   });
 });

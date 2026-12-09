@@ -1,9 +1,12 @@
 // 도서관 정보나루 Open API (https://www.data4library.kr/apiUtilization). 서버에서만 쓴다: 키를 넣는 쪽은 server.ts.
 import { z } from "zod";
 import { PAGE_SIZE } from "@/lib/yes24/types";
+import { isFiltered, type LoanFilter } from "./filters";
 import type { LoanBook } from "./types";
 
 export const DATA4LIBRARY_TIMEOUT_MS = 5000;
+/** 지역·연령 조건 조회는 정보나루가 느리다(실측 2~17초). 조건마다 하루 한 번만 부르므로 오래 기다린다. */
+export const DATA4LIBRARY_FILTER_TIMEOUT_MS = 30_000;
 
 /** message는 화면 문구, detail은 로그용 (예스24 클라이언트와 같은 모양) */
 export class Data4LibraryError extends Error {
@@ -78,13 +81,13 @@ export function createData4LibraryClient({
   onCall,
   timeoutMs = DATA4LIBRARY_TIMEOUT_MS,
 }: Data4LibraryClientOptions) {
-  async function get<T>(path: string, params: Record<string, string>, schema: z.ZodType<T>): Promise<T> {
+  async function get<T>(path: string, params: Record<string, string>, schema: z.ZodType<T>, timeout = timeoutMs): Promise<T> {
     if (!apiKey) throw new Data4LibraryError("DATA4LIBRARY_API_KEY가 설정되지 않았습니다.");
     const url = `${baseUrl}${path}?${new URLSearchParams({ authKey: apiKey, format: "json", ...params })}`;
     // 사용량 기록이 실패해도 조회는 계속한다
     const counted = onCall?.().catch((error) => console.error("정보나루 사용량 기록 실패", error));
     try {
-      const response = await fetchImpl(url, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+      const response = await fetchImpl(url, { cache: "no-store", signal: AbortSignal.timeout(timeout) });
       if (!response.ok) throw new Data4LibraryError(`${path} ${response.status}`);
       const body: unknown = await response.json();
       const parsed = schema.parse(body);
@@ -101,9 +104,12 @@ export function createData4LibraryClient({
   }
 
   return {
-    /** 인기대출도서. 배열 순서가 곧 순위다. 날짜는 yyyy-MM-dd. */
-    async loanRanking(startDt: string, endDt: string, pageSize = PAGE_SIZE): Promise<LoanBook[]> {
-      const data = await get("/loanItemSrch", { startDt, endDt, pageNo: "1", pageSize: String(pageSize) }, responseSchema);
+    /** 인기대출도서. 배열 순서가 곧 순위다. 날짜는 yyyy-MM-dd. filter의 코드는 filters.ts의 목록 값이어야 한다. */
+    async loanRanking(startDt: string, endDt: string, filter: LoanFilter = { region: "", age: "" }, pageSize = PAGE_SIZE): Promise<LoanBook[]> {
+      const params: Record<string, string> = { startDt, endDt, pageNo: "1", pageSize: String(pageSize) };
+      if (filter.region) params.region = filter.region;
+      if (filter.age) params.age = filter.age;
+      const data = await get("/loanItemSrch", params, responseSchema, isFiltered(filter) ? Math.max(timeoutMs, DATA4LIBRARY_FILTER_TIMEOUT_MS) : timeoutMs);
       return (data.response.docs ?? []).map((d) => toBook(d.doc));
     },
   };

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { Cover } from "@/components/storefront/book";
+import type { LoanFilter } from "@/lib/data4library/filters";
 import { getLoanRanking } from "@/lib/data4library/server";
 import { DATA4LIBRARY_URL, type LoanBook } from "@/lib/data4library/types";
 import type { Storefront } from "@/lib/store/storefront";
@@ -40,8 +41,8 @@ function LoanRow({ book, href }: { book: LoanBook; href: string | null }) {
 }
 
 /** 도서관 정보나루 인기대출 (방문자·멤버 공통, 서점 데이터는 읽지 않는다) */
-export async function LoanRankingList({ front }: { front: Storefront }) {
-  const ranking = await getLoanRanking(front.slug);
+export async function LoanRankingList({ front, filter }: { front: Storefront; filter: LoanFilter }) {
+  const ranking = await getLoanRanking(front.slug, filter);
   if (!ranking) return <EmptyState message="인기대출 순위를 불러오지 못했어요" />;
   return (
     <div className="flex flex-col gap-2">

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { getRanking, yes24Categories } from "@/lib/yes24/server";
 import { type RankingKind, type Yes24Book } from "@/lib/yes24/types";
 import { BookRow, Yes24Source } from "./book";
+import type { LoanFilter } from "@/lib/data4library/filters";
 import { LoanRankingList } from "./library-ranking";
 
 /** 예스24 순위 종류에 도서관 정보나루 인기대출("library")을 더한 탭 */
@@ -60,8 +61,8 @@ async function rankingRows({ base, member }: Storefront, books: Yes24Book[]) {
   ));
 }
 
-export async function RankingList({ front, kind, category }: { front: Storefront; kind: TabKind; category: string }) {
-  if (kind === "library") return <LoanRankingList front={front} />;
+export async function RankingList({ front, kind, category, loan }: { front: Storefront; kind: TabKind; category: string; loan: LoanFilter }) {
+  if (kind === "library") return <LoanRankingList front={front} filter={loan} />;
   const { slug, base } = front;
   // 분야 필터는 스테디셀러·신간에만 (FR-L10)
   const categories = kind === "steady" || kind === "new" ? await yes24Categories(slug) : [];
