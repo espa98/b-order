@@ -80,10 +80,11 @@ export function BookRow(props: Row) {
               </p>
             ) : null}
             <p className="text-sm font-bold">
-              {props.viewer === "visitor" || storeBooks.length !== 1 ? (
-                <>정가 <Price viewer="visitor" listPrice={book.listPrice} /></>
-              ) : (
-                <Price viewer="member" listPrice={book.listPrice} price={single?.price ?? null} />
+              정가 <Price viewer="visitor" listPrice={book.listPrice} />
+              {single && (
+                <>
+                  <span className="font-normal text-muted-foreground"> · </span>판매가 <Price viewer="visitor" listPrice={single.price} />
+                </>
               )}
             </p>
             {reason && <p className="text-sm break-keep">{reason}</p>}
