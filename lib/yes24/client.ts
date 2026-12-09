@@ -105,7 +105,7 @@ export function createYes24Client({
     },
 
     async detail(isbn13: string): Promise<Yes24Book | null> {
-      const data = await get("/goods/itemDetail", { searchType: "ISBN13", query: isbn13, detail: "N" }, listSchema);
+      const data = await get("/goods/itemDetail", { searchType: "ISBN13", query: isbn13, detail: "Y" }, listSchema);
       return data?.items[0] ? toBook(data.items[0]) : null;
     },
 
