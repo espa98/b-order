@@ -82,6 +82,7 @@ test("대표: 입고 전표 취소 → 이 내용으로 다시 등록, 직원에
   await expect(owner.getByLabel("매입처", { exact: true })).not.toHaveValue("");
   await lines.getByLabel("매입율(%)").fill("60");
   await expect(lines.getByRole("status", { name: "매입금액" })).toHaveText("18,000원");
+  await owner.getByLabel("명세서 번호").fill("INV-E2E");
   await owner.getByRole("button", { name: "입고 저장" }).click();
   await expect(owner.getByText("입고를 저장했어요. 총 3권")).toBeVisible();
 

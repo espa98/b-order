@@ -144,6 +144,7 @@ test("UF-09: 입고 → 예약 → 수령가능 → 완료, 직원에게 반품 
   // K-05 입고 → M-08 예약
   await page.goto(`/s/store-a/receipts/new?book=${code}`);
   await page.getByLabel("매입처", { exact: true }).selectOption({ label: "한빛총판" });
+  await page.getByLabel("명세서 번호").fill("INV-E2E");
   await page.getByRole("button", { name: "입고 저장" }).click();
   const waiting = page.getByRole("dialog", { name: /기다리는 주문 1건/ });
   await expect(waiting).toContainText(orderNo);
