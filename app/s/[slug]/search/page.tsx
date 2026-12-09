@@ -84,7 +84,13 @@ export default async function SearchPage({
     })}`;
   const pageHref = (p: number) => hrefFor(p, sort);
   const lastPage = result ? Math.min(Math.ceil(result.total / PAGE_SIZE), MAX_PAGE) : 0;
-  const pageLink = "inline-flex min-h-11 items-center px-3 underline";
+  const pageLink = "inline-flex min-h-11 items-center px-2 text-sm";
+  const pageNumber = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-2 text-sm";
+  /** 현재 쪽 앞뒤로 최대 5개 번호 */
+  const pageWindow = (current: number, last: number) => {
+    const start = Math.max(1, Math.min(current - 2, last - 4));
+    return Array.from({ length: Math.min(5, last) }, (_, i) => start + i);
+  };
 
   return (
     <>
@@ -151,9 +157,19 @@ export default async function SearchPage({
               )
             )}
             {lastPage > 1 && (
-              <nav aria-label="페이지" className="flex items-center justify-center gap-4">
+              <nav aria-label="페이지" className="flex flex-wrap items-center justify-center gap-1">
                 {page > 1 && <Link href={pageHref(page - 1)} prefetch={false} className={pageLink}>이전</Link>}
-                <span className="text-sm">{page} / {lastPage}</span>
+                {pageWindow(page, lastPage).map((n) => (
+                  <Link
+                    key={n}
+                    href={pageHref(n)}
+                    prefetch={false}
+                    aria-current={n === page ? "page" : undefined}
+                    className={cn(pageNumber, n === page && "bg-primary font-bold text-primary-foreground")}
+                  >
+                    {n}
+                  </Link>
+                ))}
                 {page < lastPage && <Link href={pageHref(page + 1)} prefetch={false} className={pageLink}>다음</Link>}
               </nav>
             )}
