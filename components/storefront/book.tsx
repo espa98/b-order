@@ -19,7 +19,9 @@ export function Cover({ src, className }: { src: string | null; className: strin
 export type OrderTarget = { slug: string; writable: boolean };
 
 /** 콘텐츠는 서점에 등록한 도서로만 만든다 */
-export function MemberActions({ target, bookCodes, isbn13, orderLabel = "주문", contentLabel = "콘텐츠" }: {
+export function MemberActions({ target, bookCodes, isbn13, orderLabel = "주문", contentLabel = "콘텐츠", badge }: {
+  /** [주문] 버튼 왼쪽에 놓을 배지(재고·미등록). 자리가 모자라면 [콘텐츠]만 아래로 내려간다. */
+  badge?: React.ReactNode;
   target: OrderTarget;
   bookCodes: string[];
   isbn13: string | null;
@@ -27,7 +29,8 @@ export function MemberActions({ target, bookCodes, isbn13, orderLabel = "주문"
   contentLabel?: string;
 }) {
   return (
-    <div className="flex gap-2">
+    <div className={badge ? "flex flex-wrap items-center gap-2" : "flex gap-2"}>
+      {badge}
       {target.writable ? (
         <OrderButton slug={target.slug} bookCodes={bookCodes} isbn13={isbn13} label={orderLabel} />
       ) : (
@@ -102,14 +105,18 @@ function BookInfo(props: Row) {
 }
 
 /** 재고·미등록 배지와 주문·콘텐츠 버튼 (멤버만) */
-function BookActions({ props, className }: { props: Row; className: string }) {
+function BookActions({ props, className, badgeBesideOrder }: { props: Row; className: string; badgeBesideOrder?: boolean }) {
   if (props.viewer !== "member") return <div className={className} />;
   const storeBooks = props.book.storeBooks;
   const single = storeBooks.length === 1 ? storeBooks[0] : null;
+  const badge = single ? <Stock book={single} /> : storeBooks.length === 0 ? <Chip className="bg-neutral text-neutral-foreground">미등록</Chip> : null;
+  const actions = { target: props.target, bookCodes: storeBooks.map((b) => b.bookCode), isbn13: props.book.isbn13 };
+  // 카드: 배지가 [주문] 버튼 바로 왼쪽에 온다
+  if (badgeBesideOrder) return <div className={className}><MemberActions {...actions} badge={badge} /></div>;
   return (
     <div className={className}>
-      {single ? <Stock book={single} /> : storeBooks.length === 0 && <Chip className="bg-neutral text-neutral-foreground">미등록</Chip>}
-      <MemberActions target={props.target} bookCodes={storeBooks.map((b) => b.bookCode)} isbn13={props.book.isbn13} />
+      {badge}
+      <MemberActions {...actions} />
     </div>
   );
 }
@@ -182,7 +189,7 @@ function BookCard(props: Row) {
         )}
       </div>
       <BookInfo {...props} />
-      <BookActions props={props} className="mt-auto flex flex-wrap items-center gap-2" />
+      <BookActions props={props} className="mt-auto" badgeBesideOrder />
       <StoreVariants props={props} className="flex flex-col gap-1" />
     </li>
   );
