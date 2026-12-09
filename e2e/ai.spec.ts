@@ -32,7 +32,7 @@ test("방문자: AI로 찾기 → 조건과 정가만 → 일반 검색", async 
   await expect(page.getByRole("list", { name: "적용한 조건" })).toContainText("초등 고학년");
   await expect(page.getByText("조건을 조금 넓혀 볼까요?")).toBeVisible(); // 3권 미만
   const html = await page.content();
-  for (const secret of ["13,500", "18,000", "OB-B000001", "가용"]) expect(html, secret).not.toContain(secret);
+  for (const secret of ["13,500", "18,000", "OB-B000001", "재고 "]) expect(html, secret).not.toContain(secret);
   await expect(page.getByRole("button", { name: /^(주문|콘텐츠)$/ })).toHaveCount(0);
   await noOverflow(page);
 
