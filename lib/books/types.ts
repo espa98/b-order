@@ -7,6 +7,7 @@ export type VisitorBook = {
   isbn13: string | null;
   title: string;
   subtitle?: string | null;
+  rating?: number | null;
   author: string;
   publisher: string;
   publishDate: string | null;

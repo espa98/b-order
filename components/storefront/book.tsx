@@ -71,15 +71,21 @@ export function BookRow(props: Row) {
               <p className="font-medium break-keep">{book.title}</p>
             )}
             {book.subtitle && <p className="text-sm break-keep text-muted-foreground">{book.subtitle}</p>}
-            <p className="text-sm">
+            {book.author && <p className="text-sm text-muted-foreground">{book.author}</p>}
+            <p className="text-sm text-muted-foreground">{[book.publisher, book.publishDate].filter(Boolean).join(" · ")}</p>
+            {book.rating ? (
+              <p className="text-sm text-muted-foreground">
+                <span aria-hidden>★</span> {book.rating}
+                <span className="sr-only">리뷰 평점 {book.rating}점</span>
+              </p>
+            ) : null}
+            <p className="text-sm font-bold">
               {props.viewer === "visitor" || storeBooks.length > 1 ? (
                 <>정가 <Price viewer="visitor" listPrice={book.listPrice} /></>
               ) : (
                 <Price viewer="member" listPrice={book.listPrice} price={single?.price ?? null} />
               )}
             </p>
-            {book.author && <p className="text-sm text-muted-foreground">{book.author}</p>}
-            <p className="text-sm text-muted-foreground">{[book.publisher, book.publishDate].filter(Boolean).join(" · ")}</p>
             {reason && <p className="text-sm break-keep">{reason}</p>}
             {props.viewer === "member" && (
               <p className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
