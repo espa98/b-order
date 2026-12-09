@@ -1,0 +1,110 @@
+// 도서관 정보나루 Open API (https://www.data4library.kr/apiUtilization). 서버에서만 쓴다: 키를 넣는 쪽은 server.ts.
+import { z } from "zod";
+import { PAGE_SIZE } from "@/lib/yes24/types";
+import type { LoanBook } from "./types";
+
+export const DATA4LIBRARY_TIMEOUT_MS = 5000;
+
+/** message는 화면 문구, detail은 로그용 (예스24 클라이언트와 같은 모양) */
+export class Data4LibraryError extends Error {
+  constructor(readonly detail: string) {
+    super("도서관 정보를 불러오지 못했어요.");
+    this.name = "Data4LibraryError";
+  }
+}
+
+const docSchema = z.object({
+  doc: z.object({
+    ranking: z.coerce.number(),
+    bookname: z.string(),
+    authors: z.string().nullish(),
+    publisher: z.string().nullish(),
+    publication_year: z.string().nullish(),
+    isbn13: z.string().nullish(),
+    bookImageURL: z.string().nullish(),
+    loan_count: z.coerce.number(),
+    class_nm: z.string().nullish(),
+  }),
+});
+const responseSchema = z.object({
+  response: z.object({
+    errCode: z.string().nullish(),
+    error: z.string().nullish(),
+    docs: z.array(docSchema).nullish(),
+  }),
+});
+
+/** "소년이 온다 :한강 장편소설 " → 제목과 부제. 정보나루는 부제를 " :" 뒤에 붙여 준다. */
+export function splitTitle(raw: string) {
+  const [title, ...rest] = raw.split(/\s:/);
+  const subtitle = rest.join(" :").trim();
+  return { title: title.trim(), subtitle: subtitle || null };
+}
+
+/** "지은이: 한강" → "한강" */
+export const cleanAuthors = (raw: string | null | undefined) => (raw ?? "").replace(/^(지은이|저자)\s*:\s*/, "").trim();
+
+function toBook(item: z.infer<typeof docSchema>["doc"]): LoanBook {
+  const { title, subtitle } = splitTitle(item.bookname);
+  const isbn13 = item.isbn13?.trim() ?? "";
+  return {
+    rank: item.ranking,
+    isbn13: /^\d{13}$/.test(isbn13) ? isbn13 : null,
+    title,
+    subtitle,
+    author: cleanAuthors(item.authors),
+    publisher: item.publisher?.trim() ?? "",
+    publishYear: item.publication_year?.trim() || null,
+    // 혼합 콘텐츠로 막히지 않게 https로 바꾼다
+    coverUrl: item.bookImageURL ? item.bookImageURL.replace(/^http:\/\//, "https://") : null,
+    loanCount: item.loan_count,
+    category: item.class_nm?.trim() || null,
+  };
+}
+
+export type Data4LibraryClientOptions = {
+  apiKey: string | undefined;
+  baseUrl?: string;
+  fetchImpl?: typeof fetch;
+  /** 실제로 요청을 보낼 때마다 한 번 (사용량 기록) */
+  onCall?: () => Promise<void>;
+  timeoutMs?: number;
+};
+
+export function createData4LibraryClient({
+  apiKey,
+  baseUrl = "https://data4library.kr/api",
+  fetchImpl = fetch,
+  onCall,
+  timeoutMs = DATA4LIBRARY_TIMEOUT_MS,
+}: Data4LibraryClientOptions) {
+  async function get<T>(path: string, params: Record<string, string>, schema: z.ZodType<T>): Promise<T> {
+    if (!apiKey) throw new Data4LibraryError("DATA4LIBRARY_API_KEY가 설정되지 않았습니다.");
+    const url = `${baseUrl}${path}?${new URLSearchParams({ authKey: apiKey, format: "json", ...params })}`;
+    // 사용량 기록이 실패해도 조회는 계속한다
+    const counted = onCall?.().catch((error) => console.error("정보나루 사용량 기록 실패", error));
+    try {
+      const response = await fetchImpl(url, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+      if (!response.ok) throw new Data4LibraryError(`${path} ${response.status}`);
+      const body: unknown = await response.json();
+      const parsed = schema.parse(body);
+      const failure = (parsed as { response?: { errCode?: string | null } }).response?.errCode;
+      // 오류 코드만 남긴다(메시지에 키·조건이 섞이지 않게)
+      if (failure) throw new Data4LibraryError(`${path} 200 ${failure.replace(/[^A-Za-z0-9_]/g, "").toUpperCase()}`);
+      return parsed;
+    } catch (error) {
+      if (error instanceof Data4LibraryError) throw error;
+      throw new Data4LibraryError(`${path} ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      await counted;
+    }
+  }
+
+  return {
+    /** 인기대출도서. 배열 순서가 곧 순위다. 날짜는 yyyy-MM-dd. */
+    async loanRanking(startDt: string, endDt: string, pageSize = PAGE_SIZE): Promise<LoanBook[]> {
+      const data = await get("/loanItemSrch", { startDt, endDt, pageNo: "1", pageSize: String(pageSize) }, responseSchema);
+      return (data.response.docs ?? []).map((d) => toBook(d.doc));
+    },
+  };
+}
