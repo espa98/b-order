@@ -97,14 +97,14 @@ isOneToOne: true
                   ]
                 },"books": {
                   Row: {
-                    "author": string | null,"available_qty": number | null,"avg_cost": number | null,"book_code": string,"created_at": string,"created_by": string | null,"default_supplier_id": string | null,"id": string,"is_active": boolean,"isbn13": string | null,"last_cost": number | null,"list_price": number | null,"memo": string | null,"negative_since": string | null,"on_hand_qty": number,"price": number,"publisher": string | null,"reserved_qty": number,"safety_stock": number,"store_id": string,"tags": (string)[],"title": string,"updated_at": string,"variant_label": string | null,"yes24_goods_no": string | null,"is_low_stock": boolean | null
+                    "author": string | null,"available_qty": number | null,"avg_cost": number | null,"book_code": string,"created_at": string,"created_by": string | null,"default_supplier_id": string | null,"id": string,"import_batch": string | null,"import_qty": number | null,"is_active": boolean,"isbn13": string | null,"last_cost": number | null,"list_price": number | null,"memo": string | null,"negative_since": string | null,"on_hand_qty": number,"price": number,"publisher": string | null,"reserved_qty": number,"safety_stock": number,"store_id": string,"tags": (string)[],"title": string,"updated_at": string,"variant_label": string | null,"yes24_goods_no": string | null,"is_low_stock": boolean | null
                   }
                   ComputedFields: "is_low_stock"
                   Insert: {
-                    "author"?: string | null,"available_qty"?: never,"avg_cost"?: number | null,"book_code": string,"created_at"?: string,"created_by"?: string | null,"default_supplier_id"?: string | null,"id"?: string,"is_active"?: boolean,"isbn13"?: string | null,"last_cost"?: number | null,"list_price"?: number | null,"memo"?: string | null,"negative_since"?: string | null,"on_hand_qty"?: number,"price": number,"publisher"?: string | null,"reserved_qty"?: number,"safety_stock"?: number,"store_id": string,"tags"?: (string)[],"title": string,"updated_at"?: string,"variant_label"?: string | null,"yes24_goods_no"?: string | null
+                    "author"?: string | null,"available_qty"?: never,"avg_cost"?: number | null,"book_code": string,"created_at"?: string,"created_by"?: string | null,"default_supplier_id"?: string | null,"id"?: string,"import_batch"?: string | null,"import_qty"?: number | null,"is_active"?: boolean,"isbn13"?: string | null,"last_cost"?: number | null,"list_price"?: number | null,"memo"?: string | null,"negative_since"?: string | null,"on_hand_qty"?: number,"price": number,"publisher"?: string | null,"reserved_qty"?: number,"safety_stock"?: number,"store_id": string,"tags"?: (string)[],"title": string,"updated_at"?: string,"variant_label"?: string | null,"yes24_goods_no"?: string | null
                   }
                   Update: {
-                    "author"?: string | null,"available_qty"?: never,"avg_cost"?: number | null,"book_code"?: string,"created_at"?: string,"created_by"?: string | null,"default_supplier_id"?: string | null,"id"?: string,"is_active"?: boolean,"isbn13"?: string | null,"last_cost"?: number | null,"list_price"?: number | null,"memo"?: string | null,"negative_since"?: string | null,"on_hand_qty"?: number,"price"?: number,"publisher"?: string | null,"reserved_qty"?: number,"safety_stock"?: number,"store_id"?: string,"tags"?: (string)[],"title"?: string,"updated_at"?: string,"variant_label"?: string | null,"yes24_goods_no"?: string | null
+                    "author"?: string | null,"available_qty"?: never,"avg_cost"?: number | null,"book_code"?: string,"created_at"?: string,"created_by"?: string | null,"default_supplier_id"?: string | null,"id"?: string,"import_batch"?: string | null,"import_qty"?: number | null,"is_active"?: boolean,"isbn13"?: string | null,"last_cost"?: number | null,"list_price"?: number | null,"memo"?: string | null,"negative_since"?: string | null,"on_hand_qty"?: number,"price"?: number,"publisher"?: string | null,"reserved_qty"?: number,"safety_stock"?: number,"store_id"?: string,"tags"?: (string)[],"title"?: string,"updated_at"?: string,"variant_label"?: string | null,"yes24_goods_no"?: string | null
                   }
                   Relationships: [
                     {
@@ -1146,6 +1146,9 @@ isOneToOne: false
                            },
 "complete_order":
 { Args: { "p_allow_negative"?: boolean,"p_lots"?: Json,"p_order": string,"p_paid_amount"?: number,"p_payment_method": Database["public"]['Enums']["payment_method"] }; Returns: Json
+                           },
+"import_books":
+{ Args: { "p_batch": string,"p_books": Json,"p_store": string }; Returns: Json
                            },
 "create_book":
 { Args: { "p_book": Json,"p_store": string }; Returns: {
