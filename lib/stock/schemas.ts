@@ -52,7 +52,7 @@ export type SupplierValues = z.input<typeof supplierSchema>;
 export const receiptSchema = z.object({
   supplierId: z.uuid("매입처를 선택해 주세요."),
   receivedAt: day,
-  invoiceNo: text(50),
+  invoiceNo: text(50).min(1, "명세서 번호를 입력해 주세요."),
   idemKey: z.uuid(),
   items: z
     .array(z.object({

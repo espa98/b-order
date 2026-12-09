@@ -50,6 +50,8 @@ export function ReceiptEditor({ slug, storeName, suppliers: initialSuppliers, to
     (draft && initialSuppliers.some((s) => s.id === draft.supplierId) ? draft.supplierId : ""));
   const [receivedAt, setReceivedAt] = useState(draft?.receivedAt ?? today);
   const [invoiceNo, setInvoiceNo] = useState(draft?.invoiceNo ?? "");
+  const [invoiceError, setInvoiceError] = useState("");
+  const invoiceInput = useRef<HTMLInputElement>(null);
   const nextKey = useRef(1);
   const newLine = (book: PickerBook, rate: string | null = null): Line =>
     ({ key: nextKey.current++, book, qty: "1", rate });
@@ -136,6 +138,12 @@ export function ReceiptEditor({ slug, storeName, suppliers: initialSuppliers, to
   const badRate = computed.some((l) => l.rate === undefined);
 
   function save() {
+    // 명세서 번호는 꼭 넣는다. 빠졌으면 이유를 보여 주고 그 칸으로 간다.
+    if (!invoiceNo.trim()) {
+      setInvoiceError("명세서 번호를 입력해 주세요.");
+      invoiceInput.current?.focus();
+      return;
+    }
     start(async () => {
       const values = {
         supplierId,
@@ -193,8 +201,18 @@ export function ReceiptEditor({ slug, storeName, suppliers: initialSuppliers, to
         <Field label="입고일" htmlFor="receipt-date">
           <Input id="receipt-date" type="date" value={receivedAt} onChange={(e) => setReceivedAt(e.target.value)} />
         </Field>
-        <Field label="명세서 번호 (선택)" htmlFor="receipt-invoice">
-          <Input id="receipt-invoice" value={invoiceNo} maxLength={50} onChange={(e) => setInvoiceNo(e.target.value)} />
+        <Field label="명세서 번호" htmlFor="receipt-invoice">
+          <Input
+            ref={invoiceInput}
+            id="receipt-invoice"
+            value={invoiceNo}
+            maxLength={50}
+            required
+            aria-invalid={!!invoiceError}
+            aria-describedby={invoiceError ? "receipt-invoice-error" : undefined}
+            onChange={(e) => { setInvoiceNo(e.target.value); setInvoiceError(""); }}
+          />
+          {invoiceError && <p id="receipt-invoice-error" role="alert" className="text-sm text-destructive">{invoiceError}</p>}
         </Field>
       </div>
 

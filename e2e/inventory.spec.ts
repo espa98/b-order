@@ -83,6 +83,7 @@ test("대표: 같은 ISBN 등록 → 입고(M-01) → 반품 조정 → 반품 �
   await expect(items.getByRole("status", { name: "단가" })).toHaveText("7,000원");
   await expect(page.getByText("합계 3권 · 매입금액 21,000원")).toBeVisible();
   await noOverflow(page);
+  await page.getByLabel("명세서 번호").fill("INV-E2E");
   await page.getByRole("button", { name: "입고 저장" }).click();
   await expect(page.getByText("입고를 저장했어요. 총 3권")).toBeVisible();
 

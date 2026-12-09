@@ -93,6 +93,7 @@ test("S-11: 예스24·AI 키가 무효여도 주문 등록(매장 도서·수기
   // 입고 → 예약 → 수령가능 → 완료 (상태 변경)
   await page.goto(`/s/store-a/receipts/new?book=${code}`);
   await page.getByLabel("매입처", { exact: true }).selectOption({ label: "한빛총판" });
+  await page.getByLabel("명세서 번호").fill("INV-E2E");
   await page.getByRole("button", { name: "입고 저장" }).click();
   const waiting = page.getByRole("dialog", { name: /기다리는 주문 \d+건/ });
   await expect(waiting).toContainText(orderNo);
