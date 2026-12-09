@@ -101,7 +101,7 @@ test("랜딩의 내 주문 현황 숫자는 주문 목록 건수와 같다", asy
   await expect(summary.getByText("서점 전체")).toBeVisible();
   await noOverflow(page);
 
-  for (const [label, tab] of [["입고대기", "입고대기"], ["오늘 등록", "전체"]] as const) {
+  for (const [label, tab] of [["입고확정", "입고대기"], ["오늘 등록", "전체"]] as const) {
     await page.goto("/s/store-a");
     const card = summary.getByRole("link").filter({ hasText: label }).first();
     const count = await card.locator("strong").innerText();

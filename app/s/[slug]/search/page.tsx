@@ -15,7 +15,7 @@ import { eRate } from "@/lib/messages";
 import { loadStorefront, type Storefront } from "@/lib/store/storefront";
 import { createRateLimiter } from "@/lib/yes24/rate-limit";
 import { yes24Detail, yes24Search } from "@/lib/yes24/server";
-import { PAGE_SIZE } from "@/lib/yes24/types";
+import { PAGE_SIZE, parseSort, SEARCH_SORTS, type SearchSort } from "@/lib/yes24/types";
 
 export const metadata = { robots: { index: false } };
 
@@ -25,19 +25,19 @@ const MAX_PAGE = 50;
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
-async function search({ slug, base, member }: Storefront, query: SearchQuery, q: string, page: number, storeOnly: boolean) {
+async function search({ slug, base, member }: Storefront, query: SearchQuery, q: string, page: number, storeOnly: boolean, sort: SearchSort) {
   const source: Source = {
-    search: (text, p) => yes24Search(slug, text, p),
+    search: (text, p, s) => yes24Search(slug, text, p, s),
     detail: (isbn13) => yes24Detail(slug, isbn13),
   };
   const href = (isbn13: string | null) => (isbn13 ? `${base}/book/${isbn13}?q=${encodeURIComponent(q)}` : null);
 
   if (member) {
-    const result = await searchForMember(source, await storeBookRepo(member.store.id), query, page, storeOnly);
+    const result = await searchForMember(source, await storeBookRepo(member.store.id), query, page, storeOnly, sort);
     const rows = result.books.map((book) => <BookRow key={book.key} viewer="member" book={book} href={href(book.isbn13)} target={{ slug, writable: member.writable }} />);
     return { ...result, rows };
   }
-  const result = await searchForVisitor(source, query, page);
+  const result = await searchForVisitor(source, query, page, sort);
   const rows = result.books.map((book) => <BookRow key={book.key} viewer="visitor" book={book} href={href(book.isbn13)} />);
   return { ...result, rows };
 }
@@ -48,7 +48,7 @@ export default async function SearchPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ q?: string | string[]; page?: string; store?: string }>;
+  searchParams: Promise<{ q?: string | string[]; page?: string; store?: string; sort?: string }>;
 }) {
   const front = await loadStorefront((await params).slug);
   if (!front.store.is_open) return <ClosedStore {...front} />;
@@ -59,6 +59,10 @@ export default async function SearchPage({
   if (!q) redirect(base);
   const page = Math.min(Math.max(Math.trunc(Number(raw.page)) || 1, 1), MAX_PAGE);
   const storeOnly = !!member && raw.store === "1";
+  const sort = parseSort(first(raw.sort));
+  const query = classifyQuery(q, member ? "member" : "visitor");
+  // 정렬은 예스24 키워드 검색에만 있다 (ISBN·도서 코드·매장 도서만 보기는 정렬할 결과가 아니다)
+  const sortable = query.kind === "keyword" && !storeOnly;
 
   let retryAfter = 0;
   if (!member) {
@@ -67,10 +71,16 @@ export default async function SearchPage({
   }
   const result = retryAfter
     ? null
-    : await search(front, classifyQuery(q, member ? "member" : "visitor"), q, page, storeOnly);
+    : await search(front, query, q, page, storeOnly, sort);
 
-  const pageHref = (p: number) =>
-    `${base}/search?${new URLSearchParams({ q, page: String(p), ...(storeOnly ? { store: "1" } : {}) })}`;
+  const hrefFor = (p: number, s: SearchSort) =>
+    `${base}/search?${new URLSearchParams({
+      q,
+      page: String(p),
+      ...(storeOnly ? { store: "1" } : {}),
+      ...(s !== "default" ? { sort: s } : {}),
+    })}`;
+  const pageHref = (p: number) => hrefFor(p, sort);
   const lastPage = result ? Math.min(Math.ceil(result.total / PAGE_SIZE), MAX_PAGE) : 0;
   const pageLink = "inline-flex min-h-11 items-center px-3 underline";
 
@@ -93,7 +103,22 @@ export default async function SearchPage({
               />
             )}
             {(!result.externalError || result.rows.length > 0) && (
-              <p className="text-sm text-muted-foreground">‘{q}’ 검색 결과 {result.total.toLocaleString("ko-KR")}권</p>
+              <div className="flex flex-wrap items-center justify-between gap-x-4">
+                <p className="text-sm text-muted-foreground">‘{q}’ 검색 결과 {result.total.toLocaleString("ko-KR")}권</p>
+                {sortable && (
+                  <form action={`${base}/search`} className="flex items-center gap-2">
+                    <input type="hidden" name="q" value={q} />
+                    {storeOnly && <input type="hidden" name="store" value="1" />}
+                    <label htmlFor="search-sort" className="sr-only">정렬</label>
+                    <select key={sort} id="search-sort" name="sort" defaultValue={sort} className="min-h-11 min-w-0 rounded-lg border bg-card px-2 text-base">
+                      {SEARCH_SORTS.map((s) => (
+                        <option key={s.value} value={s.value}>{s.label}</option>
+                      ))}
+                    </select>
+                    <Button type="submit" variant="outline" className="min-h-11">적용</Button>
+                  </form>
+                )}
+              </div>
             )}
             {result.rows.length > 0 ? (
               <>

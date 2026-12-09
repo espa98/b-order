@@ -2,11 +2,13 @@
 import type { RankingKind, Yes24Book } from "./types";
 
 export const RANKING_TTL_MS = 6 * 60 * 60 * 1000;
+/** 실시간은 금방 낡아서 짧게 둔다 */
+export const REALTIME_TTL_MS = 10 * 60 * 1000;
 const RETRY_AFTER_FAILURE_MS = 60_000;
 
 export type RankingPayload = { basis: string; books: Yes24Book[] };
 export type CachedRanking = { payload: RankingPayload; fetchedAt: string; expiresAt: string };
-export type RankingKey = { kind: "bestseller" | "steady" | "new"; period: "daily" | "monthly" | "none"; category: string };
+export type RankingKey = { kind: "bestseller" | "steady" | "new"; period: "realtime" | "daily" | "monthly" | "none"; category: string };
 export type RankingCache = {
   read(key: RankingKey): Promise<CachedRanking | null>;
   write(key: RankingKey, value: CachedRanking): Promise<void>;
@@ -14,7 +16,7 @@ export type RankingCache = {
 export type Ranking = RankingPayload & { fetchedAt: string; stale: boolean };
 
 export function rankingKey(kind: RankingKind, category: string): RankingKey {
-  if (kind === "daily" || kind === "monthly") return { kind: "bestseller", period: kind, category };
+  if (kind === "realtime" || kind === "daily" || kind === "monthly") return { kind: "bestseller", period: kind, category };
   return { kind, period: "none", category };
 }
 
@@ -25,6 +27,7 @@ export function seoulYesterday(now: Date) {
 
 export function rankingBasis(kind: RankingKind, date: string) {
   const [year, month, day] = date.split("-").map(Number);
+  if (kind === "realtime") return "실시간 판매";
   if (kind === "daily") return `${year}년 ${month}월 ${day}일 일별 판매`;
   if (kind === "monthly") return `${year}년 ${month}월 월별 판매`;
   return kind === "steady" ? "스테디셀러" : "신간 (등록일순)";
@@ -60,7 +63,7 @@ export function createRankingLoader({ cache, now = () => new Date() }: { cache: 
       const payload = { basis: rankingBasis(kind, date), books };
       const fetchedAt = at.toISOString();
       await cache
-        .write(key, { payload, fetchedAt, expiresAt: new Date(at.getTime() + RANKING_TTL_MS).toISOString() })
+        .write(key, { payload, fetchedAt, expiresAt: new Date(at.getTime() + (kind === "realtime" ? REALTIME_TTL_MS : RANKING_TTL_MS)).toISOString() })
         .catch((error) => console.error("순위 캐시 저장 실패", error));
       failedAt.delete(id);
       return { ...payload, fetchedAt, stale: false };

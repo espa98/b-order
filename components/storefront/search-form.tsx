@@ -30,15 +30,17 @@ export function SearchForm({
         />
         <Button type="submit" className="min-h-11 shrink-0 px-5">검색</Button>
       </div>
-      <Button type="submit" variant="outline" formAction={`${base}/ai-search`} formNoValidate className="min-h-11 w-fit">
-        ✨ AI로 찾기
-      </Button>
-      {member && (
-        <label className="flex min-h-11 w-fit items-center gap-2 text-sm">
-          <input type="checkbox" name="store" value="1" defaultChecked={storeOnly} className="size-5" />
-          매장에 있는 책만
-        </label>
-      )}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <Button type="submit" variant="outline" formAction={`${base}/ai-search`} formNoValidate className="min-h-11 w-56 max-w-full">
+          ✨ AI로 찾기
+        </Button>
+        {member && (
+          <label className="flex min-h-11 w-fit items-center gap-2 text-sm font-bold">
+            <input type="checkbox" name="store" value="1" defaultChecked={storeOnly} className="size-5" />
+            매장에 있는 책만
+          </label>
+        )}
+      </div>
     </form>
   );
 }

@@ -55,7 +55,7 @@ export function Sidebar({ storeName, items }: { storeName: string; items: NavIte
   );
 }
 
-/** 휴대폰 하단 탭: 랜딩·주문·도서·고객·더보기 */
+/** 휴대폰 하단 탭: 홈·주문·도서·고객·더보기 */
 export function BottomTabs({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   const isActive = useIsActive();

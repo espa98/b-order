@@ -13,7 +13,7 @@ type Card = { label: string; status?: "received" | "awaiting_stock" | "ready"; f
 function cards(today: string): Card[] {
   return [
     { label: "접수", status: "received", filter: {} },
-    { label: "입고대기", status: "awaiting_stock", filter: {} },
+    { label: "입고확정", status: "awaiting_stock", filter: {} },
     { label: "수령가능", status: "ready", filter: {} },
     { label: "오늘 등록", filter: { from: today, to: today } },
     { label: "보관 초과", status: "ready", filter: { overdue: "1" } },
@@ -62,7 +62,7 @@ export async function OrderSummary({ member, base }: { member: NonNullable<Store
               className={cn("flex min-h-16 flex-col gap-1 card p-3", card.filter.overdue && mine[i] > 0 && "border-danger-border")}
             >
               <span className="text-sm">
-                {card.status && !card.filter.overdue ? <OrderStatus status={card.status} /> : card.label}
+                {card.status && !card.filter.overdue ? <OrderStatus status={card.status} label={card.label} /> : card.label}
               </span>
               <strong className="text-2xl">{mine[i]}</strong>
             </Link>
