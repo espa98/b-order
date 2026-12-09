@@ -3,7 +3,7 @@
 // N-02 콘텐츠 작성·수정
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteContent, saveContent } from "@/app/actions/contents";
 import type { DraftResponse } from "@/app/api/ai-content/route";
 import { findStoreBooks } from "@/app/actions/stock";
@@ -14,6 +14,7 @@ import { Field, selectClass } from "@/components/inventory/ui";
 import { textareaClass } from "@/components/orders/customer-form";
 import { Cover } from "@/components/storefront/book";
 import { useToast } from "@/components/toast";
+import { ERROR_VISIBLE_MS } from "@/lib/ui-timing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CHANNELS, CHECK_NOTICE, TONES, type ContentChannel } from "@/lib/contents/labels";
@@ -45,6 +46,11 @@ export function ContentEditor({ slug, book: initialBook, initial, contentId, can
   const [values, setValues] = useState(initial);
   const [options, setOptions] = useState<string[]>([]);
   const [error, setError] = useState<{ message: string; limit: boolean }>();
+  useEffect(() => {
+    if (!error) return;
+    const id = setTimeout(() => setError(undefined), ERROR_VISIBLE_MS);
+    return () => clearTimeout(id);
+  }, [error]);
   const [left, setLeft] = useState(remaining);
   const [generating, setGenerating] = useState(false);
   const [pending, start] = useTransition();
