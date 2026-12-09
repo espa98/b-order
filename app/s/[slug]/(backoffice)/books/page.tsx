@@ -8,6 +8,7 @@ import { chipLinkClass, linkClass, Table } from "@/components/inventory/ui";
 import { StockBadge } from "@/components/stock-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { pendingImportBooks } from "@/lib/books/import-queries";
 import { formatWon } from "@/lib/format";
 import { likeValue, unwrap } from "@/lib/stock/queries";
 import { requireStoreContext } from "@/lib/store/context";
@@ -54,6 +55,8 @@ export default async function BooksPage({ params, searchParams }: {
     return `${base}/books?${new URLSearchParams(next)}`;
   };
   const lastPage = Math.max(Math.ceil((count ?? 0) / PAGE_SIZE), 1);
+  // CSV로 등록했지만 아직 입고하지 않은 도서
+  const pendingImport = writable ? (await pendingImportBooks(store.id)).length : 0;
 
   return (
     <div className="flex flex-col gap-3">
@@ -62,10 +65,18 @@ export default async function BooksPage({ params, searchParams }: {
         {writable && (
           <div className="flex gap-2">
             <Button asChild className="min-h-11"><Link href={`${base}/books/new`}>+ 도서 등록</Link></Button>
+            <Button asChild variant="outline" className="min-h-11"><Link href={`${base}/books/import`}>CSV로 등록</Link></Button>
             <Button asChild variant="outline" className="min-h-11"><Link href={`${base}/receipts/new`}>입고 등록</Link></Button>
           </div>
         )}
       </div>
+
+      {pendingImport > 0 && (
+        <p role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-warn-border bg-warn/50 p-3 text-sm text-warn-foreground">
+          CSV로 등록한 도서 {pendingImport}권이 입고 정리를 기다려요.
+          <Link href={`${base}/books/import/settle`} className={linkClass}>입고 정리하기</Link>
+        </p>
+      )}
 
       <form action={`${base}/books`} role="search" className="flex gap-2">
         {filter && <input type="hidden" name="filter" value={filter} />}

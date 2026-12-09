@@ -213,6 +213,8 @@ Dec 3, 2026 · @Gangdon Cho · v1.1
 | tags | text[] | NN = '{}' | |
 | memo | text | | 내부 메모 |
 | is_active | boolean | NN = true | |
+| import_batch | uuid | | CSV 일괄 등록으로 만든 도서의 파일 묶음. 입고 전표가 없으면 "입고 정리 대기" |
+| import_qty | integer | check ≥ 0 | 파일에 적힌 재고수량. 입고 정리 화면의 수량 기본값일 뿐 재고가 아님 |
 | created_by | uuid | FK profiles | |
 | created_at, updated_at | timestamptz | NN | |
 
@@ -577,6 +579,7 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | `sales_summary(store, from, to)` / `sales_by_period(…, unit)` / `sales_by_book` / `sales_by_channel` / `sales_by_supplier` | 호출자 권한(security invoker) | 서울 날짜 양끝 포함, jsonb 반환(1,000행 제한 회피). 순매출 = 판매(판매일) − 환불(환불일). 도서별 매출·마진은 환불 전(환불액이 도서별로 나뉘어 저장되지 않음). 매입처 반품은 RLS상 대표만 집계 | F-SALE-01, F-STORE-01 |
 | `set_support_access(store, on)` | 대표 | now()+72h 또는 null. 읽기 전용 서점도 가능, 감사 기록 | F-STORE-06 |
 | `create_book(store, …)` / `update_book(book, patch)` | 멤버 | create: 서점 행 잠금으로 book_seq 발급, 같은 ISBN(비활성 포함)이면 variant_label 필수, 도서 수 한도(활성 도서 기준). update: 제목·저자·판매가·구분명·안전 재고·기본 매입처·태그·메모·활성 여부만(수량 열 불가), 다시 활성화할 때 한도 검사 | F-BOOK-01, 02 |
+| `import_books(store, batch, books)` | 멤버 | CSV 일괄 등록: 최대 200건, 이미 있는 ISBN은 건너뜀, 판매가 = 정가, 재고 0, `create_book` 규칙(도서 코드·한도) 그대로, 같은 batch를 다시 보내면 새로 만들지 않음(멱등). 한 건이라도 어긋나면 전체 취소 | F-BOOK-09 |
 | `save_supplier(store, data, supplier?)` | 멤버 | 매입처 등록·수정. 서점 안 같은 이름은 거절(UQ) | F-BOOK-04 |
 | `set_supplier_active(supplier, active)` | 대표 | 매입처 비활성화·다시 사용 | F-BOOK-04 |
 | `is_low_stock(books)` | 호출자 권한(security invoker) | 계산 필드: 가용 ≤ 안전 재고. K-01 "재고 부족" 필터(PostgREST는 두 열을 비교하지 못함) | F-BOOK-02 |
