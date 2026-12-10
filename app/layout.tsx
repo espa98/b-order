@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
-import { Noto_Serif_KR } from "next/font/google";
 import localFont from "next/font/local";
 import { ToastProvider } from "@/components/toast";
+// 시안의 서점 이름·페이지 제목용 명조(본문은 Pretendard). 빌드가 외부에서 글꼴을 받지 않게 패키지에 든 파일을 쓴다.
+// 한글 글리프는 unicode-range로 나뉘어 있어 브라우저가 필요한 조각만 받는다.
+import "@fontsource/noto-serif-kr/600.css";
+import "@fontsource/noto-serif-kr/700.css";
 import "./globals.css";
 
 const pretendard = localFont({
@@ -9,14 +12,6 @@ const pretendard = localFont({
   variable: "--font-pretendard",
   weight: "45 920",
   display: "swap",
-});
-
-// 시안의 서점 이름·페이지 제목용 명조. 본문은 Pretendard. 한글 글리프는 나눠서 필요한 만큼만 받으므로 미리 불러오지 않는다.
-const notoSerif = Noto_Serif_KR({
-  weight: ["600", "700"],
-  variable: "--font-noto-serif",
-  display: "swap",
-  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -28,7 +23,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ko" className={`${pretendard.variable} ${notoSerif.variable}`}>
+    <html lang="ko" className={pretendard.variable}>
       <body className="font-sans antialiased">
         <ToastProvider>{children}</ToastProvider>
       </body>
