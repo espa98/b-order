@@ -11,6 +11,9 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/noto-serif-kr':
+        specifier: ^5.3.2
+        version: 5.3.2
       '@hookform/resolvers':
         specifier: ^7.0.10
         version: 7.0.10(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.1.10))(zod@4.6.7)
@@ -306,6 +309,9 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource/noto-serif-kr@5.3.2':
+    resolution: {integrity: sha512-Pn8CYcIFEA6LWzTlCobFuG2S50Ok4zVigM33DGl8Eo9FRSQQLaXRlj0DvjJyLkMOrsPshJr9VRn2Msa05iZYig==}
 
   '@hookform/resolvers@7.0.10':
     resolution: {integrity: sha512-3SXIeYbLXTCSdYak7+YOxt7iu74fEkGH2IiDv+eJsFESghUzl07ntvGRV9AdFh+BGDPXfUaJYp7gnIVlYY9uag==}
@@ -4639,6 +4645,8 @@ snapshots:
       react-dom: 19.1.10(react@19.1.10)
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource/noto-serif-kr@5.3.2': {}
 
   '@hookform/resolvers@7.0.10(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.1.10))(zod@4.6.7)':
     dependencies:

@@ -29,6 +29,7 @@
     ]
   },
   "dependencies": {
+    "@fontsource/noto-serif-kr": "^5.3.2",
     "@hookform/resolvers": "^7.0.10",
     "@sentry/nextjs": "^11.23.0",
     "@supabase/ssr": "^0.12.7",
