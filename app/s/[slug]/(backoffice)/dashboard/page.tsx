@@ -3,7 +3,6 @@ import Link from "next/link";
 import { BookCode } from "@/components/book-code";
 import { Chip } from "@/components/chip";
 import { PageTitle } from "@/components/backoffice/pages";
-import { SetupChecklist } from "@/components/setup-checklist";
 import { formatDay, linkClass, seoulToday } from "@/components/inventory/ui";
 import { StockBadge } from "@/components/stock-badge";
 import { Button } from "@/components/ui/button";
@@ -73,7 +72,6 @@ export default async function DashboardPage({ params }: { params: Promise<{ slug
       {/* async 서버 컴포넌트는 <X />가 아니라 await로 부른다. 자식으로 두면 나중에 도착하는 조각이 되어, 부하가 있을 때 하이드레이션 불일치가 났다. */}
       {await TransferBanner({ context })}
       <PageTitle>대시보드</PageTitle>
-      {role === "owner" && (await SetupChecklist({ storeId: store.id, slug: store.slug }))}
 
       <ul aria-label="요약" className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {numbers.map((n) => (

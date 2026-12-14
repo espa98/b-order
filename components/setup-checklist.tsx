@@ -2,7 +2,7 @@ import "server-only";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 
-/** 첫 설정 체크리스트 (B-01, UF-04): 대표에게만, 모두 끝나면 숨긴다. */
+/** 첫 설정 체크리스트 (L-01, UF-04): 대표에게만, 모두 끝나면 숨긴다. */
 export async function SetupChecklist({ storeId, slug }: { storeId: string; slug: string }) {
   const supabase = await createClient();
   const head = { count: "exact", head: true } as const;

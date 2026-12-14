@@ -78,9 +78,13 @@ test("S-14: 셀프 가입 → 첫 설정 → 첫 주문, 소속 계정은 가입
   const checklist = page.getByRole("region", { name: "첫 설정" });
   await expect(checklist).toContainText("0/4");
 
-  await page.goto(`/s/${slug}/dashboard`);
-  await expect(checklist).toContainText("0/4");
   await noOverflow(page);
+
+  // 첫 설정은 홈에만 있다
+  await page.goto(`/s/${slug}/dashboard`);
+  await expect(page.getByRole("list", { name: "요약" })).toBeVisible();
+  await expect(checklist).toHaveCount(0);
+  await page.goto(`/s/${slug}`);
 
   // 도서 등록 → 첫 주문
   await checklist.getByRole("link", { name: /도서 등록/ }).click();
@@ -107,7 +111,7 @@ test("S-14: 셀프 가입 → 첫 설정 → 첫 주문, 소속 계정은 가입
   await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/, { timeout: 30_000 });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^EE-\d{6}-001$/);
 
-  await page.goto(`/s/${slug}/dashboard`);
+  await page.goto(`/s/${slug}`);
   await expect(checklist).toContainText("2/4");
 
   // E-04 사용량: 기본 요금제로 30일 체험

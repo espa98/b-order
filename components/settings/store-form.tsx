@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRef, useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { saveLogo, saveStoreSettings, type AdminResult } from "@/app/actions/store-admin";
+import { businessNoField } from "@/components/business-no-field";
 import { FormField } from "@/components/form-field";
 import { textareaClass } from "@/components/orders/customer-form";
 import { useToast } from "@/components/toast";
@@ -78,7 +79,7 @@ export function StoreForm({ slug, values, today, disabled }: {
       <p className="text-sm text-muted-foreground">
         사업자번호·상호·대표자명은 발주서 인쇄와 유료 전환에 써요. 비워 둘 수 있고, 넣을 때는 세 가지를 모두 넣어 주세요.
       </p>
-      <FormField label="사업자번호" inputMode="numeric" autoComplete="off" placeholder="123-45-67891" error={errors.businessNo?.message} {...register("businessNo")} />
+      <FormField label="사업자번호" inputMode="numeric" autoComplete="off" placeholder="123-45-67891" error={errors.businessNo?.message} {...businessNoField(register("businessNo"))} />
       <FormField label="상호" autoComplete="organization" error={errors.businessName?.message} {...businessNameField} />
       <FormField label="서점 이름 (비우면 상호와 같게)" disabled={disabled} error={errors.name?.message} {...register("name")} />
       <FormField label="대표자명" autoComplete="off" error={errors.representativeName?.message} {...register("representativeName")} />

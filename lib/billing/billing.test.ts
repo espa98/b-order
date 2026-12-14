@@ -124,3 +124,12 @@ describe("사업자 정보", () => {
     expect(formatBusinessNo("abc")).toBe("abc");
   });
 });
+
+describe("사업자번호 입력 표시", () => {
+  it("숫자만 넣어도 000-00-00000으로 보인다", async () => {
+    const { typeBusinessNo } = await import("./business");
+    expect(["123", "1234", "123456", "1234567891"].map(typeBusinessNo)).toEqual(["123", "123-4", "123-45-6", "123-45-67891"]);
+    expect(typeBusinessNo("123 45–67891")).toBe("123-45-67891");
+    expect(typeBusinessNo("1101111234567")).toBe("1101111234567");
+  });
+});
