@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { saveSupplier } from "@/app/actions/stock";
+import { businessNoField } from "@/components/business-no-field";
 import { FormField } from "@/components/form-field";
 import { Modal } from "@/components/modal";
 import { useToast } from "@/components/toast";
@@ -79,7 +80,7 @@ function SupplierForm({ slug, supplierId, values, onSaved }: {
       {field("phone", "연락처", { type: "tel" })}
       {field("fax", "팩스", { type: "tel" })}
       {field("email", "이메일", { type: "email" })}
-      {field("business_no", "사업자등록번호", { inputMode: "numeric", placeholder: "000-00-00000" })}
+      <FormField label="사업자등록번호" inputMode="numeric" placeholder="000-00-00000" error={errors.business_no?.message} {...businessNoField(register("business_no"))} />
       {field("partner_code", "거래처 코드")}
       {field("address", "주소")}
       {field("memo", "메모")}

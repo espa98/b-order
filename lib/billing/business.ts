@@ -17,3 +17,9 @@ export const formatBusinessNo = (value: string) => {
   return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}` : value;
 };
 
+
+/** 입력 중 표시: 숫자만 남기고 000-00-00000으로 끊는다. 10자리를 넘으면 잘라내지 않고 그대로 두어 검사에 걸리게 한다. */
+export const typeBusinessNo = (value: string) => {
+  const d = digitsOnly(value);
+  return d.length > 10 ? d : [d.slice(0, 3), d.slice(3, 5), d.slice(5)].filter(Boolean).join("-");
+};

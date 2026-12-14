@@ -24,30 +24,26 @@ export async function OrderSummary({ member, base }: { member: NonNullable<Store
   const supabase = await createClient();
   const myId = await currentUserId();
 
-  const count = async (card: Card, mine: boolean) => {
+  const count = async (card: Card) => {
     // O-01과 같은 함수·같은 조건
     let request = supabase
       .rpc("search_orders", { p_store: member.store.id, p_query: "" }, { count: "exact", head: true })
       .select("id");
-    request = applyOrderFilter(request, { ...card.filter, assignee: mine ? "mine" : "" }, myId);
+    request = applyOrderFilter(request, { ...card.filter, assignee: "mine" }, myId);
     if (card.status) request = request.eq("status", card.status);
     const { count, error } = await request;
     if (error) throw new Error(`주문 현황 조회 실패: ${error.message}`);
     return count ?? 0;
   };
-  const href = (card: Card, mine: boolean) =>
+  const href = (card: Card) =>
     `${base}/orders?${new URLSearchParams({
       ...(card.status ? { status: card.status } : {}),
       ...(card.filter as Record<string, string>),
-      ...(mine ? { assignee: "mine" } : {}),
+      assignee: "mine",
     })}`;
 
   const list = cards(seoulToday());
-  const owner = member.role === "owner";
-  const [mine, all] = await Promise.all([
-    Promise.all(list.map((c) => count(c, true))),
-    owner ? Promise.all(list.map((c) => count(c, false))) : Promise.resolve<number[]>([]),
-  ]);
+  const mine = await Promise.all(list.map(count));
 
   return (
     <section aria-label="내 주문 현황" className="flex flex-col gap-2">
@@ -57,7 +53,7 @@ export async function OrderSummary({ member, base }: { member: NonNullable<Store
         {list.map((card, i) => (
           <li key={card.label} className="min-w-28 shrink-0">
             <Link
-              href={href(card, true)}
+              href={href(card)}
               prefetch={false}
               className={cn("flex min-h-16 flex-col gap-1 card p-3", card.filter.overdue && mine[i] > 0 && "border-danger-border")}
             >
@@ -69,16 +65,6 @@ export async function OrderSummary({ member, base }: { member: NonNullable<Store
           </li>
         ))}
       </ul>
-      {owner && (
-        <p aria-label="서점 전체 주문 현황" className="flex flex-wrap items-center gap-x-3 text-sm">
-          <strong>서점 전체</strong>
-          {list.map((card, i) => (
-            <Link key={card.label} href={href(card, false)} prefetch={false} className="inline-flex min-h-11 items-center underline">
-              {card.label} {all[i]}
-            </Link>
-          ))}
-        </p>
-      )}
     </section>
   );
 }

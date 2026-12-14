@@ -98,7 +98,8 @@ test("랜딩의 내 주문 현황 숫자는 주문 목록 건수와 같다", asy
   test.slow();
   await login(page, "owner-a@b-order.test");
   const summary = page.getByRole("region", { name: "내 주문 현황" });
-  await expect(summary.getByText("서점 전체")).toBeVisible();
+  // 대표에게도 내 주문만. 서점 전체 현황은 대시보드에 있다
+  await expect(summary.getByText("서점 전체")).toHaveCount(0);
   await noOverflow(page);
 
   for (const [label, tab] of [["입고확정", "입고대기"], ["오늘 등록", "전체"]] as const) {
@@ -111,11 +112,4 @@ test("랜딩의 내 주문 현황 숫자는 주문 목록 건수와 같다", asy
     const text = await page.getByRole("navigation", { name: "상태 탭" }).getByRole("link", { name: new RegExp(`^${tab} \\d+$`) }).innerText();
     expect(Number(text.split(" ").pop())).toBeGreaterThanOrEqual(Number(count));
   }
-});
-
-test("직원에게는 서점 전체 줄이 없다", async ({ page }) => {
-  await login(page);
-  const summary = page.getByRole("region", { name: "내 주문 현황" });
-  await expect(summary).toBeVisible();
-  await expect(summary.getByText("서점 전체")).toHaveCount(0);
 });

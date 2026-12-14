@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ActiveToggle } from "@/components/inventory/active-toggle";
 import { SupplierButton } from "@/components/inventory/supplier-form";
 import { seoulToday, Table } from "@/components/inventory/ui";
+import { formatBusinessNo } from "@/lib/billing/business";
 import { formatWon } from "@/lib/format";
 import { unwrap } from "@/lib/stock/queries";
 import { requireStoreContext } from "@/lib/store/context";
@@ -83,7 +84,7 @@ export default async function SuppliersPage({ params }: { params: Promise<{ slug
                         supplierId={s.id}
                         values={{
                           name: s.name, kind: s.kind ?? "", contact: s.contact ?? "", phone: s.phone ?? "", memo: s.memo ?? "",
-                          fax: s.fax ?? "", email: s.email ?? "", business_no: s.business_no ?? "",
+                          fax: s.fax ?? "", email: s.email ?? "", business_no: formatBusinessNo(s.business_no ?? ""),
                           partner_code: s.partner_code ?? "", address: s.address ?? "",
                         }}
                       />
