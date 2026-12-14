@@ -677,6 +677,7 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | `settle_supplier_return(return, items[{item, rejected_qty}], note)` | 대표 | requested만 1번. 도서 행 잠금(book_id 순), 반려분을 원래 조정의 로트에 되돌리고 adjust(return_rejected) 이력 | F-BOOK-07 |
 | `save_supplier` 변경 | 멤버 | 새 열 저장, 사업자번호 형식 검사 | F-BOOK-04 |
 
+- `store_business_info`에 business_type(업태, 50자)·business_item(종목, 100자)을 더한다. `save_store_profile(store, patch?, business?)`는 `save_business_info`와 `update_store_settings`를 한 트랜잭션으로 부른다.
 - `purchase_order_issuer(store)`(1단계, 멤버): 발주서의 '보내는 곳'(이름·주소·전화·팩스·상호·사업자등록번호). 사업자 정보 표의 읽기 권한(대표)은 그대로 두고 이 함수만 멤버에게 준다.
 - `purge_closed_store`에 발주 3개 테이블을 더한다(삭제 순서: sources → receipt_items의 연결 → items → purchase_orders).
 - 새 테이블은 RLS·정책·pgTAP 격리 테스트를 같은 커밋에 넣는다.

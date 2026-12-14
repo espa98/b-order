@@ -821,14 +821,14 @@ isOneToOne: false
                   ]
                 },"store_business_info": {
                   Row: {
-                    "business_name": string,"business_no": string,"representative_name": string,"store_id": string,"updated_at": string
+                    "business_item": string | null,"business_name": string,"business_no": string,"business_type": string | null,"representative_name": string,"store_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_name": string,"business_no": string,"representative_name": string,"store_id": string,"updated_at"?: string
+                    "business_item"?: string | null,"business_name": string,"business_no": string,"business_type"?: string | null,"representative_name": string,"store_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "business_name"?: string,"business_no"?: string,"representative_name"?: string,"store_id"?: string,"updated_at"?: string
+                    "business_item"?: string | null,"business_name"?: string,"business_no"?: string,"business_type"?: string | null,"representative_name"?: string,"store_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1332,6 +1332,9 @@ isOneToOne: false
                            },
 "save_purchase_order":
 { Args: { "p_expected_at"?: string,"p_idem_key": string,"p_items": Json,"p_memo"?: string,"p_po"?: string,"p_store": string,"p_supplier": string }; Returns: string
+                           },
+"save_store_profile":
+{ Args: { "p_business"?: Json,"p_patch"?: Json,"p_store": string }; Returns: undefined
                            },
 "save_supplier":
 { Args: { "p_data": Json,"p_store": string,"p_supplier"?: string }; Returns: string

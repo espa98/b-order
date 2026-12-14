@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 // 사업자 정보(Q-05). 사업자등록번호는 숫자 10자리와 체크 숫자로 검사한다. DB 함수가 같은 규칙으로 다시 검사한다.
 
 export const digitsOnly = (value: string) => value.replace(/\D/g, "");
@@ -19,9 +17,3 @@ export const formatBusinessNo = (value: string) => {
   return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}` : value;
 };
 
-export const businessInfoSchema = z.object({
-  businessNo: z.string().trim().refine(isValidBusinessNo, "사업자등록번호가 올바르지 않아요. 번호를 다시 확인해 주세요."),
-  businessName: z.string().trim().min(1, "상호를 입력해 주세요.").max(100, "상호는 100자까지예요."),
-  representativeName: z.string().trim().min(1, "대표자 이름을 입력해 주세요.").max(50, "대표자 이름은 50자까지예요."),
-});
-export type BusinessInfoValues = z.infer<typeof businessInfoSchema>;

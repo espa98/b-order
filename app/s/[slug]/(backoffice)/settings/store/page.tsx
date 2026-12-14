@@ -1,6 +1,5 @@
 // E-01 매장 정보 (대표)
 import { PageTitle } from "@/components/backoffice/pages";
-import { BusinessInfoForm } from "@/components/billing/controls";
 import { seoulToday } from "@/components/inventory/ui";
 import { LogoForm, StoreForm } from "@/components/settings/store-form";
 import { Input } from "@/components/ui/input";
@@ -19,7 +18,7 @@ export default async function StoreSettingsPage({ params }: { params: Promise<{ 
     .eq("id", store.id).single();
   if (error) throw new Error(`서점 조회 실패: ${error.message}`);
   const { data: business, error: businessError } = await supabase.from("store_business_info")
-    .select("business_no, business_name, representative_name").eq("store_id", store.id).maybeSingle();
+    .select("business_no, business_name, representative_name, business_type, business_item").eq("store_id", store.id).maybeSingle();
   if (businessError) throw new Error(`사업자 정보 조회 실패: ${businessError.message}`);
 
   return (
@@ -36,6 +35,11 @@ export default async function StoreSettingsPage({ params }: { params: Promise<{ 
         today={seoulToday()}
         disabled={!writable}
         values={{
+          businessNo: business ? formatBusinessNo(business.business_no) : "",
+          businessName: business?.business_name ?? "",
+          representativeName: business?.representative_name ?? "",
+          businessType: business?.business_type ?? "",
+          businessItem: business?.business_item ?? "",
           name: data.name,
           address: data.address ?? "",
           phone: data.phone ?? "",
@@ -47,18 +51,6 @@ export default async function StoreSettingsPage({ params }: { params: Promise<{ 
           genres: data.genres.join(", "),
         }}
       />
-      {/* 읽기 전용이어도 저장할 수 있다: 결제를 다시 하려면 필요하다 */}
-      <section aria-label="사업자 정보" className="flex flex-col gap-2 card p-3">
-        <h2 className="font-semibold">사업자 정보</h2>
-        <p className="text-sm text-muted-foreground">
-          발주서에 상호와 사업자등록번호가 인쇄돼요. 유료로 전환할 때도 필요해요. 비워 둘 수 있고, 저장할 때는 세 칸을 모두 넣어 주세요.
-        </p>
-        <BusinessInfoForm
-          key={business?.business_no ?? "empty"}
-          slug={store.slug}
-          saved={business ? { businessNo: formatBusinessNo(business.business_no), businessName: business.business_name, representativeName: business.representative_name } : null}
-        />
-      </section>
     </div>
   );
 }
