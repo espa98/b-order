@@ -1,7 +1,7 @@
 -- 발주서: 작성·확정·취소, 멱등, 권한·격리, 발신 정보, 재고 불변.
 begin;
 set local search_path = public, extensions;
-select plan(23);
+select plan(24);
 
 create temporary table ids (key text primary key, id uuid);
 grant all on ids to authenticated;
@@ -13,9 +13,11 @@ create function pg_temp.v(p_key text) returns uuid language sql as 'select id fr
 select ok(not has_function_privilege('anon', 'save_purchase_order(uuid,uuid,jsonb,uuid,date,text,uuid)', 'execute')
           and not has_function_privilege('anon', 'purchase_order_issuer(uuid)', 'execute'), 'anon은 발주 함수를 실행할 수 없다');
 
-insert into store_business_info (store_id, business_no, business_name, representative_name)
-values (pg_temp.v('store'), '1234567891', '서점 A 상호', '대표자')
-on conflict (store_id) do update set business_no = excluded.business_no, business_name = excluded.business_name;
+insert into store_business_info (store_id, business_no, business_name, representative_name, business_type, business_item)
+values (pg_temp.v('store'), '1234567891', '서점 A 상호', '대표자', '소매업', '서적')
+on conflict (store_id) do update set business_no = excluded.business_no, business_name = excluded.business_name,
+  representative_name = excluded.representative_name, business_type = excluded.business_type,
+  business_item = excluded.business_item;
 
 select tests.login_as('staff-a@b-order.test');
 insert into ids select 'supplier', save_supplier(pg_temp.v('store'),
@@ -56,6 +58,8 @@ select throws_ok($$ select save_purchase_order(pg_temp.v('store'), pg_temp.v('su
 select throws_ok($$ update purchase_order_items set qty = 9 where po_id = pg_temp.v('po') $$, '42501', null, '표를 직접 고칠 수 없다');
 select is((select on_hand_qty from books where id = pg_temp.v('book')), 0, '발주는 재고를 바꾸지 않는다');
 select is(purchase_order_issuer(pg_temp.v('store'))->>'business_no', '1234567891', '직원도 발주서의 사업자번호를 받는다');
+select is((select concat_ws('/', j->>'representative_name', j->>'business_type', j->>'business_item')
+             from purchase_order_issuer(pg_temp.v('store')) j), '대표자/소매업/서적', '발주서의 대표자명·업태·종목');
 select is((select count(*)::int from store_business_info), 0, '직원이 사업자 정보 표를 직접 읽지는 못한다');
 select throws_ok($$ select cancel_purchase_order(pg_temp.v('po'), ' ') $$, 'P0001', 'REASON_REQUIRED', '취소에는 사유가 필요하다');
 

@@ -32,5 +32,6 @@ export async function issuerInfo(storeId: string) {
   return unwrap(await supabase.rpc("purchase_order_issuer", { p_store: storeId })) as {
     name: string; address: string | null; phone: string | null; fax: string | null;
     business_no: string | null; business_name: string | null;
+    representative_name: string | null; business_type: string | null; business_item: string | null;
   };
 }

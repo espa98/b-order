@@ -24,7 +24,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     memo: order.memo,
     author: names.get(order.created_by) ?? "-",
     supplier: { ...order.suppliers, partnerCode: order.suppliers.partner_code },
-    store: { ...store, businessName: store.business_name, businessNo: store.business_no },
+    store: {
+      ...store, businessName: store.business_name, businessNo: store.business_no,
+      representativeName: store.representative_name, businessType: store.business_type, businessItem: store.business_item,
+    },
     items: order.purchase_order_items.map((i) => ({
       isbn: i.books?.isbn13 ?? null, title: i.books?.title ?? "", listPrice: i.list_price, qty: i.qty, memo: i.memo,
     })),
