@@ -86,9 +86,9 @@ describe("내보내기 CSV", () => {
     expect(csv).toMatch(/,-2,/);
   });
 
-  it("여섯 종류 모두 파일 이름과 열이 있고 ZIP으로 묶인다", () => {
+  it("일곱 종류 모두 파일 이름과 열이 있고 ZIP으로 묶인다", () => {
     const kinds = Object.keys(EXPORT_FILES) as ExportKind[];
-    expect(kinds).toHaveLength(6);
+    expect(kinds).toHaveLength(7);
     const zip = unzipSync(zipSync(Object.fromEntries(kinds.map((k) => [EXPORT_FILES[k].file, strToU8(toCsv(k, []))]))));
     expect(Object.keys(zip).sort()).toEqual(kinds.map((k) => EXPORT_FILES[k].file).sort());
     expect(strFromU8(zip["도서.csv"])).toContain("도서코드");
@@ -131,7 +131,7 @@ describe("사업자 정보", () => {
     const bad = businessInfoSchema.safeParse({ businessNo: "123", businessName: "", representativeName: "" });
     expect(bad.success).toBe(false);
     expect(bad.error?.issues.map((i) => i.message)).toEqual([
-      "사업자등록번호를 확인해 주세요. (숫자 10자리)", "상호를 입력해 주세요.", "대표자 이름을 입력해 주세요.",
+      "사업자등록번호가 올바르지 않아요. 번호를 다시 확인해 주세요.", "상호를 입력해 주세요.", "대표자 이름을 입력해 주세요.",
     ]);
     expect(businessInfoSchema.safeParse({ businessNo: "1234567891", businessName: "가".repeat(101), representativeName: "x" }).success).toBe(false);
   });

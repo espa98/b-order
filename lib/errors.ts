@@ -28,6 +28,10 @@ const MESSAGES: Record<string, string> = {
   RECEIPT_CANCELED: "이미 취소한 전표예요. 새로고침해 주세요.",
   LOT_REQUIRED: "매입율이 다른 재고가 있어요. 매입율을 골라 주세요.",
   LOT_QTY_MISMATCH: "매입율별 수량의 합이 주문 수량과 같아야 해요.",
+  INVALID_BUSINESS_NO: "사업자등록번호가 올바르지 않아요. 번호를 다시 확인해 주세요.",
+  // 발주
+  NO_PO_ITEMS: "발주할 도서를 담아 주세요.",
+  PO_NOT_DRAFT: "확정한 발주서는 고칠 수 없어요.",
   // 주문·판매
   NO_ITEMS: "책을 한 권 이상 담아 주세요",
   CUSTOMER_NOT_FOUND: "고객을 다시 선택해 주세요.",

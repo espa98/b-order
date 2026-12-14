@@ -25,7 +25,7 @@ export default async function SuppliersPage({ params }: { params: Promise<{ slug
 
   const [suppliers, receipts, returns] = await Promise.all([
     supabase.from("suppliers")
-      .select("id, name, kind, contact, phone, memo, is_active, receipts(received_at), supplier_returns(returned_at)")
+      .select("id, name, kind, contact, phone, fax, email, business_no, partner_code, address, memo, is_active, receipts(received_at), supplier_returns(returned_at)")
       .eq("store_id", store.id)
       .order("name")
       .is("receipts.canceled_at", null)
@@ -53,7 +53,7 @@ export default async function SuppliersPage({ params }: { params: Promise<{ slug
       ) : (
         <Table
           label="매입처"
-          head={["이름", "유형", "담당자·연락처", "이번 달 입고", ...(owner ? ["이번 달 반품"] : []), "최근 거래일", "관리"]}
+          head={["이름", "유형", "담당자·연락처", "팩스", "이번 달 입고", ...(owner ? ["이번 달 반품"] : []), "최근 거래일", "관리"]}
         >
           {suppliers.map((s) => {
             const last = [s.receipts[0]?.received_at, s.supplier_returns[0]?.returned_at].filter(Boolean).sort().at(-1);
@@ -64,6 +64,7 @@ export default async function SuppliersPage({ params }: { params: Promise<{ slug
                 </td>
                 <td>{s.kind ?? "-"}</td>
                 <td>{[s.contact, s.phone].filter(Boolean).join(" · ") || "-"}</td>
+                <td>{s.fax ?? "-"}</td>
                 <td className="text-right">
                   {amount(summarize(receipts.filter((r) => r.supplier_id === s.id).flatMap((r) => r.receipt_items)))}
                 </td>
@@ -80,7 +81,11 @@ export default async function SuppliersPage({ params }: { params: Promise<{ slug
                         slug={store.slug}
                         label="수정"
                         supplierId={s.id}
-                        values={{ name: s.name, kind: s.kind ?? "", contact: s.contact ?? "", phone: s.phone ?? "", memo: s.memo ?? "" }}
+                        values={{
+                          name: s.name, kind: s.kind ?? "", contact: s.contact ?? "", phone: s.phone ?? "", memo: s.memo ?? "",
+                          fax: s.fax ?? "", email: s.email ?? "", business_no: s.business_no ?? "",
+                          partner_code: s.partner_code ?? "", address: s.address ?? "",
+                        }}
                       />
                       {owner && <ActiveToggle slug={store.slug} kind="supplier" id={s.id} name={s.name} active={s.is_active} />}
                     </span>

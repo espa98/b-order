@@ -6,6 +6,7 @@ export const storeSettingsSchema = z.object({
   name: text(50, "서점 이름").min(1, "서점 이름을 입력해 주세요."),
   address: text(200, "주소"),
   phone: text(20, "연락처"),
+  fax: text(20, "팩스"),
   businessHours: text(200, "영업시간"),
   orderPrefix: z.string().trim().regex(/^[A-Z]{2,4}$/, "영문 대문자 2~4자로 입력해 주세요."),
   holdDays: z.string().trim().refine((v) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 60, "1~60일로 입력해 주세요."),

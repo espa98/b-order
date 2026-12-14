@@ -505,6 +505,64 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"purchase_order_items": {
+                  Row: {
+                    "book_id": string,"id": string,"line_no": number,"list_price": number | null,"memo": string | null,"po_id": string,"qty": number,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "book_id": string,"id"?: string,"line_no": number,"list_price"?: number | null,"memo"?: string | null,"po_id": string,"qty": number,"store_id": string
+                  }
+                  Update: {
+                    "book_id"?: string,"id"?: string,"line_no"?: number,"list_price"?: number | null,"memo"?: string | null,"po_id"?: string,"qty"?: number,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "purchase_order_items_store_id_book_id_fkey"
+      columns: ["store_id","book_id"]
+isOneToOne: false
+      referencedRelation: "books"
+      referencedColumns: ["store_id","id"]
+    },{
+      foreignKeyName: "purchase_order_items_store_id_po_id_fkey"
+      columns: ["store_id","po_id"]
+isOneToOne: false
+      referencedRelation: "purchase_orders"
+      referencedColumns: ["store_id","id"]
+    }
+                  ]
+                },"purchase_orders": {
+                  Row: {
+                    "cancel_reason": string | null,"canceled_at": string | null,"created_at": string,"created_by": string,"expected_at": string | null,"id": string,"idempotency_key": string,"memo": string | null,"ordered_at": string | null,"po_no": string,"status": Database["public"]['Enums']["po_status"],"store_id": string,"supplier_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancel_reason"?: string | null,"canceled_at"?: string | null,"created_at"?: string,"created_by": string,"expected_at"?: string | null,"id"?: string,"idempotency_key": string,"memo"?: string | null,"ordered_at"?: string | null,"po_no": string,"status"?: Database["public"]['Enums']["po_status"],"store_id": string,"supplier_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "cancel_reason"?: string | null,"canceled_at"?: string | null,"created_at"?: string,"created_by"?: string,"expected_at"?: string | null,"id"?: string,"idempotency_key"?: string,"memo"?: string | null,"ordered_at"?: string | null,"po_no"?: string,"status"?: Database["public"]['Enums']["po_status"],"store_id"?: string,"supplier_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "purchase_orders_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchase_orders_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchase_orders_store_id_supplier_id_fkey"
+      columns: ["store_id","supplier_id"]
+isOneToOne: false
+      referencedRelation: "suppliers"
+      referencedColumns: ["store_id","id"]
+    }
+                  ]
                 },"ranking_cache": {
                   Row: {
                     "category": string,"expires_at": string,"fetched_at": string,"id": string,"kind": string,"payload": NonNullable<Json>,"period": string
@@ -783,14 +841,14 @@ isOneToOne: true
                   ]
                 },"stores": {
                   Row: {
-                    "address": string | null,"book_seq": number,"business_hours": string | null,"closed_at": string | null,"created_at": string,"genres": (string)[],"id": string,"logo_url": string | null,"name": string,"order_prefix": string,"order_seq": number,"order_seq_date": string | null,"phone": string | null,"pickup_hold_days": number,"pickup_message_template": string,"plan_id": string,"purged_at": string | null,"slug": string,"status": Database["public"]['Enums']["store_status"],"status_before_suspend": Database["public"]['Enums']["store_status"] | null,"support_access_until": string | null,"suspended_reason": string | null,"trial_ends_at": string | null
+                    "address": string | null,"book_seq": number,"business_hours": string | null,"closed_at": string | null,"created_at": string,"fax": string | null,"genres": (string)[],"id": string,"logo_url": string | null,"name": string,"order_prefix": string,"order_seq": number,"order_seq_date": string | null,"phone": string | null,"pickup_hold_days": number,"pickup_message_template": string,"plan_id": string,"po_seq": number,"po_seq_date": string | null,"purged_at": string | null,"slug": string,"status": Database["public"]['Enums']["store_status"],"status_before_suspend": Database["public"]['Enums']["store_status"] | null,"support_access_until": string | null,"suspended_reason": string | null,"trial_ends_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"book_seq"?: number,"business_hours"?: string | null,"closed_at"?: string | null,"created_at"?: string,"genres"?: (string)[],"id"?: string,"logo_url"?: string | null,"name": string,"order_prefix"?: string,"order_seq"?: number,"order_seq_date"?: string | null,"phone"?: string | null,"pickup_hold_days"?: number,"pickup_message_template"?: string,"plan_id": string,"purged_at"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["store_status"],"status_before_suspend"?: Database["public"]['Enums']["store_status"] | null,"support_access_until"?: string | null,"suspended_reason"?: string | null,"trial_ends_at"?: string | null
+                    "address"?: string | null,"book_seq"?: number,"business_hours"?: string | null,"closed_at"?: string | null,"created_at"?: string,"fax"?: string | null,"genres"?: (string)[],"id"?: string,"logo_url"?: string | null,"name": string,"order_prefix"?: string,"order_seq"?: number,"order_seq_date"?: string | null,"phone"?: string | null,"pickup_hold_days"?: number,"pickup_message_template"?: string,"plan_id": string,"po_seq"?: number,"po_seq_date"?: string | null,"purged_at"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["store_status"],"status_before_suspend"?: Database["public"]['Enums']["store_status"] | null,"support_access_until"?: string | null,"suspended_reason"?: string | null,"trial_ends_at"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"book_seq"?: number,"business_hours"?: string | null,"closed_at"?: string | null,"created_at"?: string,"genres"?: (string)[],"id"?: string,"logo_url"?: string | null,"name"?: string,"order_prefix"?: string,"order_seq"?: number,"order_seq_date"?: string | null,"phone"?: string | null,"pickup_hold_days"?: number,"pickup_message_template"?: string,"plan_id"?: string,"purged_at"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["store_status"],"status_before_suspend"?: Database["public"]['Enums']["store_status"] | null,"support_access_until"?: string | null,"suspended_reason"?: string | null,"trial_ends_at"?: string | null
+                    "address"?: string | null,"book_seq"?: number,"business_hours"?: string | null,"closed_at"?: string | null,"created_at"?: string,"fax"?: string | null,"genres"?: (string)[],"id"?: string,"logo_url"?: string | null,"name"?: string,"order_prefix"?: string,"order_seq"?: number,"order_seq_date"?: string | null,"phone"?: string | null,"pickup_hold_days"?: number,"pickup_message_template"?: string,"plan_id"?: string,"po_seq"?: number,"po_seq_date"?: string | null,"purged_at"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["store_status"],"status_before_suspend"?: Database["public"]['Enums']["store_status"] | null,"support_access_until"?: string | null,"suspended_reason"?: string | null,"trial_ends_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -899,14 +957,14 @@ isOneToOne: false
                   ]
                 },"suppliers": {
                   Row: {
-                    "contact": string | null,"created_at": string,"id": string,"is_active": boolean,"kind": string | null,"memo": string | null,"name": string,"phone": string | null,"store_id": string
+                    "address": string | null,"business_no": string | null,"contact": string | null,"created_at": string,"email": string | null,"fax": string | null,"id": string,"is_active": boolean,"kind": string | null,"memo": string | null,"name": string,"partner_code": string | null,"phone": string | null,"store_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "contact"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"kind"?: string | null,"memo"?: string | null,"name": string,"phone"?: string | null,"store_id": string
+                    "address"?: string | null,"business_no"?: string | null,"contact"?: string | null,"created_at"?: string,"email"?: string | null,"fax"?: string | null,"id"?: string,"is_active"?: boolean,"kind"?: string | null,"memo"?: string | null,"name": string,"partner_code"?: string | null,"phone"?: string | null,"store_id": string
                   }
                   Update: {
-                    "contact"?: string | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"kind"?: string | null,"memo"?: string | null,"name"?: string,"phone"?: string | null,"store_id"?: string
+                    "address"?: string | null,"business_no"?: string | null,"contact"?: string | null,"created_at"?: string,"email"?: string | null,"fax"?: string | null,"id"?: string,"is_active"?: boolean,"kind"?: string | null,"memo"?: string | null,"name"?: string,"partner_code"?: string | null,"phone"?: string | null,"store_id"?: string
                   }
                   Relationships: [
                     {
@@ -1129,6 +1187,9 @@ isOneToOne: false
 "cancel_ownership_transfer":
 { Args: { "p_transfer": string }; Returns: undefined
                            },
+"cancel_purchase_order":
+{ Args: { "p_po": string,"p_reason": string }; Returns: undefined
+                           },
 "cancel_receipt":
 { Args: { "p_reason": string,"p_receipt": string }; Returns: Json
                            },
@@ -1147,8 +1208,8 @@ isOneToOne: false
 "complete_order":
 { Args: { "p_allow_negative"?: boolean,"p_lots"?: Json,"p_order": string,"p_paid_amount"?: number,"p_payment_method": Database["public"]['Enums']["payment_method"] }; Returns: Json
                            },
-"import_books":
-{ Args: { "p_batch": string,"p_books": Json,"p_store": string }; Returns: Json
+"confirm_purchase_order":
+{ Args: { "p_po": string }; Returns: undefined
                            },
 "create_book":
 { Args: { "p_book": Json,"p_store": string }; Returns: {
@@ -1166,6 +1227,9 @@ isOneToOne: false
                            },
 "export_store_dataset":
 { Args: { "p_kind": string,"p_store": string }; Returns: Json[]
+                           },
+"import_books":
+{ Args: { "p_batch": string,"p_books": Json,"p_store": string }; Returns: Json
                            },
 "invite_member":
 { Args: { "p_email": string,"p_store": string }; Returns: Json
@@ -1208,6 +1272,9 @@ isOneToOne: false
 { Args: { "p_slug": string }; Returns: {
               "is_open": boolean,"logo_url": string,"name": string,"phone": string
             }[]
+                           },
+"purchase_order_issuer":
+{ Args: { "p_store": string }; Returns: Json
                            },
 "purge_closed_store":
 { Args: { "p_store": string }; Returns: undefined
@@ -1262,6 +1329,9 @@ isOneToOne: false
                            },
 "save_customer":
 { Args: { "p_customer"?: string,"p_data": Json,"p_store": string }; Returns: string
+                           },
+"save_purchase_order":
+{ Args: { "p_expected_at"?: string,"p_idem_key": string,"p_items": Json,"p_memo"?: string,"p_po"?: string,"p_store": string,"p_supplier": string }; Returns: string
                            },
 "save_supplier":
 { Args: { "p_data": Json,"p_store": string,"p_supplier"?: string }; Returns: string
@@ -1330,7 +1400,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "adjust_reason": "stock_count"|"damage_loss"|"supplier_return"|"receipt_error"|"other","ai_kind": "search"|"content","content_channel": "instagram"|"facebook_blog"|"pop","invoice_status": "pending"|"paid"|"failed"|"refunded","member_role": "owner"|"staff","member_status": "active"|"removed","movement_type": "receive"|"adjust"|"reserve"|"release"|"sale"|"sale_return","order_channel": "phone"|"dm"|"visit"|"other","order_status": "received"|"confirmed"|"awaiting_stock"|"ready"|"completed"|"canceled"|"returned","payment_method": "cash"|"card"|"transfer"|"other","store_status": "trial"|"active"|"past_due"|"read_only"|"suspended"|"closed","subscription_status": "trialing"|"active"|"past_due"|"canceled","transfer_status": "pending"|"accepted"|"declined"|"canceled"|"expired"
+            "adjust_reason": "stock_count"|"damage_loss"|"supplier_return"|"receipt_error"|"other","ai_kind": "search"|"content","content_channel": "instagram"|"facebook_blog"|"pop","invoice_status": "pending"|"paid"|"failed"|"refunded","member_role": "owner"|"staff","member_status": "active"|"removed","movement_type": "receive"|"adjust"|"reserve"|"release"|"sale"|"sale_return","order_channel": "phone"|"dm"|"visit"|"other","order_status": "received"|"confirmed"|"awaiting_stock"|"ready"|"completed"|"canceled"|"returned","payment_method": "cash"|"card"|"transfer"|"other","po_status": "draft"|"ordered"|"partial"|"completed"|"canceled","store_status": "trial"|"active"|"past_due"|"read_only"|"suspended"|"closed","subscription_status": "trialing"|"active"|"past_due"|"canceled","transfer_status": "pending"|"accepted"|"declined"|"canceled"|"expired"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1450,7 +1520,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "adjust_reason": ["stock_count", "damage_loss", "supplier_return", "receipt_error", "other"],"ai_kind": ["search", "content"],"content_channel": ["instagram", "facebook_blog", "pop"],"invoice_status": ["pending", "paid", "failed", "refunded"],"member_role": ["owner", "staff"],"member_status": ["active", "removed"],"movement_type": ["receive", "adjust", "reserve", "release", "sale", "sale_return"],"order_channel": ["phone", "dm", "visit", "other"],"order_status": ["received", "confirmed", "awaiting_stock", "ready", "completed", "canceled", "returned"],"payment_method": ["cash", "card", "transfer", "other"],"store_status": ["trial", "active", "past_due", "read_only", "suspended", "closed"],"subscription_status": ["trialing", "active", "past_due", "canceled"],"transfer_status": ["pending", "accepted", "declined", "canceled", "expired"]
+            "adjust_reason": ["stock_count", "damage_loss", "supplier_return", "receipt_error", "other"],"ai_kind": ["search", "content"],"content_channel": ["instagram", "facebook_blog", "pop"],"invoice_status": ["pending", "paid", "failed", "refunded"],"member_role": ["owner", "staff"],"member_status": ["active", "removed"],"movement_type": ["receive", "adjust", "reserve", "release", "sale", "sale_return"],"order_channel": ["phone", "dm", "visit", "other"],"order_status": ["received", "confirmed", "awaiting_stock", "ready", "completed", "canceled", "returned"],"payment_method": ["cash", "card", "transfer", "other"],"po_status": ["draft", "ordered", "partial", "completed", "canceled"],"store_status": ["trial", "active", "past_due", "read_only", "suspended", "closed"],"subscription_status": ["trialing", "active", "past_due", "canceled"],"transfer_status": ["pending", "accepted", "declined", "canceled", "expired"]
           }
         }
 } as const

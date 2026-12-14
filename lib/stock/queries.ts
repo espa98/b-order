@@ -110,7 +110,7 @@ export async function lotsByBook(storeId: string, bookIds: string[]) {
 
 export async function listSuppliers(storeId: string, { activeOnly = true } = {}) {
   const supabase = await createClient();
-  let request = supabase.from("suppliers").select("id, name, kind, contact, phone, memo, is_active").eq("store_id", storeId);
+  let request = supabase.from("suppliers").select("id, name, kind, contact, phone, fax, memo, is_active").eq("store_id", storeId);
   if (activeOnly) request = request.eq("is_active", true);
   return unwrap(await request.order("name"));
 }

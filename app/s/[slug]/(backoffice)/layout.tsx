@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { BottomTabs, Sidebar, UserMenu } from "@/components/backoffice/nav";
+import { BottomTabs, Sidebar, StoreMark, UserMenu } from "@/components/backoffice/nav";
 import { navItems } from "@/components/backoffice/nav-items";
 import { QuickSearch } from "@/components/backoffice/quick-search";
 import { NoticeBanner } from "@/components/notice-banner";
@@ -8,6 +8,7 @@ import { UsageBanner } from "@/components/usage-banner";
 import { Button } from "@/components/ui/button";
 import { pastDueText } from "@/lib/billing/state";
 import { requireStoreContext } from "@/lib/store/context";
+import { logoPublicUrl } from "@/lib/store/logo";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function BackofficeLayout({
@@ -19,16 +20,25 @@ export default async function BackofficeLayout({
 }) {
   const { store, role, status, writable, userName } = await requireStoreContext((await params).slug);
   const base = `/s/${store.slug}`;
-  const { data: billingState } = await (await createClient()).rpc("store_billing_state", { p_store: store.id });
+  const supabase = await createClient();
+  const [{ data: billingState }, { data: storeRow }] = await Promise.all([
+    supabase.rpc("store_billing_state", { p_store: store.id }),
+    // 로고를 못 읽어도 화면은 그대로 쓴다(기본 아이콘)
+    supabase.from("stores").select("logo_url").eq("id", store.id).maybeSingle(),
+  ]);
+  const logoUrl = logoPublicUrl(storeRow?.logo_url ?? null);
   const billing = billingState as { grace_until: string | null; canceled_at: string | null } | null;
   const items = navItems(store.slug, role);
 
   return (
     <div className="flex min-h-dvh">
-      <Sidebar storeName={store.name} items={items} />
+      <Sidebar storeName={store.name} logoUrl={logoUrl} items={items} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex flex-wrap items-center gap-2 border-b bg-card px-4 py-2 md:px-7 md:py-2.5">
-          <p className="w-full truncate text-sm font-bold md:w-auto lg:hidden">{store.name}</p>
+          <p className="flex w-full min-w-0 items-center gap-1.5 text-sm font-bold md:w-auto lg:hidden">
+            <StoreMark logoUrl={logoUrl} className="size-6" />
+            <span className="truncate">{store.name}</span>
+          </p>
           <QuickSearch slug={store.slug} className="relative order-last w-full md:order-none md:w-auto md:flex-1" />
           <div className="ml-auto flex items-center gap-2">
             {writable && (

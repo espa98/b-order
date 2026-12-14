@@ -9,6 +9,7 @@ import { FormField, FormMessage } from "@/components/form-field";
 import { useToast } from "@/components/toast";
 import { ERROR_VISIBLE_MS } from "@/lib/ui-timing";
 import { Button } from "@/components/ui/button";
+import { businessInfoSchema } from "@/lib/billing/business";
 
 function useBillingAction() {
   const toast = useToast();
@@ -74,15 +75,23 @@ export function PaymentMethodButtons({ slug, provider, owes, businessReady }: { 
   );
 }
 
-/** 사업자 정보 입력(Q-05). saved가 있으면 저장된 값으로 채운다. */
+/** E-01 사업자 정보(Q-05, 발주서에도 인쇄). saved가 있으면 저장된 값으로 채운다. */
 export function BusinessInfoForm({ slug, saved }: { slug: string; saved: { businessNo: string; businessName: string; representativeName: string } | null }) {
   const { pending, run, feedback } = useBillingAction();
   const [form, setForm] = useState({ businessNo: saved?.businessNo ?? "", businessName: saved?.businessName ?? "", representativeName: saved?.representativeName ?? "" });
+  const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    const parsed = businessInfoSchema.safeParse(form);
+    // 틀린 칸 바로 아래에 알린다
+    setErrors(parsed.success ? {} : Object.fromEntries(parsed.error.issues.map((i) => [i.path[0], i.message])));
+    if (parsed.success) run(() => saveBusinessInfo(slug, form));
+  }
   return (
-    <form method="post" noValidate className="flex max-w-md flex-col gap-3" onSubmit={(e) => { e.preventDefault(); run(() => saveBusinessInfo(slug, form)); }}>
-      <FormField label="사업자등록번호" name="business-no" inputMode="numeric" autoComplete="off" placeholder="123-45-67891" value={form.businessNo} onChange={(e) => setForm({ ...form, businessNo: e.target.value })} />
-      <FormField label="상호" name="business-name" autoComplete="organization" maxLength={100} value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} />
-      <FormField label="대표자 이름" name="representative-name" autoComplete="off" maxLength={50} value={form.representativeName} onChange={(e) => setForm({ ...form, representativeName: e.target.value })} />
+    <form method="post" noValidate className="flex max-w-md flex-col gap-3" onSubmit={submit}>
+      <FormField label="사업자등록번호" name="business-no" error={errors.businessNo} inputMode="numeric" autoComplete="off" placeholder="123-45-67891" value={form.businessNo} onChange={(e) => setForm({ ...form, businessNo: e.target.value })} />
+      <FormField label="상호" name="business-name" error={errors.businessName} autoComplete="organization" maxLength={100} value={form.businessName} onChange={(e) => setForm({ ...form, businessName: e.target.value })} />
+      <FormField label="대표자 이름" name="representative-name" error={errors.representativeName} autoComplete="off" maxLength={50} value={form.representativeName} onChange={(e) => setForm({ ...form, representativeName: e.target.value })} />
       {feedback}
       <Button type="submit" className="min-h-11 self-start" disabled={pending}>{saved ? "사업자 정보 수정" : "사업자 정보 저장"}</Button>
     </form>

@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  BookOpen, ChartColumn, ChevronDown, Ellipsis, House, LayoutDashboard, PackagePlus, PenLine,
-  ReceiptText, Settings, Truck, Undo2, Users,
+  BookOpen, ChartColumn, ChevronDown, ClipboardList, Ellipsis, House, LayoutDashboard, PackagePlus, PenLine,
+  ReceiptText, Settings, Store, Truck, Undo2, Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import type { NavIcon, NavItem } from "./nav-items";
 
 const icons: Record<NavIcon, typeof House> = {
-  home: House, dashboard: LayoutDashboard, orders: ReceiptText, books: BookOpen, receipts: PackagePlus,
+  home: House, dashboard: LayoutDashboard, orders: ReceiptText, books: BookOpen, purchases: ClipboardList, receipts: PackagePlus,
   suppliers: Truck, returns: Undo2, customers: Users, contents: PenLine, sales: ChartColumn, settings: Settings,
 };
 
@@ -24,12 +24,23 @@ function useIsActive() {
   };
 }
 
+/** 서점 이름 옆 표시: 설정한 로고, 없으면 서점 아이콘 */
+export function StoreMark({ logoUrl, className }: { logoUrl: string | null; className: string }) {
+  return logoUrl
+    // eslint-disable-next-line @next/next/no-img-element -- 서점이 올린 외부 주소
+    ? <img src={logoUrl} alt="" className={cn("shrink-0 rounded object-cover", className)} />
+    : <Store aria-hidden className={cn("shrink-0", className)} />;
+}
+
 /** 태블릿(768px~)은 아이콘만, 넓은 화면(1024px~)은 이름까지. 넓은 화면의 하위 메뉴는 아이콘을 둔 채 들여 쓴다 */
-export function Sidebar({ storeName, items }: { storeName: string; items: NavItem[] }) {
+export function Sidebar({ storeName, logoUrl, items }: { storeName: string; logoUrl: string | null; items: NavItem[] }) {
   const isActive = useIsActive();
   return (
     <aside className="sticky top-0 hidden h-dvh w-16 shrink-0 flex-col overflow-y-auto border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex lg:w-58">
-      <p className="hidden truncate px-5 pt-6 pb-4 font-heading text-lg font-bold lg:block">{storeName}</p>
+      <p className="flex items-center justify-center gap-2 px-3 pt-6 pb-4 font-heading text-lg font-bold lg:justify-start lg:px-5">
+        <StoreMark logoUrl={logoUrl} className="size-8" />
+        <span className="hidden min-w-0 truncate lg:block">{storeName}</span>
+      </p>
       <nav aria-label="백오피스 메뉴" className="flex flex-col gap-1 px-3 py-2">
         {items.map((item) => {
           const Icon = icons[item.icon];

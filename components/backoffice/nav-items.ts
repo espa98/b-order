@@ -1,7 +1,7 @@
 import type { Database } from "@/lib/supabase/database.types";
 
 export type NavIcon =
-  | "home" | "dashboard" | "orders" | "books" | "receipts" | "suppliers" | "returns"
+  | "home" | "dashboard" | "orders" | "books" | "purchases" | "receipts" | "suppliers" | "returns"
   | "customers" | "contents" | "sales" | "settings";
 /** sub: 화면구조 3.2의 "도서" 아래 하위 메뉴 */
 export type NavItem = { label: string; href: string; icon: NavIcon; sub?: boolean };
@@ -15,6 +15,7 @@ export function navItems(slug: string, role: Database["public"]["Enums"]["member
     { label: "대시보드", href: `${base}/dashboard`, icon: "dashboard" },
     { label: "주문", href: `${base}/orders`, icon: "orders" },
     { label: "도서", href: `${base}/books`, icon: "books" },
+    { label: "발주", href: `${base}/purchase-orders`, icon: "purchases", sub: true },
     { label: "입고", href: `${base}/receipts`, icon: "receipts", sub: true },
     { label: "매입처", href: `${base}/suppliers`, icon: "suppliers", sub: true },
     ...(owner ? [{ label: "매입처 반품 (대표)", href: `${base}/supplier-returns`, icon: "returns", sub: true } as const] : []),

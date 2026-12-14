@@ -48,7 +48,7 @@ create or replace function tests.fill_store(p_store uuid) returns void
 language plpgsql as $$
 declare
   v_owner uuid; v_staff uuid; v_book uuid; v_supplier uuid; v_customer uuid;
-  v_receipt uuid; v_order uuid; v_sale uuid; v_move uuid; v_return_slip uuid;
+  v_receipt uuid; v_order uuid; v_sale uuid; v_move uuid; v_return_slip uuid; v_po uuid;
 begin
   select user_id into strict v_owner from public.memberships where store_id = p_store and role = 'owner' and status = 'active';
   select user_id into strict v_staff from public.memberships where store_id = p_store and role = 'staff' and status = 'active' limit 1;
@@ -94,6 +94,11 @@ begin
   values (p_store, v_supplier, v_owner) returning id into v_return_slip;
   insert into public.supplier_return_items (store_id, supplier_return_id, book_id, adjust_movement_id, qty)
   values (p_store, v_return_slip, v_book, v_move, 1);
+
+  insert into public.purchase_orders (store_id, po_no, supplier_id, created_by, idempotency_key)
+  values (p_store, 'OB-PO-261203-001', v_supplier, v_owner, gen_random_uuid()) returning id into v_po;
+  insert into public.purchase_order_items (store_id, po_id, book_id, line_no, qty)
+  values (p_store, v_po, v_book, 1, 1);
 
   insert into public.restock_watches (store_id, book_id, customer_id) values (p_store, v_book, v_customer);
   insert into public.contents (store_id, book_id, channel, body, author_id)

@@ -46,6 +46,12 @@ export const supplierSchema = z.object({
   contact: text(50),
   phone: text(20),
   memo: text(500),
+  // 거래처 식별 정보 (FR-B16). 사업자번호 체크 숫자는 DB 함수가 검사한다
+  fax: text(20),
+  email: z.union([z.literal(""), z.string().trim().pipe(z.email("이메일 형식을 확인해 주세요."))]),
+  business_no: z.string().trim().regex(/^(\d{3}-?\d{2}-?\d{5})?$/, "사업자등록번호 10자리를 넣어 주세요."),
+  partner_code: text(30),
+  address: text(200),
 });
 export type SupplierValues = z.input<typeof supplierSchema>;
 
