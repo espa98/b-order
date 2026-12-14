@@ -41,6 +41,7 @@ test("매입율이 다른 입고 → 매입율별 재고 → 판매할 매입율
   // K-05: 같은 도서를 65%·70%로 나눠 입고
   await page.goto(`/s/store-a/receipts/new?book=${code}`);
   await page.getByLabel("매입처", { exact: true }).selectOption({ label: "한빛총판" });
+  await page.getByLabel("명세서 번호").fill(`INV-${n}`);
   const items = page.getByRole("list", { name: "입고 품목" });
   await expect(items).toContainText("10,000원"); // 정가
   await items.getByLabel("매입율(%)").fill("65");
