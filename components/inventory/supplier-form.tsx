@@ -13,14 +13,18 @@ import { SUPPLIER_KINDS } from "@/lib/stock/messages";
 import { supplierSchema, type SupplierValues } from "@/lib/stock/schemas";
 import { Field, selectClass } from "./ui";
 
-const EMPTY: SupplierValues = { name: "", kind: "", contact: "", phone: "", memo: "" };
+const EMPTY: SupplierValues = {
+  name: "", kind: "", contact: "", phone: "", memo: "", fax: "", email: "", business_no: "", partner_code: "", address: "",
+};
+
+export type SavedSupplier = { id: string; name: string; contact: string; phone: string; fax: string };
 
 export function SupplierButton({ slug, label, supplierId, values = EMPTY, onSaved }: {
   slug: string;
   label: string;
   supplierId?: string;
   values?: SupplierValues;
-  onSaved?: (supplier: { id: string; name: string }) => void;
+  onSaved?: (supplier: SavedSupplier) => void;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -44,7 +48,7 @@ function SupplierForm({ slug, supplierId, values, onSaved }: {
   slug: string;
   supplierId?: string;
   values: SupplierValues;
-  onSaved: (supplier: { id: string; name: string }) => void;
+  onSaved: (supplier: SavedSupplier) => void;
 }) {
   const toast = useToast();
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(supplierSchema), defaultValues: values });
@@ -57,7 +61,7 @@ function SupplierForm({ slug, supplierId, values, onSaved }: {
       const result = await saveSupplier(slug, parsed, supplierId);
       if (!result.ok) return toast("error", result.error);
       toast("success", "매입처를 저장했어요.");
-      onSaved({ id: result.id, name: parsed.name });
+      onSaved({ id: result.id, name: parsed.name, contact: parsed.contact, phone: parsed.phone, fax: parsed.fax });
     }),
   );
 
@@ -73,6 +77,11 @@ function SupplierForm({ slug, supplierId, values, onSaved }: {
       </Field>
       {field("contact", "담당자")}
       {field("phone", "연락처", { type: "tel" })}
+      {field("fax", "팩스", { type: "tel" })}
+      {field("email", "이메일", { type: "email" })}
+      {field("business_no", "사업자등록번호", { inputMode: "numeric", placeholder: "000-00-00000" })}
+      {field("partner_code", "거래처 코드")}
+      {field("address", "주소")}
       {field("memo", "메모")}
       <Button type="submit" className="min-h-11" disabled={pending}>저장</Button>
     </form>

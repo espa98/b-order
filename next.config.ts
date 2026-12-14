@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
   env: { SENTRY_DSN: process.env.SENTRY_DSN ?? "" },
   // 로고 업로드(2MB 이하)가 서버 액션 기본 한도 1MB를 넘는다.
   experimental: { serverActions: { bodySizeLimit: "3mb" } },
+  // 발주서 PDF: pdfkit은 묶지 않고, 한글 글꼴 파일을 그 라우트의 배포 묶음에 넣는다.
+  serverExternalPackages: ["pdfkit"],
+  outputFileTracingIncludes: {
+    "/s/*/purchase-orders/*/pdf": ["./node_modules/pretendard/dist/public/static/alternative/Pretendard-{Regular,Bold}.ttf"],
+  },
 };
 
 export default withSentryConfig(nextConfig, {

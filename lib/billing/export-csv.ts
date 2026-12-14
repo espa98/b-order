@@ -1,5 +1,5 @@
 // 전체 데이터 내보내기(E-05): CSV 문자열 만들기. 열 순서와 머리글은 여기서 정한다.
-export type ExportKind = "books" | "orders" | "customers" | "sales" | "receipts" | "supplier_returns";
+export type ExportKind = "books" | "orders" | "customers" | "sales" | "receipts" | "supplier_returns" | "purchase_orders";
 
 type Column = [key: string, header: string];
 
@@ -34,6 +34,11 @@ export const EXPORT_FILES: Record<ExportKind, { file: string; columns: Column[] 
   supplier_returns: { file: "매입처반품.csv", columns: [
     ["returned_at", "반품일"], ["supplier", "매입처"], ["memo", "메모"],
     ["book_code", "도서코드"], ["title", "제목"], ["qty", "수량"], ["unit_cost", "매입가"],
+  ] },
+  purchase_orders: { file: "발주.csv", columns: [
+    ["po_no", "발주번호"], ["status", "상태"], ["supplier", "매입처"], ["ordered_at", "발주일"], ["expected_at", "입고희망일"],
+    ["memo", "요청메모"], ["canceled_at", "취소일시"], ["cancel_reason", "취소사유"], ["book_code", "도서코드"],
+    ["isbn13", "ISBN"], ["title", "제목"], ["list_price", "정가"], ["qty", "발주수량"], ["item_memo", "항목메모"],
   ] },
 };
 

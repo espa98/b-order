@@ -31,7 +31,7 @@ export async function saveStoreSettings(slug: string, values: unknown): Promise<
   const { error } = await supabase.rpc("update_store_settings", {
     p_store: store.id,
     p_patch: {
-      name: v.name, address: v.address, phone: v.phone, business_hours: v.businessHours, order_prefix: v.orderPrefix,
+      name: v.name, address: v.address, phone: v.phone, fax: v.fax, business_hours: v.businessHours, order_prefix: v.orderPrefix,
       pickup_hold_days: Number(v.holdDays), pickup_message_template: v.template, genres: splitGenres(v.genres),
     },
   });

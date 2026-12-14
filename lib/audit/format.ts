@@ -11,6 +11,7 @@ export const AUDIT_KINDS = {
   merge: { label: "고객 병합", actions: ["customer.merge"] },
   settings: { label: "설정 변경", actions: ["store.update"] },
   supplier_return: { label: "매입처 반품", actions: ["supplier_return.create"] },
+  purchase: { label: "발주", actions: ["purchase_order.confirm", "purchase_order.cancel"] },
 } as const;
 export type AuditKind = keyof typeof AUDIT_KINDS;
 
@@ -21,10 +22,11 @@ const ACTION_LABELS: Record<string, string> = {
   "ownership.request": "대표 양도 요청", "ownership.cancel": "대표 양도 취소",
   "ownership.accept": "대표 양도 수락", "ownership.decline": "대표 양도 거절",
   "customer.merge": "고객 병합", "store.update": "설정 변경", "supplier_return.create": "매입처 반품",
+  "purchase_order.confirm": "발주 확정", "purchase_order.cancel": "발주 취소",
 };
 
 const SETTING_LABELS: Record<string, string> = {
-  name: "서점 이름", logo_url: "로고", address: "주소", phone: "연락처", business_hours: "영업시간",
+  name: "서점 이름", logo_url: "로고", address: "주소", phone: "연락처", fax: "팩스", business_hours: "영업시간",
   order_prefix: "주문번호 접두어", pickup_hold_days: "보관 일수", pickup_message_template: "수령 안내 문구", genres: "선호 장르",
 };
 
@@ -96,6 +98,11 @@ export function describeAudit(row: AuditRow, names: AuditNames) {
           ? `로고 ${v.new ? "변경" : "삭제"}`
           : `${SETTING_LABELS[key] ?? key}: ${shown(v.old)} → ${shown(v.new)}`)
         .join(" / ");
+      break;
+    case "purchase_order.confirm":
+    case "purchase_order.cancel":
+      target = String(detail.po_no ?? "-");
+      change = String(detail.reason ?? "");
       break;
     case "supplier_return.create":
       target = names.suppliers.get(String(detail.supplier_id)) ?? "-";

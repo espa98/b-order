@@ -3,6 +3,8 @@
 Dec 3, 2026 · @Gangdon Cho · v1.1
 
 > **v1.1 (2026-12-05, 9단계 구현 반영):** `invitations.expired_at` 추가, 8장에 `cancel_ownership_transfer`·`store_member_names`·판매 통계 함수 추가와 설정·직원 함수의 검사 보강, 로고 저장소 정책(6.3), 예약 작업 구현 범위(9장). `B-ORDER_SaaS_DB_스키마.sql`은 초기 초안 그대로이며 이후 변경은 `supabase/migrations/`가 기준이다.
+>
+> **v1.2 초안 (2026-12-14):** 발주 테이블·함수(4.2.1, 8.2)와 매입처·서점·입고·반품의 열 추가. 1단계(매입처·서점 열, purchase_orders·purchase_order_items, 작성·확정·취소·발신 정보 함수)는 `20261214090000_purchase_orders.sql`로 구현했고, 나머지는 설계 초안이다.
 
 > 기준: `B-ORDER_SaaS_기획서.md` v1.8(5장 데이터 설계), `B-ORDER_SaaS_PRD.md` v1.3, `B-ORDER_SaaS_기능별_요구사항_정의서.md` v1.0, `B-ORDER_SaaS_화면구조_설계서.md` v1.0, `B-ORDER_SaaS_사용자흐름_설계서.md` v1.0.
 > 대상 DB: **Supabase PostgreSQL 16 (서울 리전)**. 함께 저장한 `B-ORDER_SaaS_DB_스키마.sql`이 이 문서의 테이블·제약·인덱스·RLS를 그대로 옮긴 초기 마이그레이션 초안이다(로컬 PostgreSQL 16에서 실행 검증).
@@ -53,6 +55,9 @@ Dec 3, 2026 · @Gangdon Cho · v1.1
 | `subscription_status` | trialing, active, past_due, canceled | subscriptions.status |
 | `invoice_status` | pending, paid, failed, refunded | invoices.status |
 | `transfer_status` | pending, accepted, declined, canceled, expired | ownership_transfers.status |
+| `po_status` (R4 초안) | draft(작성 중), ordered(발주), partial(일부 입고), completed(입고 완료), canceled(취소) | purchase_orders.status |
+| `supplier_return_status` (R4 초안) | requested, accepted, partially_rejected, rejected | supplier_returns.status |
+| `adjust_reason` 추가 (R4 초안) | return_rejected(반품 반려 복원) | stock_movements.adjust_reason |
 
 > `store_status`에 `read_only`를 추가했다(기획 5.2는 past_due까지만). 결제 실패 유예가 끝난 상태(UF-18)를 구분하기 위해서다. 상태별 허용: trial·active 모두 허용, past_due 모두 허용+배너, read_only 읽기와 `complete_order`(수령가능 주문)만, suspended·closed 멤버 접근 불가·랜딩 준비 중.
 
@@ -277,6 +282,31 @@ id PK, store_id NN, name NN, kind text(총판·출판사·기타), contact, phon
 #### restock_watches — 입고 안내 대상
 id, store_id, book_id, customer_id, notified_at, created_at. UQ(store_id, book_id, customer_id) where notified_at is null.
 
+#### 4.2.1 발주 (R4 초안)
+
+| 테이블 | 열 | 제약 |
+| --- | --- | --- |
+| purchase_orders | id, store_id, po_no, supplier_id, status po_status = 'draft', ordered_at date, expected_at date, memo(500자), canceled_at, cancel_reason, created_by, created_at, updated_at, idempotency_key uuid | UQ(store_id, id), UQ(store_id, po_no), UQ(store_id, idempotency_key), FK (store_id, supplier_id) |
+| purchase_order_items | id, store_id, po_id, book_id, line_no, qty 1~100000, list_price(저장·확정 때의 정가), memo(200자). 결품 열(shortage_qty, shortage_reason)은 2단계 | UQ(store_id, id), UQ(po_id, book_id), FK (store_id, po_id), (store_id, book_id) |
+| purchase_order_item_sources | store_id, po_item_id, order_item_id | PK(po_item_id, order_item_id), FK 모두 (store_id, …) 복합. 한 발주 줄이 여러 주문 품목을 채울 수 있다 |
+
+- **입고 수량은 저장하지 않는다.** 취소되지 않은 전표의 `receipt_items.po_item_id` 합계로 계산해, 전표 취소와 어긋날 수 없게 한다. 상태만 저장하고 `private.refresh_po_status`가 다시 정한다.
+- 발주는 재고를 바꾸지 않으므로 `stock_movements`를 남기지 않는다. 처리 이력은 `audit_logs`(K-16의 이력).
+- 발주번호 일련은 `stores.po_seq_date`, `stores.po_seq`.
+
+**기존 테이블 열 추가 (R4 초안)**
+
+| 테이블 | 열 | 설명 |
+| --- | --- | --- |
+| suppliers | fax, email citext, business_no(체크 숫자 검사, null 허용), partner_code, address | 거래처 식별. contact = 담당자, phone = 전화 |
+| stores | fax, po_seq_date, po_seq | |
+| receipt_items | po_item_id FK(null 허용), statement_qty ≥ 0 | qty 검사를 `qty > 0 or (qty = 0 and statement_qty > 0)`로 완화. qty 0 줄은 재고 이력 없음 |
+| receipts | diff_resolved_at, diff_resolved_by, diff_note | "확인 필요" = statement_qty ≠ qty인 줄이 있고 diff_resolved_at is null |
+| supplier_returns | status supplier_return_status, settled_at, settled_by, settle_note | 이미 있는 행은 accepted로 채운다 |
+| supplier_return_items | rejected_qty ≥ 0 (≤ qty) | 인정 수량 = qty − rejected_qty |
+
+`order_items`의 supplier_id·purchase_ordered_at·expected_at·purchase_memo는 남겨 두고 더 쓰지 않는다(`set_order_item_purchase`는 새 마이그레이션에서 없앤다).
+
 ### 4.3 고객·주문·판매
 
 #### customers — 고객 기록
@@ -389,6 +419,12 @@ erDiagram
     SUPPLIER_RETURNS ||--|{ SUPPLIER_RETURN_ITEMS : ""
     STOCK_MOVEMENTS ||--o| SUPPLIER_RETURN_ITEMS : "조정 1건 = 반품 1건"
     BOOKS ||--o{ RESTOCK_WATCHES : ""
+    SUPPLIERS ||--o{ PURCHASE_ORDERS : "R4 초안"
+    PURCHASE_ORDERS ||--|{ PURCHASE_ORDER_ITEMS : ""
+    BOOKS ||--o{ PURCHASE_ORDER_ITEMS : ""
+    PURCHASE_ORDER_ITEMS ||--o{ RECEIPT_ITEMS : "입고"
+    PURCHASE_ORDER_ITEMS ||--o{ PURCHASE_ORDER_ITEM_SOURCES : ""
+    ORDER_ITEMS ||--o{ PURCHASE_ORDER_ITEM_SOURCES : ""
     CUSTOMERS ||--o{ RESTOCK_WATCHES : ""
 
     BOOKS {
@@ -498,6 +534,7 @@ erDiagram
 | stores | `can_read_store(id)` 또는 슈퍼유저 | 대표: 설정 열만 `update_store_settings` 함수. 슈퍼유저: 상태·요금제 함수 |
 | memberships, invitations, ownership_transfers | 같은 서점 멤버(직원은 자기 행·멤버 목록), 슈퍼유저 | 함수만 |
 | books, stock_lots, suppliers, receipts, receipt_items, stock_movements, supplier_returns(대표), supplier_return_items(대표), restock_watches | `can_read_store(store_id)` (반품 2종은 owner 또는 지원 읽기) | 함수만 (books의 메모·태그·판매가 등 비수량 열은 `update_book` 함수) |
+| purchase_orders, purchase_order_items, purchase_order_item_sources (R4 초안) | `can_read_store(store_id)` (지원 접근 열람 화면은 아직 없음) | 함수만 |
 | customers, orders, order_items, order_events, sales, returns | `can_read_store(store_id)` | 함수만 |
 | contents | `can_read_store(store_id)` | 멤버 insert/update 정책 허용(수량·상태 없음), 삭제는 작성자 또는 대표. 작성·수정·삭제 모두 `store_is_writable`일 때만(read_only 서점은 읽기만) |
 | audit_logs | 대표: 자기 서점, 슈퍼유저: 플랫폼 기록(슈퍼유저 조치, `store_id` 없는 기록, 정합성 알림)만, 서점 감사 기록은 지원 접근 허용 중에만 | 함수·트리거만 |
@@ -545,6 +582,9 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 | customers | (store_id, phone_normalized), gin (name gin_trgm_ops) | 고객 검색 |
 | sales | (store_id, sold_at) | 판매 통계 |
 | receipts | (store_id, supplier_id, received_at) | 매입처별 통계 |
+| purchase_orders (R4 초안) | (store_id, status, created_at desc), (store_id, supplier_id, ordered_at) | K-14 |
+| purchase_order_items (R4 초안) | (store_id, book_id) | 미입고 발주 수량 |
+| receipt_items (R4 초안) | (store_id, po_item_id) where po_item_id is not null | 입고 수량 계산 |
 | ai_usage | (store_id, created_at), (ip_hash, created_at), (session_key, created_at), (user_id, created_at) | 분·일·월 제한 |
 | audit_logs | (store_id, created_at desc) | E-03 |
 
@@ -620,6 +660,26 @@ CI(pgTAP)에서 0행이어야 통과. 같은 검사로 "anon에 select 권한이
 `private.order_transition_allowed(from, to)` 함수 하나로 두고 pgTAP으로 표 전체를 검사한다.
 
 ---
+
+### 8.2 발주 함수 (R4 초안)
+
+모두 `security definer`, 상태 변경 전에 발주 행을 잠그고 `audit_logs`를 남긴다.
+
+| 함수 | 권한 | 잠금·검사 | 기능 ID |
+| --- | --- | --- | --- |
+| `save_purchase_order(store, supplier, items[{book, qty, purchase_rate?, order_items?}], expected_at, memo, idem_key, po?)` | 멤버 | 쓰기 가능 서점, 작성 중만 수정, 품목 1~200, 같은 도서 1줄, 연결 주문 품목은 같은 서점·도서, 서점 행 잠금으로 번호 발급 | F-BOOK-11 |
+| `confirm_purchase_order(po)` / `cancel_purchase_order(po, reason)` | 멤버 | 확정은 draft만. 취소는 draft 또는 입고 없는 ordered, 사유 필수 | F-BOOK-11 |
+| `set_po_item_shortage(po_item, qty, reason)` | 멤버 | ordered·partial·completed, 입고 + 결품 ≤ 발주(초과 입고면 0) | F-BOOK-13 |
+| `purchase_needs(store)` | 호출자 권한(security invoker) | F-BOOK-10의 필요 수량 계산 | F-BOOK-10 |
+| `receive_stock` 변경 | 멤버 | items에 po_item·statement_qty 추가. po_item은 같은 서점·도서·매입처이고 ordered·partial·completed. 저장 후 발주 상태 갱신 | F-BOOK-05, 13 |
+| `cancel_receipt` 변경 | 대표 | 연결된 발주 상태 갱신 | F-BOOK-13 |
+| `resolve_receipt_diff(receipt, note)` | 멤버 | 메모 필수 | F-BOOK-05 |
+| `settle_supplier_return(return, items[{item, rejected_qty}], note)` | 대표 | requested만 1번. 도서 행 잠금(book_id 순), 반려분을 원래 조정의 로트에 되돌리고 adjust(return_rejected) 이력 | F-BOOK-07 |
+| `save_supplier` 변경 | 멤버 | 새 열 저장, 사업자번호 형식 검사 | F-BOOK-04 |
+
+- `purchase_order_issuer(store)`(1단계, 멤버): 발주서의 '보내는 곳'(이름·주소·전화·팩스·상호·사업자등록번호). 사업자 정보 표의 읽기 권한(대표)은 그대로 두고 이 함수만 멤버에게 준다.
+- `purge_closed_store`에 발주 3개 테이블을 더한다(삭제 순서: sources → receipt_items의 연결 → items → purchase_orders).
+- 새 테이블은 RLS·정책·pgTAP 격리 테스트를 같은 커밋에 넣는다.
 
 ## 9. 트리거·예약 작업
 

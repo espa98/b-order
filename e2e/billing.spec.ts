@@ -78,19 +78,22 @@ test("E-04: 결제 수단 → 웹훅 결제 실패(유예) → 읽기 전용 →
   await noOverflow(page);
 
   // 사업자 정보가 없으면 결제 수단을 등록할 수 없다(Q-05: 유료 전환 때 필수). 체크 숫자가 틀린 번호는 거절된다.
+  await expect(page.getByText("결제 수단을 등록하려면 사업자 정보를 먼저 저장해 주세요.")).toBeVisible();
+  await page.getByRole("link", { name: "매장 정보에서 입력" }).click();
   const business = page.getByRole("region", { name: "사업자 정보" });
   await expect(method.getByRole("button", { name: "테스트 카드 등록(결제 실패)" })).toBeDisabled();
-  await expect(page.getByText("결제 수단을 등록하려면 위의 사업자 정보를 먼저 저장해 주세요.")).toBeVisible();
   await business.getByLabel("사업자등록번호").fill("123-45-67890");
   await business.getByLabel("상호").fill(`결제상호 ${tag}`);
   await business.getByLabel("대표자 이름").fill("김대표");
   await business.getByRole("button", { name: "사업자 정보 저장" }).click();
-  await expect(business.getByRole("alert")).toContainText("사업자등록번호를 확인해 주세요.");
+  await expect(business.getByRole("alert")).toContainText("사업자등록번호가 올바르지 않아요.");
   await business.getByLabel("사업자등록번호").fill("123-45-67891");
   await business.getByRole("button", { name: "사업자 정보 저장" }).click();
   await expect(page.getByText("사업자 정보를 저장했어요.")).toBeVisible({ timeout: 30_000 });
   await expect(business.getByRole("button", { name: "사업자 정보 수정" })).toBeVisible({ timeout: 30_000 });
   await expect(business.getByLabel("사업자등록번호")).toHaveValue("123-45-67891");
+  await noOverflow(page);
+  await page.goto(billing);
   await noOverflow(page);
 
   // 결제가 실패하는 카드를 등록한다(아직 낼 돈이 없어 바로 결제하지 않는다)
@@ -219,7 +222,7 @@ test("E-05: 내보내기 ZIP(다른 서점 데이터 없음) → 해지 예약·
   expect(response.headers()["content-type"]).toContain("application/zip");
   expect(response.headers()["content-disposition"]).toContain(`b-order-${slug}`);
   const files = readZip(await response.body());
-  expect(Object.keys(files).sort()).toEqual(["고객.csv", "도서.csv", "매입처반품.csv", "입고.csv", "주문.csv", "판매.csv"].sort());
+  expect(Object.keys(files).sort()).toEqual(["고객.csv", "도서.csv", "매입처반품.csv", "발주.csv", "입고.csv", "주문.csv", "판매.csv"].sort());
   expect(files["도서.csv"]).toContain(`내보내기 책 ${tag}`);
   expect(files["도서.csv"].trim().split("\r\n")).toHaveLength(3); // 머리글 + 2권
   expect(files["고객.csv"]).toContain(`내보내기 손님 ${tag}`);
@@ -287,7 +290,7 @@ test("구독 행이 없는 서점(슈퍼유저가 만든 파일럿·시드)도 E
   await expect(page.getByRole("heading", { name: "요금제·사용량·결제", level: 1 })).toBeVisible();
   await expect(page.getByRole("region", { name: "현재 요금제" })).toContainText("프로");
   await expect(page.getByRole("region", { name: "결제 수단" })).toContainText("등록한 결제 수단이 없어요.");
-  await expect(page.getByRole("region", { name: "사업자 정보" }).getByRole("button", { name: "사업자 정보 저장" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "매장 정보에서 입력" })).toBeVisible();
   await expect(page.getByRole("region", { name: "청구서" })).toContainText("아직 청구서가 없어요.");
   await noOverflow(page);
   await page.goto("/s/store-a/settings/export");

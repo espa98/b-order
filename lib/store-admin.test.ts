@@ -42,7 +42,7 @@ describe("감사 이력 문구", () => {
 });
 
 describe("서점 설정 입력", () => {
-  const valid = { name: "서점", address: "", phone: "", businessHours: "", orderPrefix: "OB", holdDays: "14", template: "{고객명}", genres: "소설, 시" };
+  const valid = { name: "서점", address: "", phone: "", fax: "", businessHours: "", orderPrefix: "OB", holdDays: "14", template: "{고객명}", genres: "소설, 시" };
   it("정상", () => expect(storeSettingsSchema.safeParse(valid).success).toBe(true));
   it.each([["orderPrefix", "A"], ["orderPrefix", "ob"], ["holdDays", "0"], ["holdDays", "61"], ["name", " "]])("%s=%s 거절", (key, value) =>
     expect(storeSettingsSchema.safeParse({ ...valid, [key]: value }).success).toBe(false));

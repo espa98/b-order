@@ -70,6 +70,7 @@ export function StoreForm({ slug, values, today, disabled }: {
         <FormField label="서점 이름" error={errors.name?.message} {...register("name")} />
         <FormField label="주소" error={errors.address?.message} {...register("address")} />
         <FormField label="연락처" type="tel" error={errors.phone?.message} {...register("phone")} />
+        <FormField label="팩스 (발주서에 인쇄)" type="tel" error={errors.fax?.message} {...register("fax")} />
         <FormField label="영업시간" error={errors.businessHours?.message} {...register("businessHours")} />
         <FormField label="주문번호 접두어" autoCapitalize="characters" maxLength={4} error={errors.orderPrefix?.message} {...register("orderPrefix")} />
         <p className="text-sm text-muted-foreground">

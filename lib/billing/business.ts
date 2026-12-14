@@ -20,7 +20,7 @@ export const formatBusinessNo = (value: string) => {
 };
 
 export const businessInfoSchema = z.object({
-  businessNo: z.string().trim().refine(isValidBusinessNo, "사업자등록번호를 확인해 주세요. (숫자 10자리)"),
+  businessNo: z.string().trim().refine(isValidBusinessNo, "사업자등록번호가 올바르지 않아요. 번호를 다시 확인해 주세요."),
   businessName: z.string().trim().min(1, "상호를 입력해 주세요.").max(100, "상호는 100자까지예요."),
   representativeName: z.string().trim().min(1, "대표자 이름을 입력해 주세요.").max(50, "대표자 이름은 50자까지예요."),
 });
