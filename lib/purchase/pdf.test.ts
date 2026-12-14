@@ -8,7 +8,10 @@ const po = (count: number): PoDocument => ({
   memo: "빠른 출고 부탁드려요.",
   author: "직원",
   supplier: { name: "한빛총판", contact: "김담당", phone: null, fax: "02-000-0000", partnerCode: null },
-  store: { name: "서점", address: null, phone: null, fax: null, businessName: null, businessNo: "1234567891" },
+  store: {
+    name: "서점", address: null, phone: null, fax: null, businessName: "상호", businessNo: "1234567891",
+    representativeName: "대표", businessType: "소매업", businessItem: "서적",
+  },
   items: Array.from({ length: count }, (_, i) => ({
     isbn: "9790000000001", title: `도서 ${i + 1}`, listPrice: i ? 10000 : null, qty: 2, memo: null,
   })),

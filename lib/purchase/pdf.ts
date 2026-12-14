@@ -12,6 +12,7 @@ export type PoDocument = {
   store: {
     name: string; address: string | null; phone: string | null; fax: string | null;
     businessName: string | null; businessNo: string | null;
+    representativeName: string | null; businessType: string | null; businessItem: string | null;
   };
   items: { isbn: string | null; title: string; listPrice: number | null; qty: number; memo: string | null }[];
 };
@@ -73,6 +74,7 @@ export function buildPurchaseOrderPdf(po: PoDocument): Promise<Buffer> {
       ["서점", po.store.name],
       ["상호", po.store.businessName],
       ["사업자번호", po.store.businessNo && formatBusinessNo(po.store.businessNo)],
+      ["대표자", po.store.representativeName], ["업태", po.store.businessType], ["종목", po.store.businessItem],
       ["주소", po.store.address], ["전화", po.store.phone], ["팩스", po.store.fax], ["작성자", po.author],
     ]],
   ];
