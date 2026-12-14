@@ -42,9 +42,17 @@ describe("감사 이력 문구", () => {
 });
 
 describe("서점 설정 입력", () => {
-  const valid = { name: "서점", address: "", phone: "", fax: "", businessHours: "", orderPrefix: "OB", holdDays: "14", template: "{고객명}", genres: "소설, 시" };
+  const valid = { businessNo: "", businessName: "", representativeName: "", businessType: "", businessItem: "", name: "서점", address: "", phone: "", fax: "", businessHours: "", orderPrefix: "OB", holdDays: "14", template: "{고객명}", genres: "소설, 시" };
   it("정상", () => expect(storeSettingsSchema.safeParse(valid).success).toBe(true));
   it.each([["orderPrefix", "A"], ["orderPrefix", "ob"], ["holdDays", "0"], ["holdDays", "61"], ["name", " "]])("%s=%s 거절", (key, value) =>
     expect(storeSettingsSchema.safeParse({ ...valid, [key]: value }).success).toBe(false));
+  it("서점 이름을 비우면 상호를 쓴다", () => {
+    const parsed = storeSettingsSchema.parse({ ...valid, name: "", businessNo: "123-45-67891", businessName: " 오후책방 ", representativeName: "김대표" });
+    expect(parsed.name).toBe("오후책방");
+  });
+  it("사업자 정보는 하나라도 넣으면 번호·상호·대표자명이 모두 필요하다", () => {
+    const result = storeSettingsSchema.safeParse({ ...valid, businessType: "소매업", businessNo: "123-45-67890" });
+    expect(result.error?.issues.map((i) => i.path[0])).toEqual(["businessNo", "businessName", "representativeName"]);
+  });
   it("계정 수 한도 문구", () => expect(errorMessage({ message: "MEMBER_LIMIT", details: "3" })).toContain("계정 수 한도(3)"));
 });

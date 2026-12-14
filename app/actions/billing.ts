@@ -4,7 +4,6 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { businessInfoSchema } from "@/lib/billing/business";
 import { getProvider } from "@/lib/billing/provider";
 import { chargeStore, registerPaymentMethod } from "@/lib/billing/server";
 import { errorMessage, E_SAVE } from "@/lib/errors";
@@ -32,19 +31,6 @@ export async function changePlan(slug: string, plan: string): Promise<BillingRes
   if (!z.string().min(1).max(20).safeParse(plan).success) return fail(errorMessage({ message: "INVALID_INPUT" }));
   const { error } = await (await createClient()).rpc("change_plan", { p_store: ctx.store.id, p_plan: plan });
   return error ? fail(errorMessage(error)) : done("요금제를 바꿨어요.");
-}
-
-/** 사업자 정보 저장(Q-05): 유료 전환(결제 수단 등록) 전에 필요하다 */
-export async function saveBusinessInfo(slug: string, values: unknown): Promise<BillingResult> {
-  const ctx = await owner(slug);
-  if (!ctx) return fail(errorMessage({ message: "OWNER_ONLY" }));
-  const parsed = businessInfoSchema.safeParse(values);
-  if (!parsed.success) return fail(parsed.error.issues[0].message);
-  const { error } = await (await createClient()).rpc("save_business_info", {
-    p_store: ctx.store.id,
-    p_info: { business_no: parsed.data.businessNo, business_name: parsed.data.businessName, representative_name: parsed.data.representativeName },
-  });
-  return error ? fail(errorMessage(error)) : done("사업자 정보를 저장했어요.");
 }
 
 /** authKey는 결제사 화면에서 받은 인증 값이다(개발용 목 결제사는 ok-…/fail-…) */

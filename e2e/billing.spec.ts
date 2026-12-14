@@ -79,19 +79,18 @@ test("E-04: 결제 수단 → 웹훅 결제 실패(유예) → 읽기 전용 →
 
   // 사업자 정보가 없으면 결제 수단을 등록할 수 없다(Q-05: 유료 전환 때 필수). 체크 숫자가 틀린 번호는 거절된다.
   await expect(page.getByText("결제 수단을 등록하려면 사업자 정보를 먼저 저장해 주세요.")).toBeVisible();
-  await page.getByRole("link", { name: "매장 정보에서 입력" }).click();
-  const business = page.getByRole("region", { name: "사업자 정보" });
   await expect(method.getByRole("button", { name: "테스트 카드 등록(결제 실패)" })).toBeDisabled();
-  await business.getByLabel("사업자등록번호").fill("123-45-67890");
-  await business.getByLabel("상호").fill(`결제상호 ${tag}`);
-  await business.getByLabel("대표자 이름").fill("김대표");
-  await business.getByRole("button", { name: "사업자 정보 저장" }).click();
-  await expect(business.getByRole("alert")).toContainText("사업자등록번호가 올바르지 않아요.");
-  await business.getByLabel("사업자등록번호").fill("123-45-67891");
-  await business.getByRole("button", { name: "사업자 정보 저장" }).click();
-  await expect(page.getByText("사업자 정보를 저장했어요.")).toBeVisible({ timeout: 30_000 });
-  await expect(business.getByRole("button", { name: "사업자 정보 수정" })).toBeVisible({ timeout: 30_000 });
-  await expect(business.getByLabel("사업자등록번호")).toHaveValue("123-45-67891");
+  await page.getByRole("link", { name: "매장 정보에서 입력" }).click();
+  await page.getByLabel("사업자번호").fill("123-45-67890");
+  await page.getByLabel("상호", { exact: true }).fill(`결제상호 ${tag}`);
+  await page.getByLabel("대표자명").fill("김대표");
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(page.getByText("사업자등록번호가 올바르지 않아요.")).toBeVisible();
+  await page.getByLabel("사업자번호").fill("123-45-67891");
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(page.getByText("매장 정보를 저장했어요.")).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await expect(page.getByLabel("사업자번호")).toHaveValue("123-45-67891");
   await noOverflow(page);
   await page.goto(billing);
   await noOverflow(page);

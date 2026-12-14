@@ -123,16 +123,4 @@ describe("사업자 정보", () => {
     expect(formatBusinessNo("2208162517")).toBe("220-81-62517");
     expect(formatBusinessNo("abc")).toBe("abc");
   });
-
-  it("입력은 공백을 정리하고 항목마다 안내 문구를 준다", async () => {
-    const { businessInfoSchema } = await import("./business");
-    const ok = businessInfoSchema.parse({ businessNo: " 123-45-67891 ", businessName: " 오후책방 ", representativeName: " 김대표 " });
-    expect(ok).toEqual({ businessNo: "123-45-67891", businessName: "오후책방", representativeName: "김대표" });
-    const bad = businessInfoSchema.safeParse({ businessNo: "123", businessName: "", representativeName: "" });
-    expect(bad.success).toBe(false);
-    expect(bad.error?.issues.map((i) => i.message)).toEqual([
-      "사업자등록번호가 올바르지 않아요. 번호를 다시 확인해 주세요.", "상호를 입력해 주세요.", "대표자 이름을 입력해 주세요.",
-    ]);
-    expect(businessInfoSchema.safeParse({ businessNo: "1234567891", businessName: "가".repeat(101), representativeName: "x" }).success).toBe(false);
-  });
 });

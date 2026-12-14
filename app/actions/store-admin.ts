@@ -9,7 +9,7 @@ import { errorMessage, E_SAVE } from "@/lib/errors";
 import { sendMail } from "@/lib/mail";
 import { requireStoreContext } from "@/lib/store/context";
 import { LOGO_BUCKET, LOGO_MAX_BYTES, LOGO_TYPES } from "@/lib/store/logo";
-import { inviteSchema, splitGenres, storeSettingsSchema } from "@/lib/store/schemas";
+import { hasBusinessInfo, inviteSchema, splitGenres, storeSettingsSchema } from "@/lib/store/schemas";
 import { createClient } from "@/lib/supabase/server";
 
 export type AdminResult = { ok: true; message: string; warning?: string } | { ok: false; error: string; limit?: boolean };
@@ -23,17 +23,22 @@ const uuid = z.uuid();
 const E_PASSWORD = "비밀번호가 올바르지 않아요.";
 
 export async function saveStoreSettings(slug: string, values: unknown): Promise<AdminResult> {
-  const { store } = await requireStoreContext(slug);
+  const { store, writable } = await requireStoreContext(slug);
   const parsed = storeSettingsSchema.safeParse(values);
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   const v = parsed.data;
   const supabase = await createClient();
-  const { error } = await supabase.rpc("update_store_settings", {
+  const { error } = await supabase.rpc("save_store_profile", {
     p_store: store.id,
-    p_patch: {
+    // 읽기 전용 서점은 사업자 정보만 저장한다(결제를 다시 하려면 필요하다)
+    p_patch: writable ? {
       name: v.name, address: v.address, phone: v.phone, fax: v.fax, business_hours: v.businessHours, order_prefix: v.orderPrefix,
       pickup_hold_days: Number(v.holdDays), pickup_message_template: v.template, genres: splitGenres(v.genres),
-    },
+    } : undefined,
+    p_business: hasBusinessInfo(v) ? {
+      business_no: v.businessNo, business_name: v.businessName, representative_name: v.representativeName,
+      business_type: v.businessType, business_item: v.businessItem,
+    } : undefined,
   });
   if (error) return fail(errorMessage(error));
   return done("매장 정보를 저장했어요.");

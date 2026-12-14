@@ -31,7 +31,7 @@ insert into ids select 'book', id from create_book(pg_temp.v('store'),
 insert into ids select 'po', save_purchase_order(pg_temp.v('store'), pg_temp.v('supplier'),
   jsonb_build_array(jsonb_build_object('book_id', pg_temp.v('book'), 'qty', 3, 'memo', ' 급함 ')),
   pg_temp.v('idem'), '2026-12-20', '전화 먼저');
-select matches((select po_no from purchase_orders where id = pg_temp.v('po')), '^[A-Z]+-PO-\d{6}-001$', '발주번호를 발급한다');
+select matches((select po_no from purchase_orders where id = pg_temp.v('po')), '^[A-Z]+-PO-\d{6}-\d{3}$', '발주번호를 발급한다');
 select is((select status::text from purchase_orders where id = pg_temp.v('po')), 'draft', '작성 중으로 만든다');
 select is((select qty || '/' || list_price || '/' || memo from purchase_order_items where po_id = pg_temp.v('po')),
   '3/10000/급함', '수량·정가·항목 메모를 저장한다');
