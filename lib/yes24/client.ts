@@ -63,6 +63,8 @@ export type Yes24ClientOptions = {
   fetchImpl?: typeof fetch;
   /** 실제로 요청을 보낼 때마다 한 번 (사용량 기록) */
   onCall?: () => Promise<void>;
+  /** false면 요청을 보내지 않는다(공용 키의 하루 한도) */
+  allow?: () => Promise<boolean>;
   timeoutMs?: number;
 };
 
@@ -71,11 +73,13 @@ export function createYes24Client({
   baseUrl = "https://apis.yes24.com/v1",
   fetchImpl = fetch,
   onCall,
+  allow,
   timeoutMs = YES24_TIMEOUT_MS,
 }: Yes24ClientOptions) {
   /** 결과 없음이면 null */
   async function get<T>(path: string, params: Record<string, string>, schema: z.ZodType<T>): Promise<T | null> {
     if (!apiKey) throw new Yes24Error("YES24_API_KEY가 설정되지 않았습니다.");
+    if (allow && !(await allow())) throw new Yes24Error("일일 호출 한도 초과");
     const url = `${baseUrl}${path}?${new URLSearchParams(params)}`;
     // 사용량 기록이 실패해도 조회는 계속한다
     const counted = onCall?.().catch((error) => console.error("예스24 사용량 기록 실패", error));

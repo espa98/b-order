@@ -4,9 +4,14 @@
  */
 export function createMemo<T>(ttlMs: number, maxEntries = 500, now = Date.now) {
   const entries = new Map<string, { expiresAt: number; value: Promise<T> }>();
-  return (key: string, load: () => Promise<T>): Promise<T> => {
+  /** 살아 있는 항목만 돌려주고, 새로 부르지 않는다 */
+  const peek = (key: string) => {
     const hit = entries.get(key);
-    if (hit && hit.expiresAt > now()) return hit.value;
+    return hit && hit.expiresAt > now() ? hit.value : undefined;
+  };
+  const memo = (key: string, load: () => Promise<T>): Promise<T> => {
+    const hit = peek(key);
+    if (hit) return hit;
     entries.delete(key);
     if (entries.size >= maxEntries) entries.delete(entries.keys().next().value!);
     const value = load();
@@ -14,4 +19,5 @@ export function createMemo<T>(ttlMs: number, maxEntries = 500, now = Date.now) {
     value.catch(() => entries.delete(key));
     return value;
   };
+  return Object.assign(memo, { peek });
 }

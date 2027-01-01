@@ -146,6 +146,8 @@ export type Data4LibraryClientOptions = {
   fetchImpl?: typeof fetch;
   /** 실제로 요청을 보낼 때마다 한 번 (사용량 기록) */
   onCall?: () => Promise<void>;
+  /** false면 요청을 보내지 않는다(공용 키의 하루 한도) */
+  allow?: () => Promise<boolean>;
   timeoutMs?: number;
 };
 
@@ -154,10 +156,12 @@ export function createData4LibraryClient({
   baseUrl = "https://data4library.kr/api",
   fetchImpl = fetch,
   onCall,
+  allow,
   timeoutMs = DATA4LIBRARY_TIMEOUT_MS,
 }: Data4LibraryClientOptions) {
   async function get<T>(path: string, params: Record<string, string>, schema: z.ZodType<T>, timeout = timeoutMs): Promise<T> {
     if (!apiKey) throw new Data4LibraryError("DATA4LIBRARY_API_KEY가 설정되지 않았습니다.");
+    if (allow && !(await allow())) throw new Data4LibraryError("일일 호출 한도 초과");
     const url = `${baseUrl}${path}?${new URLSearchParams({ authKey: apiKey, format: "json", ...params })}`;
     // 사용량 기록이 실패해도 조회는 계속한다
     const counted = onCall?.().catch((error) => console.error("정보나루 사용량 기록 실패", error));

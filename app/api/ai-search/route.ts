@@ -27,7 +27,6 @@ const bodySchema = z.object({
 
 // 같은 서점·같은 질문 10분 캐시 (횟수 미포함). 서점 태그를 쓰는 멤버 결과는 방문자와 나눈다.
 const cache = createMemo<AiSearchResult>(10 * 60 * 1000, 200);
-const cached = new Map<string, number>();
 
 const reply = (body: AiSearchResponse | AiFailure) => NextResponse.json(body, { headers: { "Cache-Control": "no-store" } });
 
@@ -69,13 +68,14 @@ export async function POST(request: NextRequest) {
   }
 
   const key = `${slug}|${member ? "member" : "public"}|${question.replace(/\s+/g, " ").toLowerCase()}`;
-  const cacheHit = (cached.get(key) ?? 0) > Date.now();
-  const quota = await recordAiUsage(slug, "search", who, question, cacheHit);
+  // 캐시 적중으로 기록했으면 그 결과를 그대로 쓴다(기록하는 사이에 밀려나도 AI를 다시 부르지 않는다)
+  const hit = cache.peek(key);
+  const quota = await recordAiUsage(slug, "search", who, question, !!hit);
   if (!quota.allowed) return reply(quotaFailure(quota));
 
   let result: AiSearchResult;
   try {
-    result = await cache(key, async () => {
+    result = await (hit ?? cache(key, async () => {
       const tags = member
         ? [...new Set((await supabase.from("books").select("tags").eq("store_id", member.store.id).eq("is_active", true).not("tags", "eq", "{}").limit(200)).data?.flatMap((b) => b.tags) ?? [])].slice(0, 30)
         : [];
@@ -86,9 +86,7 @@ export async function POST(request: NextRequest) {
         generate: generateJson(),
         search: (query) => yes24Search(slug, query, 1),
       });
-    });
-    if (!cacheHit) cached.set(key, Date.now() + 10 * 60 * 1000);
-    if (cached.size > 500) cached.clear();
+    }));
   } catch (error) {
     console.error("AI 검색 실패", error);
     return reply({ ok: false, kind: "ai", message: E_AI_SEARCH });

@@ -1,9 +1,11 @@
 import "server-only";
 
 // 정보나루 호출의 서버 진입점. 키·사용량 기록·캐시를 여기서 묶는다.
-// admin 클라이언트: ranking_cache는 service_role만 접근(DB 설계서 6.3), 사용량 함수도 service_role 전용.
+// admin 클라이언트: ranking_cache는 service_role만 접근(DB 설계서 6.3), 사용량·하루 한도 함수도 service_role 전용.
 // 호출 실패는 external_errors에 서비스와 오류 코드만 남긴다(A-08).
 import { errorCode } from "@/lib/external-errors";
+import { dailyLimit } from "@/lib/external-limits";
+import { getStoreContext } from "@/lib/store/context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
 import { createData4LibraryClient } from "./client";
@@ -13,9 +15,18 @@ import { createMemo } from "@/lib/yes24/memo";
 import { createLoanLoader, type LoanCache } from "./loader";
 import { LIBRARY_PAGE_SIZE, type BookLoanInfo, type LibraryPage, type LoanAvailability, type LoanRanking } from "./types";
 
+/** 하루 한도 안이면 true. 판정에 실패하면 조회는 계속한다. slug가 없으면(크론) 방문자 몫으로 센다. */
+async function allow(slug?: string) {
+  const member = !!slug && !!(await getStoreContext(slug).catch(() => null));
+  const { data, error } = await createAdminClient().rpc("take_external_call", { p_service: "library", p_limit: dailyLimit("library", member) });
+  if (error) console.error("정보나루 하루 한도 확인 실패", error.message);
+  return error ? true : data;
+}
+
 function client(slug: string) {
   return createData4LibraryClient({
     apiKey: process.env.DATA4LIBRARY_API_KEY,
+    allow: () => allow(slug),
     onCall: async () => {
       const { error } = await createAdminClient().rpc("record_library_call", { p_slug: slug });
       if (error) throw new Error(error.message);
@@ -75,7 +86,7 @@ export async function warmLoanRankings() {
     ...LOAN_REGIONS.map(([region]) => ({ region, age: "" })),
     ...LOAN_AGES.map(([age]) => ({ region: "", age })),
   ];
-  const plain = createData4LibraryClient({ apiKey: process.env.DATA4LIBRARY_API_KEY });
+  const plain = createData4LibraryClient({ apiKey: process.env.DATA4LIBRARY_API_KEY, allow: () => allow() });
   let ok = 0;
   let failed = 0;
   // 정보나루에 한꺼번에 몰리지 않게 3건씩

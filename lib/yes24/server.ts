@@ -1,9 +1,11 @@
 import "server-only";
 
 // 예스24 호출의 서버 진입점. 키·사용량 기록·캐시를 여기서 묶는다.
-// admin 클라이언트: ranking_cache는 service_role만 접근(DB 설계서 6.3), 사용량 함수도 service_role 전용.
+// admin 클라이언트: ranking_cache는 service_role만 접근(DB 설계서 6.3), 사용량·하루 한도 함수도 service_role 전용.
 // 호출 실패는 external_errors에 서비스와 오류 코드만 남긴다(A-08).
 import { errorCode } from "@/lib/external-errors";
+import { dailyLimit } from "@/lib/external-limits";
+import { getStoreContext } from "@/lib/store/context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
 import { createYes24Client, YES24_ROOT_CATEGORY } from "./client";
@@ -11,11 +13,20 @@ import { createMemo } from "./memo";
 import { createRankingLoader, type RankingCache, type RankingPayload } from "./ranking";
 import type { RankingKind, SearchSort, Yes24Book, Yes24Category, Yes24SearchResult } from "./types";
 
+/** 하루 한도 안이면 true. 판정에 실패하면 조회는 계속한다. */
+async function allow(slug: string) {
+  const member = !!(await getStoreContext(slug).catch(() => null));
+  const { data, error } = await createAdminClient().rpc("take_external_call", { p_service: "yes24", p_limit: dailyLimit("yes24", member) });
+  if (error) console.error("예스24 하루 한도 확인 실패", error.message);
+  return error ? true : data;
+}
+
 function client(slug: string) {
   return createYes24Client({
     apiKey: process.env.YES24_API_KEY,
     // 테스트에서 목 서버로 바꿀 때만 설정한다
     baseUrl: process.env.YES24_BASE_URL || undefined,
+    allow: () => allow(slug),
     onCall: async () => {
       const { error } = await createAdminClient().rpc("record_yes24_call", { p_slug: slug });
       if (error) throw new Error(error.message);
