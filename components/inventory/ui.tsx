@@ -2,7 +2,7 @@
 import { cn } from "@/lib/utils";
 
 export const selectClass =
-  "min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-2 text-base focus-visible:ring-3 focus-visible:ring-ring/50";
+  "min-h-11 w-full min-w-0 rounded-lg border border-input bg-card px-2 text-base focus-visible:border-ring focus-visible:outline-none";
 export const linkClass = "inline-flex min-h-11 items-center text-link underline";
 export const chipLinkClass = (active: boolean) =>
   cn("inline-flex min-h-11 items-center rounded-full border px-4 text-sm whitespace-nowrap",
