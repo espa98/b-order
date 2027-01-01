@@ -30,3 +30,12 @@ test("작은 바코드도 읽게 후면 카메라를 고해상도로 켜고 촘�
   expect(zxing.hints?.get(DecodeHintType.POSSIBLE_FORMATS)).toEqual([BarcodeFormat.EAN_13]);
   expect(zxing.options).toMatchObject({ delayBetweenScanAttempts: 100 });
 });
+
+test("카메라가 켜지면 그 영상 트랙의 초점·확대를 맞춘다", async () => {
+  const apply = vi.fn(async () => {});
+  const video = { srcObject: { getVideoTracks: () => [{ getCapabilities: () => ({ zoom: { max: 4 } }), applyConstraints: apply }] } };
+
+  await cameraDecode(video as unknown as HTMLVideoElement)(() => {});
+
+  expect(apply).toHaveBeenCalledWith({ advanced: [{ zoom: 2 }] });
+});
