@@ -13,11 +13,15 @@ import { Input } from "@/components/ui/input";
 import type { PendingImportBook } from "@/lib/books/import-queries";
 import { formatWon } from "@/lib/format";
 import { parseRate, unitCostOf } from "@/lib/stock/lots";
+import { invoiceProblem, savedKey, sendReceipts, splitReceipt } from "@/lib/stock/split-receipt";
 import { SupplierButton } from "./supplier-form";
 import { Field, selectClass, Table } from "./ui";
 
 type Supplier = { id: string; name: string };
 type RowState = { supplierId: string; rate: string; qty: string };
+
+// 1,000종을 한꺼번에 그리면 느려서 나눠 보여 준다. 입력값은 페이지를 넘겨도 남는다.
+const PAGE_SIZE = 200;
 
 export function ImportSettle({ slug, books, suppliers: initialSuppliers, today }: {
   slug: string; books: PendingImportBook[]; suppliers: Supplier[]; today: string;
@@ -34,6 +38,9 @@ export function ImportSettle({ slug, books, suppliers: initialSuppliers, today }
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
   const [invoiceErrors, setInvoiceErrors] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
+  const [page, setPage] = useState(0);
+  // 나눠 저장하다 실패하면 다음 순번부터 이어서 붙인다
+  const saved = useRef(new Map<string, number>());
   // 매입처가 여럿이면 전표도 여럿이다. 다시 눌러도 같은 전표는 같은 키로 보낸다(C-04).
   const keys = useRef(new Map<string, string>());
   const keyFor = (payload: unknown) => {
@@ -51,6 +58,11 @@ export function ImportSettle({ slug, books, suppliers: initialSuppliers, today }
   const active = books.filter((b) => qtyOf(b.id) > 0);
   const activeSuppliers = [...new Set(active.map((b) => row(b.id).supplierId).filter(Boolean))];
   const nameOf = (id: string) => suppliers.find((s) => s.id === id)?.name ?? "";
+  const booksOf = (supplierId: string) => active.filter((b) => row(b.id).supplierId === supplierId);
+  const receiptCount = activeSuppliers.reduce((sum, id) => sum + splitReceipt(booksOf(id), "").length, 0);
+  const pageCount = Math.max(1, Math.ceil(books.length / PAGE_SIZE));
+  const current = Math.min(page, pageCount - 1); // 저장해서 목록이 줄면 마지막 페이지로
+  const visible = books.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
 
   /** 모든 도서에 같은 값을 한꺼번에 넣는다. 매입처와 매입율은 따로 적용한다. */
   function applyToAll(patch: Partial<RowState>) {
@@ -76,26 +88,37 @@ export function ImportSettle({ slug, books, suppliers: initialSuppliers, today }
       if (!r.supplierId) errors[b.id] = "매입처를 선택해 주세요.";
       else if (!r.rate.trim() || typeof parseRate(r.rate) !== "number") errors[b.id] = "매입율을 0~100, 소수 첫째 자리까지 넣어 주세요.";
     }
-    for (const id of activeSuppliers) if (!invoices[id]?.trim()) invoiceProblems[id] = "명세서 번호를 입력해 주세요.";
+    for (const id of activeSuppliers) {
+      const invoiceNo = invoices[id]?.trim() ?? "";
+      const problem = invoiceNo
+        ? invoiceProblem(invoiceNo, booksOf(id).length, saved.current.get(savedKey(id, invoiceNo)))
+        : "명세서 번호를 입력해 주세요.";
+      if (problem) invoiceProblems[id] = problem;
+    }
+    // 다른 페이지의 오류는 안 보이므로 첫 오류가 있는 페이지로 옮긴다
+    const firstError = books.findIndex((b) => errors[b.id]);
+    if (firstError >= 0) setPage(Math.floor(firstError / PAGE_SIZE));
     setRowErrors(errors);
     setInvoiceErrors(invoiceProblems);
     if (Object.keys(errors).length || Object.keys(invoiceProblems).length) return;
 
     start(async () => {
       let received = 0;
-      for (const supplierId of activeSuppliers) {
-        const items = active.filter((b) => row(b.id).supplierId === supplierId).map((b) => {
+      const groups = activeSuppliers.map((supplierId) => ({
+        supplierId,
+        invoiceNo: invoices[supplierId].trim(),
+        items: booksOf(supplierId).map((b) => {
           const rate = parseRate(row(b.id).rate) as number;
           return { bookId: b.id, qty: qtyOf(b.id), unitCost: unitCostOf(b.listPrice, rate), purchaseRate: rate };
-        });
-        const values = { supplierId, receivedAt, invoiceNo: invoices[supplierId].trim(), items };
+        }),
+      }));
+      const { failed } = await sendReceipts(groups, saved.current, async ({ supplierId, invoiceNo, items }) => {
+        const values = { supplierId, receivedAt, invoiceNo, items };
         const result = await receiveStock(slug, { ...values, idemKey: keyFor(values) });
-        if (!result.ok) {
-          toast("error", `${nameOf(supplierId)}: ${result.error}`);
-          break;
-        }
-        received += items.reduce((sum, i) => sum + i.qty, 0);
-      }
+        if (result.ok) received += items.reduce((sum, i) => sum + i.qty, 0);
+        return result;
+      });
+      if (failed) toast("error", `${nameOf(failed.supplierId)}: ${failed.error}`);
       if (received > 0) {
         toast("success", `${received}권을 입고했어요.`);
         router.refresh();
@@ -128,7 +151,7 @@ export function ImportSettle({ slug, books, suppliers: initialSuppliers, today }
       </div>
 
       <Table label="입고 정리 대기 도서" head={["도서", "정가", "매입처", "매입율(%)", "단가", "수량"]}>
-        {books.map((b) => {
+        {visible.map((b) => {
           const r = row(b.id);
           const rate = parseRate(r.rate);
           const cost = unitCostOf(b.listPrice, typeof rate === "number" ? rate : null);
@@ -160,6 +183,14 @@ export function ImportSettle({ slug, books, suppliers: initialSuppliers, today }
         })}
       </Table>
 
+      {pageCount > 1 && (
+        <nav aria-label="도서 페이지" className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" className="min-h-11" disabled={current === 0} onClick={() => setPage(current - 1)}>이전 {PAGE_SIZE}종</Button>
+          <span className="text-sm">{current + 1} / {pageCount} 페이지</span>
+          <Button type="button" variant="outline" className="min-h-11" disabled={current === pageCount - 1} onClick={() => setPage(current + 1)}>다음 {PAGE_SIZE}종</Button>
+        </nav>
+      )}
+
       {activeSuppliers.length > 0 && (
         <div className="grid gap-3 md:grid-cols-3">
           {activeSuppliers.map((id) => (
@@ -178,8 +209,13 @@ export function ImportSettle({ slug, books, suppliers: initialSuppliers, today }
       )}
 
       <p className="text-sm font-medium">
-        입고할 도서 {active.length}권 · {active.reduce((sum, b) => sum + qtyOf(b.id), 0)}권 · 매입처 {activeSuppliers.length}곳(전표 {activeSuppliers.length}건)
+        입고할 도서 {active.length}종 · {active.reduce((sum, b) => sum + qtyOf(b.id), 0)}권 · 매입처 {activeSuppliers.length}곳(전표 {receiptCount}건)
       </p>
+      {(pageCount > 1 || receiptCount > activeSuppliers.length) && (
+        <p className="text-sm break-keep text-muted-foreground">
+          저장하면 모든 페이지에서 수량을 넣은 도서가 입고돼요. 전표는 {PAGE_SIZE}종씩 나뉘고 명세서 번호 뒤에 -1, -2가 붙어요.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button type="button" className="min-h-11 md:w-48" disabled={pending} onClick={save}>입고 저장</Button>
         <Button asChild variant="outline" className="min-h-11"><Link href={`/s/${slug}/books`}>도서 목록</Link></Button>
