@@ -1,0 +1,31 @@
+import { expect, test, vi } from "vitest";
+import { cameraDecode } from "./camera";
+
+const zxing = vi.hoisted(() => ({ hints: undefined as Map<unknown, unknown> | undefined, options: undefined as object | undefined, constraints: undefined as unknown }));
+
+vi.mock("@zxing/browser", () => ({
+  BrowserMultiFormatOneDReader: class {
+    constructor(hints?: Map<unknown, unknown>, options?: object) {
+      zxing.hints = hints;
+      zxing.options = options;
+    }
+    async decodeFromConstraints(constraints: unknown) {
+      zxing.constraints = constraints;
+      return { stop: () => {} };
+    }
+  },
+}));
+
+test("작은 바코드도 읽게 후면 카메라를 고해상도로 켜고, 촘촘하고 꼼꼼하게 읽는다", async () => {
+  const { BarcodeFormat, DecodeHintType } = await import("@zxing/library");
+
+  await cameraDecode({} as HTMLVideoElement)(() => {});
+
+  expect(zxing.constraints).toEqual({
+    audio: false,
+    video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+  });
+  expect(zxing.hints?.get(DecodeHintType.TRY_HARDER)).toBe(true);
+  expect(zxing.hints?.get(DecodeHintType.POSSIBLE_FORMATS)).toEqual([BarcodeFormat.EAN_13]);
+  expect(zxing.options).toMatchObject({ delayBetweenScanAttempts: 100 });
+});

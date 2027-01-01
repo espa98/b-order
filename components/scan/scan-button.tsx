@@ -5,6 +5,7 @@ import { ScanBarcode } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/modal";
 import { Button } from "@/components/ui/button";
+import { cameraDecode } from "@/lib/scan/camera";
 import { cameraError } from "@/lib/scan/camera-error";
 import { startIsbnScan } from "@/lib/scan/session";
 
@@ -33,18 +34,7 @@ function Camera({ onIsbn }: { onIsbn: (isbn: string) => void }) {
 
   useEffect(() => {
     if (!video) return;
-    const session = startIsbnScan(
-      async (onText) => {
-        // 라이브러리는 창을 열 때만 받는다
-        const { BrowserMultiFormatOneDReader } = await import("@zxing/browser");
-        return new BrowserMultiFormatOneDReader().decodeFromConstraints(
-          { audio: false, video: { facingMode: { ideal: "environment" } } },
-          video,
-          (result) => { if (result) onText(result.getText()); },
-        );
-      },
-      (isbn) => found.current(isbn),
-    );
+    const session = startIsbnScan(cameraDecode(video), (isbn) => found.current(isbn));
     session.ready.catch((reason) => setError(cameraError(reason)));
     return session.stop;
   }, [video]);
