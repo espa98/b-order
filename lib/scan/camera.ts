@@ -9,10 +9,8 @@ export const cameraDecode = (video: HTMLVideoElement): Decode => async (onText) 
     import("@zxing/browser"),
     import("@zxing/library"),
   ]);
-  const hints = new Map<number, unknown>([
-    [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13]],
-    [DecodeHintType.TRY_HARDER, true],
-  ]);
+  // TRY_HARDER는 켜지 않는다: 읽기에 실패하면 영상을 돌려 다시 읽다가 라이브러리가 스캔을 끝내고 카메라를 끈다.
+  const hints = new Map<number, unknown>([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13]]]);
   return new BrowserMultiFormatOneDReader(hints, { delayBetweenScanAttempts: 100 }).decodeFromConstraints(
     { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } },
     video,

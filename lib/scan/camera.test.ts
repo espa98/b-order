@@ -16,7 +16,7 @@ vi.mock("@zxing/browser", () => ({
   },
 }));
 
-test("작은 바코드도 읽게 후면 카메라를 고해상도로 켜고, 촘촘하고 꼼꼼하게 읽는다", async () => {
+test("작은 바코드도 읽게 후면 카메라를 고해상도로 켜고 촘촘하게 읽는다", async () => {
   const { BarcodeFormat, DecodeHintType } = await import("@zxing/library");
 
   await cameraDecode({} as HTMLVideoElement)(() => {});
@@ -25,7 +25,8 @@ test("작은 바코드도 읽게 후면 카메라를 고해상도로 켜고, 촘
     audio: false,
     video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
   });
-  expect(zxing.hints?.get(DecodeHintType.TRY_HARDER)).toBe(true);
+  // 정밀 판독은 첫 실패에서 스캔을 멈추게 한다(e2e/barcode-keeps-scanning)
+  expect(zxing.hints?.has(DecodeHintType.TRY_HARDER)).toBe(false);
   expect(zxing.hints?.get(DecodeHintType.POSSIBLE_FORMATS)).toEqual([BarcodeFormat.EAN_13]);
   expect(zxing.options).toMatchObject({ delayBetweenScanAttempts: 100 });
 });
