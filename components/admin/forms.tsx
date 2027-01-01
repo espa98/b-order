@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { pilotStoreSchema, type PilotStoreValues, type StoreAction } from "@/lib/admin/schemas";
 
-const areaClass = "min-h-24 w-full rounded-lg border border-input bg-card p-2 text-base focus-visible:ring-3 focus-visible:ring-ring/50";
+const areaClass = "min-h-24 w-full rounded-lg border border-input bg-card p-2 text-base focus-visible:border-ring focus-visible:outline-none";
 
 /** 실패는 폼 아래에, 성공은 토스트로. 경고는 남겨 둔다. */
 function usePlatformAction() {
