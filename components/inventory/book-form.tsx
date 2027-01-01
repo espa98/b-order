@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { createBook, findSameIsbn, lookupBook, type Yes24Candidate } from "@/app/actions/stock";
+import { ScanButton } from "@/components/scan/scan-button";
 import { BookCode } from "@/components/book-code";
 import { FormField } from "@/components/form-field";
 import { useToast } from "@/components/toast";
@@ -106,6 +107,7 @@ export function BookForm({ slug, suppliers, initialIsbn = "", onCreated }: {
         <Field label="① 찾기 (ISBN·바코드 또는 제목)" htmlFor="book-lookup" className="flex-1">
           <Input id="book-lookup" value={text} maxLength={100} onChange={(e) => setText(e.target.value)} />
         </Field>
+        <ScanButton onIsbn={(isbn) => { setText(isbn); find(isbn); }} />
         <Button type="submit" variant="outline" className="min-h-11" disabled={searching}>예스24 검색</Button>
       </form>
       {notice && <p role="status" className="text-sm">{notice}</p>}

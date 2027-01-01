@@ -1,3 +1,4 @@
+import { SearchScanButton } from "@/components/scan/search-scan-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MAX_QUERY_LENGTH } from "@/lib/books/query";
@@ -28,6 +29,7 @@ export function SearchForm({
           defaultValue={query}
           placeholder={member ? "제목·저자·출판사·ISBN·도서 코드" : "제목·저자·출판사·ISBN"}
         />
+        {member && <SearchScanButton inputId="book-search" />}
         <Button type="submit" className="min-h-11 shrink-0 px-5">검색</Button>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
