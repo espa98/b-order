@@ -20,3 +20,11 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      # 빌드 확인용 가짜 값. 운영 시크릿은 쓰지 않는다.
+      - run: pnpm build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-build-only
+      # 새 로컬 DB에 마이그레이션·시드를 적용하고 pgTAP을 돌린다.
+      - run: pnpm exec supabase db start
+      - run: pnpm exec supabase test db

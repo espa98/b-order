@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { BookCode } from "@/components/book-code";
@@ -16,9 +17,13 @@ import { detailForMember, detailForVisitor, type Yes24Source as Source } from "@
 import { storeBookRepo } from "@/lib/books/store-repo";
 import type { StoreBook, VisitorBook } from "@/lib/books/types";
 import { parseLoanFilter } from "@/lib/data4library/filters";
-import { E_NOTFOUND } from "@/lib/messages";
+import { E_NOTFOUND, eRate } from "@/lib/messages";
 import { loadStorefront } from "@/lib/store/storefront";
+import { createRateLimiter } from "@/lib/yes24/rate-limit";
 import { yes24Detail, yes24Search } from "@/lib/yes24/server";
+
+// 방문자의 상세 조회는 IP당 분당 20회(검색과 같은 기준). 상세 한 번이 공용 키 호출 여러 건이 된다.
+const visitorLimit = createRateLimiter(20);
 
 // L-04 도서 상세
 export default async function BookDetailPage({
@@ -41,6 +46,22 @@ export default async function BookDetailPage({
     search: (query, page) => yes24Search(slug, query, page),
     detail: (isbn13) => yes24Detail(slug, isbn13),
   };
+
+  let retryAfter = 0;
+  if (!member) {
+    const h = await headers();
+    retryAfter = visitorLimit(h.get("x-forwarded-for")?.split(",")[0].trim() || h.get("x-real-ip") || "unknown");
+  }
+  if (retryAfter) {
+    return (
+      <>
+        <StoreHeader {...front} />
+        <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4">
+          <p role="alert">{eRate(retryAfter)}</p>
+        </main>
+      </>
+    );
+  }
 
   // 방문자 분기는 서점 도서를 읽지 않는다
   const memberData = member ? await detailForMember(source, await storeBookRepo(member.store.id), isbn) : null;

@@ -179,6 +179,20 @@ isOneToOne: false
       referencedColumns: ["store_id","id"]
     }
                   ]
+                },"external_daily_calls": {
+                  Row: {
+                    "count": number,"day": string,"service": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "count": number,"day": string,"service": string
+                  }
+                  Update: {
+                    "count"?: number,"day"?: string,"service"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"external_errors": {
                   Row: {
                     "created_at": string,"detail": string,"id": number,"service": string
@@ -1228,6 +1242,9 @@ isOneToOne: false
 "export_store_dataset":
 { Args: { "p_kind": string,"p_store": string }; Returns: Json[]
                            },
+"export_store_dataset_all":
+{ Args: { "p_kind": string,"p_store": string }; Returns: Json
+                           },
 "import_books":
 { Args: { "p_batch": string,"p_books": Json,"p_store": string }; Returns: Json
                            },
@@ -1391,6 +1408,9 @@ isOneToOne: false
 { Args: { "p_store": string }; Returns: {
               "display_name": string,"user_id": string
             }[]
+                           },
+"take_external_call":
+{ Args: { "p_limit": number,"p_service": string }; Returns: boolean
                            },
 "update_book":
 { Args: { "p_book": string,"p_patch": Json }; Returns: undefined

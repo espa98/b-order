@@ -18,7 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
 
   const files: Record<string, Uint8Array> = {};
   for (const kind of Object.keys(EXPORT_FILES) as ExportKind[]) {
-    const { data, error } = await supabase.rpc("export_store_dataset", { p_store: mine.store_id, p_kind: kind });
+    const { data, error } = await supabase.rpc("export_store_dataset_all", { p_store: mine.store_id, p_kind: kind });
     if (error) return new Response("내보내지 못했어요. 잠시 후 다시 시도해 주세요.", { status: error.code === "42501" ? 403 : 500 });
     files[EXPORT_FILES[kind].file] = strToU8(toCsv(kind, (data ?? []) as Record<string, unknown>[]));
   }
