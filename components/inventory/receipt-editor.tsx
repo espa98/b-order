@@ -7,6 +7,7 @@ import { findStoreBooks, getLastCosts, receiveStock, type ReceiveCandidate } fro
 import { AfterReceipt } from "@/components/orders/after-receipt";
 import { BookCode } from "@/components/book-code";
 import { BookPicker } from "@/components/book-picker";
+import { ScanButton } from "@/components/scan/scan-button";
 import { Modal } from "@/components/modal";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
@@ -117,7 +118,11 @@ export function ReceiptEditor({ slug, storeName, suppliers: initialSuppliers, to
   // 스캐너가 앞 검색이 끝나기 전에 다음 바코드를 보내도 입력은 비우고 순서대로 담는다
   function find(event: React.FormEvent) {
     event.preventDefault();
-    const value = text.trim();
+    lookup(text.trim());
+  }
+
+  /** 입력창에서 Enter를 치거나 카메라로 찍은 값 */
+  function lookup(value: string) {
     if (!value) return;
     setText("");
     void findStoreBooks(slug, value).then((books) => {
@@ -220,6 +225,7 @@ export function ReceiptEditor({ slug, storeName, suppliers: initialSuppliers, to
         <Field label="품목 (바코드·도서 코드·ISBN·제목)" htmlFor="receipt-search" className="flex-1">
           <Input ref={search} id="receipt-search" value={text} maxLength={100} autoComplete="off" autoFocus onChange={(e) => setText(e.target.value)} />
         </Field>
+        <ScanButton onIsbn={lookup} />
         <Button type="submit" variant="outline" className="min-h-11">담기</Button>
       </form>
       {missing && (

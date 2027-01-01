@@ -9,6 +9,7 @@ import { createOrder } from "@/app/actions/orders";
 import { findStoreBooks, lookupBook, type Yes24Candidate } from "@/app/actions/stock";
 import { BookCode } from "@/components/book-code";
 import { BookPicker } from "@/components/book-picker";
+import { ScanButton } from "@/components/scan/scan-button";
 import { Field, selectClass } from "@/components/inventory/ui";
 import { useIdemKey } from "@/components/inventory/use-idem-key";
 import { StockBadge } from "@/components/stock-badge";
@@ -88,7 +89,11 @@ export function OrderEditor({ slug, members, myId, initialBooks, initialIsbn }: 
   // 스캐너가 이어서 보내도 입력은 바로 비운다. 서점 도서를 먼저 찾는다.
   function find(event: React.FormEvent) {
     event.preventDefault();
-    const value = text.trim();
+    lookup(text.trim());
+  }
+
+  /** 입력창에서 Enter를 치거나 카메라로 찍은 값 */
+  function lookup(value: string) {
     if (!value) return;
     setText("");
     void findStoreBooks(slug, value).then((books) => {
@@ -178,6 +183,7 @@ export function OrderEditor({ slug, members, myId, initialBooks, initialIsbn }: 
             placeholder="바코드·도서 코드·ISBN·제목"
             onChange={(e) => setText(e.target.value)}
           />
+          <ScanButton onIsbn={lookup} />
           <Button type="submit" variant="outline" className="min-h-11">담기</Button>
           <Button type="button" variant="outline" className="min-h-11" disabled={searching} onClick={() => searchYes24(text.trim() || missing)}>
             예스24 검색
