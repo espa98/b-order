@@ -4,6 +4,7 @@
 import { ScanBarcode } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/modal";
+import { PhotoInput } from "@/components/scan/photo-input";
 import { Button } from "@/components/ui/button";
 import { cameraDecode } from "@/lib/scan/camera";
 import { cameraError } from "@/lib/scan/camera-error";
@@ -11,6 +12,7 @@ import { startIsbnScan } from "@/lib/scan/session";
 
 export function ScanButton({ onIsbn }: { onIsbn: (isbn: string) => void }) {
   const [open, setOpen] = useState(false);
+  const done = (isbn: string) => { setOpen(false); onIsbn(isbn); };
   return (
     <>
       <Button type="button" variant="outline" aria-label="카메라로 바코드 찍기" className="min-h-11 min-w-11 shrink-0" onClick={() => setOpen(true)}>
@@ -18,7 +20,8 @@ export function ScanButton({ onIsbn }: { onIsbn: (isbn: string) => void }) {
       </Button>
       {open && (
         <Modal title="바코드 찍기" description="책 뒤표지의 ISBN 바코드를 화면 가운데에 비춰 주세요." onClose={() => setOpen(false)}>
-          <Camera onIsbn={(isbn) => { setOpen(false); onIsbn(isbn); }} />
+          <Camera onIsbn={done} />
+          <PhotoInput onIsbn={done} />
         </Modal>
       )}
     </>
