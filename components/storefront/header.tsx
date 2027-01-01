@@ -2,6 +2,7 @@ import { Menu } from "lucide-react";
 import Link from "next/link";
 import { textLinkClass } from "@/components/auth-card";
 import { LogoutButton } from "@/components/logout-button";
+import { StoreMark } from "@/components/store-mark";
 import type { Storefront } from "@/lib/store/storefront";
 
 export function StoreHeader({ base, store, member }: Storefront) {
@@ -20,10 +21,7 @@ export function StoreHeader({ base, store, member }: Storefront) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
       <div className="flex min-w-0 items-center gap-2">
-        {store.logo_url && (
-          // eslint-disable-next-line @next/next/no-img-element -- 서점이 올린 외부 주소
-          <img src={store.logo_url} alt="" className="size-8 rounded object-cover" />
-        )}
+        <StoreMark logoUrl={store.logo_url} className="size-8" />
         <h1 className="text-lg font-bold break-keep">
           <Link href={base} className="inline-flex min-h-11 items-center">{store.name}</Link>
         </h1>

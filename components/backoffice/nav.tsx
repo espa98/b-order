@@ -2,11 +2,12 @@
 
 import {
   BookOpen, ChartColumn, ChevronDown, ClipboardList, Ellipsis, House, LayoutDashboard, PackagePlus, PenLine,
-  ReceiptText, Settings, Store, Truck, Undo2, Users,
+  ReceiptText, Settings, Truck, Undo2, Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogoutButton } from "@/components/logout-button";
+import { StoreMark } from "@/components/store-mark";
 import { cn } from "@/lib/utils";
 import type { NavIcon, NavItem } from "./nav-items";
 
@@ -22,14 +23,6 @@ function useIsActive() {
     const section = item.icon === "settings" ? item.href.replace(/\/[^/]+$/, "") : item.href;
     return pathname === section || pathname.startsWith(`${section}/`);
   };
-}
-
-/** 서점 이름 옆 표시: 설정한 로고, 없으면 서점 아이콘 */
-export function StoreMark({ logoUrl, className }: { logoUrl: string | null; className: string }) {
-  return logoUrl
-    // eslint-disable-next-line @next/next/no-img-element -- 서점이 올린 외부 주소
-    ? <img src={logoUrl} alt="" className={cn("shrink-0 rounded object-cover", className)} />
-    : <Store aria-hidden className={cn("shrink-0", className)} />;
 }
 
 /** 태블릿(768px~)은 아이콘만, 넓은 화면(1024px~)은 이름까지. 넓은 화면의 하위 메뉴는 아이콘을 둔 채 들여 쓴다 */
