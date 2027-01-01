@@ -14,3 +14,9 @@ test("로고가 없는 서점은 이름 옆에 기본 서점 아이콘을 보여
 
   expect(html).toMatch(/<svg[^>]*lucide-store/);
 });
+
+test("상단 바의 내용은 폭 1440px 안에서 가운데 정렬한다", () => {
+  const html = renderToStaticMarkup(<StoreHeader {...visitor(null)} />);
+
+  expect(html).toMatch(/<header[^>]*><div class="[^"]*mx-auto[^"]*max-w-\[1440px\]/);
+});
