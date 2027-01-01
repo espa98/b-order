@@ -1,9 +1,10 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { BottomTabs, Sidebar, StoreMark, UserMenu } from "@/components/backoffice/nav";
+import { BottomTabs, Sidebar, UserMenu } from "@/components/backoffice/nav";
 import { navItems } from "@/components/backoffice/nav-items";
 import { QuickSearch } from "@/components/backoffice/quick-search";
 import { NoticeBanner } from "@/components/notice-banner";
+import { StoreMark } from "@/components/store-mark";
 import { UsageBanner } from "@/components/usage-banner";
 import { Button } from "@/components/ui/button";
 import { pastDueText } from "@/lib/billing/state";
