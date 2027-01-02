@@ -1,7 +1,11 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { cameraDecode } from "./camera";
 
-const zxing = vi.hoisted(() => ({ hints: undefined as Map<unknown, unknown> | undefined, options: undefined as object | undefined, constraints: undefined as unknown }));
+const zxing = vi.hoisted(() => ({ hints: undefined as Map<unknown, unknown> | undefined, options: undefined as object | undefined, constraints: undefined as unknown,
+  emit: (() => {}) as (result: { getText: () => string }) => void,
+  reader: undefined as undefined | { decodeFromCanvas: (canvas: unknown) => unknown },
+  decoded: [] as unknown[],
+}));
 
 vi.mock("@zxing/browser", () => ({
   BrowserMultiFormatOneDReader: class {
@@ -9,7 +13,12 @@ vi.mock("@zxing/browser", () => ({
       zxing.hints = hints;
       zxing.options = options;
     }
-    async decodeFromConstraints(constraints: unknown) {
+    decodeFromCanvas(canvas: unknown) {
+      zxing.decoded.push(canvas);
+    }
+    async decodeFromConstraints(constraints: unknown, _video: unknown, callback: typeof zxing.emit) {
+      zxing.reader = this;
+      zxing.emit = callback;
       zxing.constraints = constraints;
       return { stop: () => {} };
     }
@@ -145,4 +154,53 @@ test("자체 판독기는 작은 바코드도 읽게 4K를 요청한다", async 
     video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } },
   });
   controls.stop();
+});
+
+/** 잘라낸 영상을 담을 canvas 흉내 */
+function stubCanvas() {
+  const context = {
+    drawImage: vi.fn(),
+    getImageData: () => ({ data: new Uint8ClampedArray(4) }),
+    putImageData: vi.fn(),
+  };
+  const canvas = { width: 0, height: 0, getContext: () => context };
+  vi.stubGlobal("document", { createElement: () => canvas });
+  return { canvas, context };
+}
+
+test("자체 판독기는 안내 틀 안만 잘라 확대해서 읽는다", async () => {
+  const { detect, video } = stubNativeCamera();
+  const { canvas, context } = stubCanvas();
+  Object.assign(video, { videoWidth: 1080, videoHeight: 1920 });
+
+  const controls = await cameraDecode(video)(() => {});
+
+  await vi.waitFor(() => expect(detect).toHaveBeenCalledWith(canvas));
+  expect(context.drawImage).toHaveBeenCalledWith(video, 162, 839, 756, 243, 0, 0, 1500, 482);
+  controls.stop();
+});
+
+test("ZXing도 같은 값이 두 번 읽혀야 받는다", async () => {
+  const onText = vi.fn();
+  await cameraDecode({} as HTMLVideoElement)(onText);
+  const read = (text: string) => zxing.emit({ getText: () => text });
+
+  read("9780306406157");
+  read("9791190090018");
+  expect(onText).not.toHaveBeenCalled();
+  read("9791190090018");
+
+  expect(onText.mock.calls).toEqual([["9791190090018"]]);
+});
+
+test("ZXing도 안내 틀 안만 잘라 확대해서 읽는다", async () => {
+  const { canvas, context } = stubCanvas();
+  await cameraDecode({} as HTMLVideoElement)(() => {});
+  const frame = { width: 1080, height: 1920 };
+  zxing.decoded = [];
+
+  zxing.reader!.decodeFromCanvas(frame);
+
+  expect(zxing.decoded).toEqual([canvas]);
+  expect(context.drawImage).toHaveBeenCalledWith(frame, 162, 839, 756, 243, 0, 0, 1500, 482);
 });
