@@ -6,18 +6,32 @@ export type Shot = { width: number; turned: boolean };
 const SHOTS: Shot[] = [1600, 1000, 2400].flatMap((width) => [{ width, turned: false }, { width, turned: true }]);
 
 export async function isbnFromShots(read: (shot: Shot) => Promise<string>) {
+  const seen = new Set<string>();
   for (const shot of SHOTS) {
     const isbn = await read(shot).then(isbnFromBarcode, () => null);
-    if (isbn) return isbn;
+    // 한 번만 읽힌 값은 숫자를 잘못 읽었을 수 있다.
+    if (isbn && seen.has(isbn)) return isbn;
+    if (isbn) seen.add(isbn);
   }
   return null;
+}
+
+/** 자체 판독기로 원본과 줄인 사진을 읽어 값이 같을 때만 받는다 */
+async function nativeIsbn(image: ImageBitmap) {
+  const detector = await nativeDetector();
+  if (!detector) return null;
+  const read = async (source: ImageBitmap) =>
+    (await detector.detect(source)).map((code) => isbnFromBarcode(code.rawValue)).find(Boolean);
+  const first = await read(image);
+  if (!first) return null;
+  const second = await read(await createImageBitmap(image, { resizeWidth: Math.round(image.width * 0.75), resizeQuality: "high" }));
+  return first === second ? first : null;
 }
 
 /** 기본 카메라로 찍은 사진에서 ISBN을 읽는다 */
 export async function isbnFromPhoto(file: File) {
   const image = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const codes = (await (await nativeDetector())?.detect(image)) ?? [];
-  const found = codes.map((code) => isbnFromBarcode(code.rawValue)).find(Boolean);
+  const found = await nativeIsbn(image);
   if (found) return found;
   const { BrowserMultiFormatOneDReader } = await import("@zxing/browser");
   const reader = new BrowserMultiFormatOneDReader();

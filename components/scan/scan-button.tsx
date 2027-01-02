@@ -19,7 +19,7 @@ export function ScanButton({ onIsbn }: { onIsbn: (isbn: string) => void }) {
         <ScanBarcode aria-hidden className="size-5" />
       </Button>
       {open && (
-        <Modal title="바코드 찍기" description="책 뒤표지의 ISBN 바코드를 화면 가운데에 비춰 주세요." onClose={() => setOpen(false)}>
+        <Modal title="바코드 찍기" description="책 뒤표지의 ISBN 바코드를 네모 안에 맞춰 주세요." onClose={() => setOpen(false)}>
           <Camera onIsbn={done} />
           <PhotoInput onIsbn={done} />
         </Modal>
@@ -45,7 +45,11 @@ function Camera({ onIsbn }: { onIsbn: (isbn: string) => void }) {
 
   return (
     <>
-      <video ref={setVideo} muted playsInline aria-label="카메라 화면" className="aspect-video w-full rounded-lg bg-black object-cover" />
+      <div className="relative">
+        <video ref={setVideo} muted playsInline aria-label="카메라 화면" className="aspect-video w-full rounded-lg bg-black object-cover" />
+        {/* 이 틀 안만 읽는다. 크기는 lib/scan/region.ts의 GUIDE와 같아야 한다 */}
+        <div aria-hidden className="pointer-events-none absolute top-[30%] left-[15%] h-[40%] w-[70%] rounded border-2 border-white shadow-[0_0_0_1px_black]" />
+      </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {info && <p className="text-xs break-all text-muted-foreground">진단: {info}</p>}
     </>

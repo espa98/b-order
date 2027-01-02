@@ -1,4 +1,5 @@
 import { nativeDetector, type Detector } from "./native";
+import { guideCanvas } from "./region";
 import type { Decode } from "./session";
 import { tuneCamera } from "./tune";
 
@@ -8,6 +9,15 @@ const CONSTRAINTS = { audio: false, video: { facingMode: { ideal: "environment" 
 const NATIVE_CONSTRAINTS = { ...CONSTRAINTS, video: { ...CONSTRAINTS.video, width: { ideal: 3840 }, height: { ideal: 2160 } } };
 // 기본값(0.5초 간격)은 느려서 줄인다.
 const INTERVAL = 100;
+
+/** 한 장만 보면 숫자를 잘못 읽을 수 있어, 앞서 읽은 값과 같을 때만 넘긴다. 못 읽은 장은 건너뛴다. */
+function confirmed(onText: (text: string) => void) {
+  let previous: string[] = [];
+  return (values: string[]) => {
+    values.filter((value) => previous.includes(value)).forEach((value) => onText(value));
+    if (values.length) previous = values;
+  };
+}
 
 /**
  * 후면 카메라로 책 바코드(EAN-13)를 읽는다.
@@ -28,19 +38,21 @@ async function nativeScan(detector: Detector, video: HTMLVideoElement, onText: (
   await video.play().catch(() => {});
   let timer: ReturnType<typeof setTimeout>;
   let stopped = false;
-  let previous: string[] = [];
+  const confirm = confirmed(onText);
+  let last: string | undefined;
   let [frames, reads] = [0, 0];
   const scan = async () => {
     // 첫 화면이 오기 전에는 판독이 실패한다. 다음 번에 다시 읽는다.
-    const codes = await detector.detect(video).catch(() => []);
+    // 선명화가 오히려 방해되는 영상도 있어 한 장씩 번갈아 읽는다.
+    const frame = guideCanvas(video, video.videoWidth, video.videoHeight, frames % 2 === 0);
+    const codes = await detector.detect(frame).catch(() => []);
     if (stopped) return;
-    // 한 장만 보면 숫자를 잘못 읽을 수 있어, 앞 장에서도 나온 값만 넘긴다.
     const values = codes.map((code) => code.rawValue);
     frames += 1;
     if (values.length) reads += 1;
-    onInfo?.(describe(stream.getVideoTracks()[0], `${reads}/${frames}`, values[0] ?? previous[0]));
-    values.filter((value) => previous.includes(value)).forEach((value) => onText(value));
-    if (values.length) previous = values; // 못 읽은 장은 건너뛴다
+    last = values[0] ?? last;
+    onInfo?.(describe(stream.getVideoTracks()[0], `${reads}/${frames}`, last));
+    confirm(values);
     if (!stopped) timer = setTimeout(scan, INTERVAL);
   };
   timer = setTimeout(scan, INTERVAL);
@@ -67,9 +79,15 @@ async function zxingScan(video: HTMLVideoElement, onText: (text: string) => void
   ]);
   // TRY_HARDER는 켜지 않는다: 읽기에 실패하면 영상을 돌려 다시 읽다가 라이브러리가 스캔을 끝내고 카메라를 끈다.
   const hints = new Map<number, unknown>([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13]]]);
-  return new BrowserMultiFormatOneDReader(hints, { delayBetweenScanAttempts: INTERVAL }).decodeFromConstraints(
+  const confirm = confirmed(onText);
+  const reader = new BrowserMultiFormatOneDReader(hints, { delayBetweenScanAttempts: INTERVAL });
+  // 라이브러리는 영상 전체를 넘긴다. 안내 틀 안만 잘라 읽는다(선명화는 한 장씩 번갈아).
+  const decode = reader.decodeFromCanvas;
+  let frames = 0;
+  reader.decodeFromCanvas = (canvas) => decode.call(reader, guideCanvas(canvas, canvas.width, canvas.height, frames++ % 2 === 0));
+  return reader.decodeFromConstraints(
     CONSTRAINTS,
     video,
-    (result) => { if (result) onText(result.getText()); },
+    (result) => { if (result) confirm([result.getText()]); },
   );
 }
