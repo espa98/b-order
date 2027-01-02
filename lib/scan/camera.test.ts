@@ -103,3 +103,34 @@ test("한 장에서만 나온 값은 버리고 연속 두 번 같은 값만 받�
   expect(onText.mock.calls[0]).toEqual(["9791190090018"]);
   controls.stop();
 });
+
+test("중간에 못 읽은 장이 있어도 같은 값이 두 번 읽히면 받는다", async () => {
+  const { detect, video } = stubNativeCamera();
+  const hit = [{ rawValue: "9791190090018" }];
+  detect.mockReset();
+  detect.mockResolvedValue([]).mockResolvedValueOnce(hit).mockResolvedValueOnce([]).mockResolvedValueOnce(hit);
+  const onText = vi.fn();
+
+  const controls = await cameraDecode(video)(onText);
+
+  await vi.waitFor(() => expect(onText).toHaveBeenCalledWith("9791190090018"));
+  controls.stop();
+});
+
+test("실시간 스캔의 진단 정보(해상도·렌즈·초점·확대·읽은 횟수)를 알려 준다", async () => {
+  const { track, video } = stubNativeCamera();
+  Object.assign(track, {
+    label: "camera2 0, facing back",
+    getSettings: () => ({ width: 1920, height: 1080, focusMode: "continuous", zoom: 2 }),
+    getCapabilities: () => ({ zoom: { max: 8 } }),
+    applyConstraints: async () => {},
+  });
+  const onInfo = vi.fn();
+
+  const controls = await cameraDecode(video, onInfo)(() => {});
+
+  await vi.waitFor(() => expect(onInfo).toHaveBeenLastCalledWith(
+    "자체 판독기 · 1920×1080 · camera2 0, facing back · 초점 continuous · 확대 2/8 · 읽음 2/2 · 9791190090018",
+  ));
+  controls.stop();
+});
