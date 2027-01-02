@@ -134,3 +134,15 @@ test("실시간 스캔의 진단 정보(해상도·렌즈·초점·확대·읽�
   ));
   controls.stop();
 });
+
+test("자체 판독기는 작은 바코드도 읽게 4K를 요청한다", async () => {
+  const { getUserMedia, video } = stubNativeCamera();
+
+  const controls = await cameraDecode(video)(() => {});
+
+  expect(getUserMedia).toHaveBeenCalledWith({
+    audio: false,
+    video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } },
+  });
+  controls.stop();
+});
