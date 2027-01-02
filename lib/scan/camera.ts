@@ -4,6 +4,8 @@ import { tuneCamera } from "./tune";
 
 // 막대 한 칸이 2px 아래로 내려가면 잘 읽히지 않아 고해상도를 요청한다.
 const CONSTRAINTS = { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } };
+// 자체 판독기는 큰 영상도 빨리 읽으므로, 작게 인쇄된 바코드를 위해 4K를 요청한다(지원하지 않으면 가까운 값).
+const NATIVE_CONSTRAINTS = { ...CONSTRAINTS, video: { ...CONSTRAINTS.video, width: { ideal: 3840 }, height: { ideal: 2160 } } };
 // 기본값(0.5초 간격)은 느려서 줄인다.
 const INTERVAL = 100;
 
@@ -20,7 +22,7 @@ export const cameraDecode = (video: HTMLVideoElement, onInfo?: (info: string) =>
 };
 
 async function nativeScan(detector: Detector, video: HTMLVideoElement, onText: (text: string) => void, onInfo?: (info: string) => void) {
-  const stream = await navigator.mediaDevices.getUserMedia(CONSTRAINTS);
+  const stream = await navigator.mediaDevices.getUserMedia(NATIVE_CONSTRAINTS);
   video.srcObject = stream;
   // 창을 바로 닫거나 다시 열면 재생이 중단될 수 있다. 그때도 카메라는 stop으로 끈다.
   await video.play().catch(() => {});
