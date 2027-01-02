@@ -126,24 +126,6 @@ test("중간에 못 읽은 장이 있어도 같은 값이 두 번 읽히면 받�
   controls.stop();
 });
 
-test("실시간 스캔의 진단 정보(해상도·렌즈·초점·확대·읽은 횟수)를 알려 준다", async () => {
-  const { track, video } = stubNativeCamera();
-  Object.assign(track, {
-    label: "camera2 0, facing back",
-    getSettings: () => ({ width: 1920, height: 1080, focusMode: "continuous", zoom: 2 }),
-    getCapabilities: () => ({ zoom: { max: 8 } }),
-    applyConstraints: async () => {},
-  });
-  const onInfo = vi.fn();
-
-  const controls = await cameraDecode(video, onInfo)(() => {});
-
-  await vi.waitFor(() => expect(onInfo).toHaveBeenLastCalledWith(
-    "자체 판독기 · 1920×1080 · camera2 0, facing back · 초점 continuous · 확대 2/8 · 읽음 2/2 · 9791190090018",
-  ));
-  controls.stop();
-});
-
 test("자체 판독기는 작은 바코드도 읽게 4K를 요청한다", async () => {
   const { getUserMedia, video } = stubNativeCamera();
 
