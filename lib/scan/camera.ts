@@ -26,11 +26,15 @@ async function nativeScan(detector: Detector, video: HTMLVideoElement, onText: (
   await video.play().catch(() => {});
   let timer: ReturnType<typeof setTimeout>;
   let stopped = false;
+  let previous: string[] = [];
   const scan = async () => {
     // 첫 화면이 오기 전에는 판독이 실패한다. 다음 번에 다시 읽는다.
     const codes = await detector.detect(video).catch(() => []);
     if (stopped) return;
-    codes.forEach((code) => onText(code.rawValue));
+    // 한 장만 보면 숫자를 잘못 읽을 수 있어, 앞 장에서도 나온 값만 넘긴다.
+    const values = codes.map((code) => code.rawValue);
+    values.filter((value) => previous.includes(value)).forEach((value) => onText(value));
+    previous = values;
     if (!stopped) timer = setTimeout(scan, INTERVAL);
   };
   timer = setTimeout(scan, INTERVAL);

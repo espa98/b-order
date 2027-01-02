@@ -91,3 +91,15 @@ test("자체 판독기로 읽다가 멈추면 카메라를 끈다", async () => 
   expect(track.stop).toHaveBeenCalled();
   expect(detect).not.toHaveBeenCalled();
 });
+
+test("한 장에서만 나온 값은 버리고 연속 두 번 같은 값만 받는다(잘못 읽기 방지)", async () => {
+  const { detect, video } = stubNativeCamera();
+  detect.mockResolvedValueOnce([{ rawValue: "9780306406157" }]);
+  const onText = vi.fn();
+
+  const controls = await cameraDecode(video)(onText);
+
+  await vi.waitFor(() => expect(onText).toHaveBeenCalled());
+  expect(onText.mock.calls[0]).toEqual(["9791190090018"]);
+  controls.stop();
+});
