@@ -1,4 +1,5 @@
 import { isbnFromBarcode } from "./isbn";
+import { nativeDetector } from "./native";
 
 export type Shot = { width: number; turned: boolean };
 // 큰 사진 그대로는 잡티 때문에 잘 안 읽혀 줄여서 읽는다. 세로로 찍힌 바코드는 돌려서 읽는다.
@@ -14,10 +15,11 @@ export async function isbnFromShots(read: (shot: Shot) => Promise<string>) {
 
 /** 기본 카메라로 찍은 사진에서 ISBN을 읽는다 */
 export async function isbnFromPhoto(file: File) {
-  const [{ BrowserMultiFormatOneDReader }, image] = await Promise.all([
-    import("@zxing/browser"),
-    createImageBitmap(file, { imageOrientation: "from-image" }),
-  ]);
+  const image = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const codes = (await (await nativeDetector())?.detect(image)) ?? [];
+  const found = codes.map((code) => isbnFromBarcode(code.rawValue)).find(Boolean);
+  if (found) return found;
+  const { BrowserMultiFormatOneDReader } = await import("@zxing/browser");
   const reader = new BrowserMultiFormatOneDReader();
   return isbnFromShots(async ({ width, turned }) => {
     const scale = Math.min(1, width / Math.max(image.width, image.height));

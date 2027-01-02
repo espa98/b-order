@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { cameraDecode } from "./camera";
 
 const zxing = vi.hoisted(() => ({ hints: undefined as Map<unknown, unknown> | undefined, options: undefined as object | undefined, constraints: undefined as unknown }));
@@ -38,4 +38,56 @@ test("카메라가 켜지면 그 영상 트랙의 초점·확대를 맞춘다", 
   await cameraDecode(video as unknown as HTMLVideoElement)(() => {});
 
   expect(apply).toHaveBeenCalledWith({ advanced: [{ zoom: 2 }] });
+});
+
+/** 기기 자체 판독기(안드로이드 Chrome)와 카메라를 흉내 낸다 */
+function stubNativeCamera(formats = ["ean_13"]) {
+  const track = { stop: vi.fn(), getCapabilities: () => ({}) };
+  const stream = { getTracks: () => [track], getVideoTracks: () => [track] };
+  const getUserMedia = vi.fn(async () => stream);
+  const detect = vi.fn(async () => [{ rawValue: "9791190090018" }]);
+  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+  vi.stubGlobal("BarcodeDetector", class {
+    static getSupportedFormats = async () => formats;
+    detect = detect;
+  });
+  const video = { srcObject: null as unknown, play: vi.fn(async () => {}) };
+  return { track, stream, getUserMedia, detect, video: video as unknown as HTMLVideoElement };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+test("기기 자체 판독기가 있으면 그것으로 카메라 영상을 읽는다", async () => {
+  const { stream, detect, video } = stubNativeCamera();
+  const onText = vi.fn();
+
+  const controls = await cameraDecode(video)(onText);
+
+  await vi.waitFor(() => expect(onText).toHaveBeenCalledWith("9791190090018"));
+  expect(video.srcObject).toBe(stream);
+  expect(detect).toHaveBeenCalledWith(video);
+  controls.stop();
+});
+
+test("자체 판독기가 ISBN 바코드를 지원하지 않으면 ZXing으로 읽는다", async () => {
+  const { getUserMedia, video } = stubNativeCamera(["qr_code"]);
+  zxing.constraints = undefined;
+
+  await cameraDecode(video)(() => {});
+
+  expect(zxing.constraints).toBeDefined();
+  expect(getUserMedia).not.toHaveBeenCalled();
+});
+
+test("자체 판독기로 읽다가 멈추면 카메라를 끈다", async () => {
+  const { track, detect, video } = stubNativeCamera();
+
+  const controls = await cameraDecode(video)(() => {});
+  controls.stop();
+  await new Promise((resolve) => setTimeout(resolve, 150));
+
+  expect(track.stop).toHaveBeenCalled();
+  expect(detect).not.toHaveBeenCalled();
 });
