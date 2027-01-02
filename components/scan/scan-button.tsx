@@ -32,12 +32,13 @@ export function ScanButton({ onIsbn }: { onIsbn: (isbn: string) => void }) {
 function Camera({ onIsbn }: { onIsbn: (isbn: string) => void }) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
   const found = useRef(onIsbn);
   useEffect(() => { found.current = onIsbn; });
 
   useEffect(() => {
     if (!video) return;
-    const session = startIsbnScan(cameraDecode(video), (isbn) => found.current(isbn));
+    const session = startIsbnScan(cameraDecode(video, setInfo), (isbn) => found.current(isbn));
     session.ready.catch((reason) => setError(cameraError(reason)));
     return session.stop;
   }, [video]);
@@ -46,6 +47,7 @@ function Camera({ onIsbn }: { onIsbn: (isbn: string) => void }) {
     <>
       <video ref={setVideo} muted playsInline aria-label="카메라 화면" className="aspect-video w-full rounded-lg bg-black object-cover" />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {info && <p className="text-xs break-all text-muted-foreground">진단: {info}</p>}
     </>
   );
 }
